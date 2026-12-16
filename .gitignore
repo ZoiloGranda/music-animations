@@ -1,0 +1,11 @@
+# Local toolchains + caches (created by setup-env.sh / Tauri setup; never commit)
+.tools/
+.cache/
+
+# Node / build output
+node_modules/
+.hyperframes/
+hyperamp-live/live/
+hyperamp-live/src-tauri/target/
+hyperamp-live/src-tauri/gen/
+*.log

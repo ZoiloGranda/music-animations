@@ -1,0 +1,95 @@
+/* Live desktop mode — injected only into the Tauri build of the composition (live/index.html). */
+
+#live-status {
+  display: none;
+  position: absolute;
+  right: 34px;
+  top: 966px;
+  height: 22px;
+  line-height: 22px;
+  font-family: var(--pixel);
+  font-weight: 400;
+  font-size: 14px;
+  letter-spacing: 0.08em;
+  color: var(--lime);
+  white-space: nowrap;
+  z-index: 5;
+}
+#live-status.on {
+  display: block;
+}
+#live-status.warn {
+  color: #ffd23f;
+}
+#live-status.err {
+  color: var(--coral);
+}
+
+html.live,
+html.live body {
+  width: 100vw;
+  height: 100vh;
+  background: #020306;
+}
+html.live body {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+html.live #root {
+  flex: none;
+  transform-origin: center center;
+}
+html.live #stage {
+  animation: live-in 0.7s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+@keyframes live-in {
+  from {
+    opacity: 0;
+    transform: translateY(26px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+html.live .win-btn {
+  cursor: pointer;
+}
+html.live .win-btn:hover {
+  color: var(--lime);
+}
+html.live .win-btn:active {
+  color: #ffffff;
+}
+
+/* ---------- live performance overrides (WebKitGTK rasterizes filters on the CPU) ----------
+   Same look as the offline composition, without the per-frame cost of large blurs, drop-shadows
+   and a 140px box-shadow. The offline HyperFrames render does not load this file. */
+html.live .wall-glow {
+  filter: none;
+  transform: none !important; /* opacity pulse only — scaling huge gradient layers costs raster time */
+}
+html.live .g1 {
+  background: radial-gradient(circle, rgba(123, 224, 74, 0.62) 0%, rgba(123, 224, 74, 0.3) 38%, rgba(123, 224, 74, 0) 70%);
+}
+html.live .g2 {
+  background: radial-gradient(circle, rgba(90, 185, 255, 0.55) 0%, rgba(90, 185, 255, 0.26) 38%, rgba(90, 185, 255, 0) 70%);
+}
+html.live .g3 {
+  background: radial-gradient(circle, rgba(255, 92, 71, 0.5) 0%, rgba(255, 92, 71, 0.24) 38%, rgba(255, 92, 71, 0) 70%);
+}
+html.live .bar {
+  filter: none;
+}
+html.live .peak {
+  box-shadow: none;
+}
+html.live #win {
+  box-shadow:
+    0 30px 70px rgba(0, 0, 0, 0.68),
+    0 0 0 1px #05070c !important;
+}
+html.live .wall-base {
+  background: radial-gradient(ellipse 62% 55% at 50% 42%, #0f1622 0%, #080b13 55%, #04060a 100%);
+}

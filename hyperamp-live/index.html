@@ -1,0 +1,777 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1920, height=1080" />
+    <link rel="stylesheet" href="./assets/fonts/fonts.css" />
+    <script src="./assets/vendor/gsap.min.js"></script>
+    <style>
+      :root {
+        --bg: #05070c;
+        --ink: #eef1f6;
+        --muted: #7c869c;
+        --lime: #c6ff3d;
+        --coral: #ff5c47;
+        --sky: #5ab9ff;
+        --pixel: "Silkscreen", monospace;
+        --mono: "JetBrains Mono", monospace;
+        --sans: "Space Grotesk", sans-serif;
+      }
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+      html,
+      body {
+        width: 1920px;
+        height: 1080px;
+        overflow: hidden;
+        background: var(--bg);
+      }
+      body {
+        font-family: var(--sans);
+        color: var(--ink);
+        -webkit-font-smoothing: antialiased;
+      }
+      #root {
+        position: relative;
+        width: 1920px;
+        height: 1080px;
+        overflow: hidden;
+        background: var(--bg);
+      }
+      .clip {
+        position: absolute;
+        inset: 0;
+      }
+
+      /* ---------- Wallpaper ---------- */
+      #bg-data {
+        overflow: hidden;
+        background: #05070c;
+      }
+      .wall-base {
+        position: absolute;
+        inset: 0;
+        background: radial-gradient(ellipse 62% 55% at 50% 42%, #111827 0%, #080b13 55%, #04060a 100%);
+      }
+      .wall-glow {
+        position: absolute;
+        border-radius: 50%;
+        filter: blur(130px);
+        will-change: transform, opacity;
+      }
+      .g1 {
+        width: 900px;
+        height: 900px;
+        left: 60px;
+        top: 40px;
+        background: #7be04a;
+        opacity: 0.3;
+      }
+      .g2 {
+        width: 820px;
+        height: 820px;
+        right: 30px;
+        top: 180px;
+        background: #5ab9ff;
+        opacity: 0.24;
+      }
+      .g3 {
+        width: 760px;
+        height: 620px;
+        left: 580px;
+        bottom: -300px;
+        background: #ff5c47;
+        opacity: 0.2;
+      }
+      .scanlines {
+        position: absolute;
+        inset: 0;
+        background: repeating-linear-gradient(
+          180deg,
+          rgba(255, 255, 255, 0.025) 0px,
+          rgba(255, 255, 255, 0.025) 1px,
+          transparent 1px,
+          transparent 4px
+        );
+      }
+      .flash {
+        position: absolute;
+        inset: 0;
+        background: #c6ff3d;
+        opacity: 0;
+      }
+      .vignette {
+        position: absolute;
+        inset: 0;
+        background: radial-gradient(ellipse at center, transparent 50%, rgba(0, 0, 0, 0.62) 100%);
+      }
+
+      /* ---------- Player window ---------- */
+      #win {
+        position: absolute;
+        left: 150px;
+        top: 110px;
+        width: 1620px;
+        height: 820px;
+        border-radius: 10px;
+        overflow: hidden;
+        background: #171a24;
+        border: 2px solid #2b3245;
+        box-shadow:
+          0 50px 140px rgba(0, 0, 0, 0.7),
+          0 0 0 1px #05070c,
+          0 0 80px rgba(198, 255, 61, 0.08);
+      }
+      .titlebar {
+        position: relative;
+        height: 64px;
+        display: flex;
+        align-items: center;
+        padding: 0 18px 0 20px;
+        background: linear-gradient(180deg, #4a5370 0%, #2b3248 48%, #1d2334 52%, #262d41 100%);
+        border-bottom: 2px solid #07090f;
+      }
+      .titlebar::before {
+        content: "";
+        position: absolute;
+        left: 0;
+        right: 0;
+        top: 0;
+        height: 2px;
+        background: rgba(255, 255, 255, 0.25);
+      }
+      .app-icon {
+        width: 34px;
+        height: 34px;
+        border-radius: 6px;
+        background: linear-gradient(180deg, #d7ff66, #8be24b);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        box-shadow:
+          0 0 18px rgba(198, 255, 61, 0.45),
+          inset 0 1px 0 rgba(255, 255, 255, 0.5);
+      }
+      .app-icon svg {
+        width: 22px;
+        height: 22px;
+        display: block;
+      }
+      .title-text {
+        margin-left: 14px;
+        font-family: var(--pixel);
+        font-weight: 700;
+        font-size: 21px;
+        letter-spacing: 0.02em;
+        color: var(--lime);
+        text-shadow: 0 2px 0 rgba(0, 0, 0, 0.5);
+        white-space: nowrap;
+      }
+      .title-text span {
+        color: #c7cfe0;
+        font-weight: 400;
+      }
+      .title-spacer {
+        flex: 1;
+      }
+      .win-btn {
+        width: 44px;
+        height: 34px;
+        margin-left: 8px;
+        border-radius: 4px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-family: var(--pixel);
+        font-size: 15px;
+        color: #d7deeb;
+        background: linear-gradient(180deg, #49526d, #232a3d);
+        border-top: 1px solid #7a85a3;
+        border-left: 1px solid #6b7694;
+        border-right: 1px solid #0c0f18;
+        border-bottom: 1px solid #0a0d15;
+      }
+
+      /* ---------- Marquee ---------- */
+      .marquee {
+        position: relative;
+        height: 46px;
+        display: flex;
+        align-items: center;
+        overflow: hidden;
+        background: #05070b;
+        border-top: 2px solid #0b0e15;
+        border-bottom: 2px solid #2b3347;
+      }
+      .marquee::before,
+      .marquee::after {
+        content: "";
+        position: absolute;
+        top: 0;
+        bottom: 0;
+        width: 70px;
+        z-index: 2;
+        pointer-events: none;
+      }
+      .marquee::before {
+        left: 0;
+        background: linear-gradient(90deg, #05070b, rgba(5, 7, 11, 0));
+      }
+      .marquee::after {
+        right: 0;
+        background: linear-gradient(270deg, #05070b, rgba(5, 7, 11, 0));
+      }
+      #marquee-text {
+        display: inline-block;
+        white-space: nowrap;
+        font-family: var(--pixel);
+        font-weight: 400;
+        font-size: 18px;
+        letter-spacing: 0.03em;
+        color: #c9d1e2;
+        will-change: transform;
+      }
+      #marquee-text .note {
+        color: var(--lime);
+      }
+      #marquee-text .dot {
+        color: #5c6780;
+        padding: 0 8px;
+      }
+
+      /* ---------- Main layout ---------- */
+      .main {
+        position: absolute;
+        top: 110px;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        padding: 24px;
+        display: flex;
+        gap: 24px;
+      }
+      .left {
+        width: 340px;
+        display: flex;
+        flex-direction: column;
+        gap: 20px;
+      }
+      .right {
+        flex: 1;
+        display: flex;
+      }
+      .panel {
+        position: relative;
+        border-radius: 8px;
+        background: #05070b;
+        border: 2px solid #2c3448;
+        box-shadow:
+          inset 0 3px 16px rgba(0, 0, 0, 0.85),
+          inset 0 0 0 1px rgba(0, 0, 0, 0.6),
+          0 1px 0 rgba(255, 255, 255, 0.05);
+      }
+      .lbl {
+        font-family: var(--pixel);
+        font-weight: 400;
+        font-size: 14px;
+        letter-spacing: 0.08em;
+        color: #8b95ad;
+      }
+
+      .time-panel {
+        padding: 20px 22px 18px;
+      }
+      #time-display {
+        margin-top: 12px;
+        font-family: var(--pixel);
+        font-weight: 700;
+        font-size: 72px;
+        line-height: 1;
+        letter-spacing: 0.02em;
+        color: var(--lime);
+        text-shadow: 0 0 26px rgba(198, 255, 61, 0.55);
+      }
+      .time-sub {
+        margin-top: 12px;
+        font-family: var(--pixel);
+        font-weight: 400;
+        font-size: 12px;
+        letter-spacing: 0.06em;
+        color: #808ba5;
+      }
+      .ticks {
+        margin-top: 16px;
+        display: flex;
+        gap: 4px;
+      }
+      .tick {
+        flex: 1;
+        height: 12px;
+        border-radius: 2px;
+        background: #182031;
+      }
+
+      .stats-panel {
+        flex: 1;
+        padding: 14px 22px;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+      }
+      .stat-row {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 11px 0;
+        border-bottom: 1px dashed rgba(255, 255, 255, 0.08);
+        font-family: var(--pixel);
+        font-size: 15px;
+      }
+      .stat-row:last-child {
+        border-bottom: none;
+      }
+      .stat-row .k {
+        font-weight: 400;
+        letter-spacing: 0.06em;
+        color: #8b95ad;
+      }
+      .stat-row .v {
+        font-weight: 700;
+        letter-spacing: 0.02em;
+        color: #e9edf6;
+      }
+      .stat-row .v.lime {
+        color: var(--lime);
+      }
+
+      .levels-panel {
+        height: 170px;
+        padding: 18px 22px 16px;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+      }
+      .lvl-row {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+      .lvl-name {
+        width: 44px;
+        font-family: var(--pixel);
+        font-weight: 400;
+        font-size: 13px;
+        letter-spacing: 0.04em;
+        color: #8b95ad;
+      }
+      .lvl-blocks {
+        flex: 1;
+        display: flex;
+        gap: 4px;
+      }
+      .lvl {
+        flex: 1;
+        height: 16px;
+        border-radius: 2px;
+        background: #151c2b;
+      }
+
+      /* ---------- Analyzer ---------- */
+      .analyzer {
+        flex: 1;
+        overflow: hidden;
+      }
+      .analyzer-grid {
+        position: absolute;
+        inset: 0;
+        background-image:
+          linear-gradient(rgba(255, 255, 255, 0.05) 1px, transparent 1px),
+          linear-gradient(90deg, rgba(255, 255, 255, 0.025) 1px, transparent 1px);
+        background-size:
+          100% 25%,
+          12.5% 100%;
+      }
+      .bars {
+        position: absolute;
+        left: 28px;
+        right: 28px;
+        top: 28px;
+        bottom: 98px;
+        display: flex;
+        align-items: flex-end;
+        gap: 10px;
+      }
+      .slot {
+        position: relative;
+        flex: 1;
+        height: 100%;
+      }
+      .bar {
+        position: absolute;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        height: 0%;
+        border-radius: 3px 3px 1px 1px;
+        background: linear-gradient(180deg, #ff3b3b 0%, #ff6a2c 16%, #ffd23f 38%, #c6ff3d 62%, #2fe06a 100%);
+        -webkit-mask-image: repeating-linear-gradient(180deg, #000 0px, #000 13px, transparent 13px, transparent 19px);
+        mask-image: repeating-linear-gradient(180deg, #000 0px, #000 13px, transparent 13px, transparent 19px);
+        filter: drop-shadow(0 0 10px rgba(198, 255, 61, 0.22));
+      }
+      .peak {
+        position: absolute;
+        left: 0;
+        right: 0;
+        height: 7px;
+        bottom: 0;
+        border-radius: 2px;
+        background: #f0ffd2;
+        box-shadow: 0 0 14px rgba(198, 255, 61, 0.9);
+        opacity: 0;
+      }
+      .scope {
+        position: absolute;
+        left: 28px;
+        right: 28px;
+        bottom: 16px;
+        height: 66px;
+        border-radius: 5px;
+        overflow: hidden;
+        background: rgba(198, 255, 61, 0.04);
+        border: 1px solid rgba(198, 255, 61, 0.14);
+      }
+      .scope svg {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        display: block;
+      }
+      .scope-tag {
+        position: absolute;
+        left: 10px;
+        top: 7px;
+        z-index: 2;
+        font-family: var(--pixel);
+        font-weight: 400;
+        font-size: 11px;
+        letter-spacing: 0.08em;
+        color: rgba(198, 255, 61, 0.65);
+      }
+
+      /* ---------- Outside caption ---------- */
+      #page-caption {
+        position: absolute;
+        left: 0;
+        right: 0;
+        top: 966px;
+        text-align: center;
+        font-family: var(--pixel);
+        font-weight: 400;
+        font-size: 17px;
+        letter-spacing: 0.12em;
+        color: #98a2b7;
+      }
+      #page-caption b {
+        color: var(--lime);
+        font-weight: 700;
+      }
+      #page-caption i {
+        font-style: normal;
+        color: #a5afc4;
+        padding: 0 10px;
+      }
+
+    </style>
+  </head>
+  <body>
+    <div
+      id="root"
+      data-composition-id="main"
+      data-start="0"
+      data-duration="16"
+      data-width="1920"
+      data-height="1080"
+      data-fps="30"
+    >
+      <audio
+        id="track"
+        src="./assets/music/neon-circuit.wav"
+        data-start="0"
+        data-duration="16"
+        data-track-index="0"
+      ></audio>
+
+      <!-- Reactive wallpaper -->
+      <div id="bg-data" class="clip" data-start="0" data-duration="16" data-track-index="0">
+        <div class="wall-base"></div>
+        <div class="wall-glow g1" id="glow-a" data-layout-allow-overflow></div>
+        <div class="wall-glow g2" id="glow-b" data-layout-allow-overflow></div>
+        <div class="wall-glow g3" id="glow-c" data-layout-allow-overflow></div>
+        <div class="scanlines" data-layout-allow-overflow></div>
+        <div class="flash" id="flash" data-layout-allow-overflow></div>
+        <div class="vignette" data-layout-allow-overflow></div>
+      </div>
+
+      <!-- Player -->
+      <section id="stage" class="clip" data-start="0" data-duration="16" data-track-index="1">
+        <div id="win">
+          <div class="titlebar">
+            <div class="app-icon">
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <rect x="3" y="10" width="4" height="9" rx="1" fill="#05070c" />
+                <rect x="10" y="4" width="4" height="15" rx="1" fill="#05070c" />
+                <rect x="17" y="8" width="4" height="11" rx="1" fill="#05070c" />
+              </svg>
+            </div>
+            <div class="title-text">HYPERAMP <span>— SYSTEM AUDIO</span></div>
+            <div class="title-spacer"></div>
+            <div class="win-btn">_</div>
+            <div class="win-btn">□</div>
+            <div class="win-btn">×</div>
+          </div>
+
+          <div class="marquee">
+            <div id="marquee-text" data-layout-allow-overflow="true">
+              <span class="note">♪</span> NOW PLAYING: SYSTEM AUDIO (LIVE DESKTOP) <span class="dot">·</span> 16 SECONDS <span class="dot">·</span> STEREO 44 KHZ <span class="dot">·</span> 28-BAND FFT BAKED FROM THE AUDIO FILE <span class="dot">·</span> RENDERED FRAME BY FRAME WITH HYPERFRAMES <span class="dot">·</span> <span class="note">♪</span> NOW PLAYING: SYSTEM AUDIO (LIVE DESKTOP) <span class="dot">·</span> 16 SECONDS <span class="dot">·</span> STEREO 44 KHZ <span class="dot">·</span> 28-BAND FFT BAKED FROM THE AUDIO FILE <span class="dot">·</span> RENDERED FRAME BY FRAME WITH HYPERFRAMES <span class="dot">·</span> 
+            
+            </div>
+          </div>
+
+          <div class="main">
+            <div class="left">
+              <div class="panel time-panel">
+                <div class="lbl">ELAPSED TIME</div>
+                <div id="time-display">00:00</div>
+                <div class="time-sub">STEREO · 44 KHZ · 320 KBPS</div>
+                <div class="ticks"><span class="tick"></span><span class="tick"></span><span class="tick"></span><span class="tick"></span><span class="tick"></span><span class="tick"></span><span class="tick"></span><span class="tick"></span><span class="tick"></span><span class="tick"></span><span class="tick"></span><span class="tick"></span><span class="tick"></span><span class="tick"></span><span class="tick"></span><span class="tick"></span><span class="tick"></span><span class="tick"></span><span class="tick"></span><span class="tick"></span><span class="tick"></span><span class="tick"></span><span class="tick"></span><span class="tick"></span></div>
+              </div>
+
+              <div class="panel stats-panel">
+                <div class="stat-row"><span class="k">TRACK</span><span class="v">01 / 01</span></div>
+                <div class="stat-row"><span class="k">SOURCE</span><span class="v">LOCAL AUDIO</span></div>
+                <div class="stat-row"><span class="k">ANALYSIS</span><span class="v">28-BAND FFT</span></div>
+                <div class="stat-row"><span class="k">ENGINE</span><span class="v lime">HYPERFRAMES</span></div>
+              </div>
+
+              <div class="panel levels-panel">
+                <div class="lvl-row">
+                  <span class="lvl-name">BASS</span>
+                  <div class="lvl-blocks"><span class="lvl lvl-bass"></span><span class="lvl lvl-bass"></span><span class="lvl lvl-bass"></span><span class="lvl lvl-bass"></span><span class="lvl lvl-bass"></span><span class="lvl lvl-bass"></span><span class="lvl lvl-bass"></span><span class="lvl lvl-bass"></span><span class="lvl lvl-bass"></span><span class="lvl lvl-bass"></span><span class="lvl lvl-bass"></span><span class="lvl lvl-bass"></span></div>
+                </div>
+                <div class="lvl-row">
+                  <span class="lvl-name">MID</span>
+                  <div class="lvl-blocks"><span class="lvl lvl-mid"></span><span class="lvl lvl-mid"></span><span class="lvl lvl-mid"></span><span class="lvl lvl-mid"></span><span class="lvl lvl-mid"></span><span class="lvl lvl-mid"></span><span class="lvl lvl-mid"></span><span class="lvl lvl-mid"></span><span class="lvl lvl-mid"></span><span class="lvl lvl-mid"></span><span class="lvl lvl-mid"></span><span class="lvl lvl-mid"></span></div>
+                </div>
+                <div class="lvl-row">
+                  <span class="lvl-name">HIGH</span>
+                  <div class="lvl-blocks"><span class="lvl lvl-high"></span><span class="lvl lvl-high"></span><span class="lvl lvl-high"></span><span class="lvl lvl-high"></span><span class="lvl lvl-high"></span><span class="lvl lvl-high"></span><span class="lvl lvl-high"></span><span class="lvl lvl-high"></span><span class="lvl lvl-high"></span><span class="lvl lvl-high"></span><span class="lvl lvl-high"></span><span class="lvl lvl-high"></span></div>
+                </div>
+              </div>
+            </div>
+
+            <div class="right">
+              <div class="panel analyzer">
+                <div class="analyzer-grid" data-layout-allow-overflow></div>
+                <div class="bars"><div class="slot"><div class="bar"></div><div class="peak"></div></div><div class="slot"><div class="bar"></div><div class="peak"></div></div><div class="slot"><div class="bar"></div><div class="peak"></div></div><div class="slot"><div class="bar"></div><div class="peak"></div></div><div class="slot"><div class="bar"></div><div class="peak"></div></div><div class="slot"><div class="bar"></div><div class="peak"></div></div><div class="slot"><div class="bar"></div><div class="peak"></div></div><div class="slot"><div class="bar"></div><div class="peak"></div></div><div class="slot"><div class="bar"></div><div class="peak"></div></div><div class="slot"><div class="bar"></div><div class="peak"></div></div><div class="slot"><div class="bar"></div><div class="peak"></div></div><div class="slot"><div class="bar"></div><div class="peak"></div></div><div class="slot"><div class="bar"></div><div class="peak"></div></div><div class="slot"><div class="bar"></div><div class="peak"></div></div><div class="slot"><div class="bar"></div><div class="peak"></div></div><div class="slot"><div class="bar"></div><div class="peak"></div></div><div class="slot"><div class="bar"></div><div class="peak"></div></div><div class="slot"><div class="bar"></div><div class="peak"></div></div><div class="slot"><div class="bar"></div><div class="peak"></div></div><div class="slot"><div class="bar"></div><div class="peak"></div></div><div class="slot"><div class="bar"></div><div class="peak"></div></div><div class="slot"><div class="bar"></div><div class="peak"></div></div><div class="slot"><div class="bar"></div><div class="peak"></div></div><div class="slot"><div class="bar"></div><div class="peak"></div></div><div class="slot"><div class="bar"></div><div class="peak"></div></div><div class="slot"><div class="bar"></div><div class="peak"></div></div><div class="slot"><div class="bar"></div><div class="peak"></div></div><div class="slot"><div class="bar"></div><div class="peak"></div></div></div>
+                <div class="scope">
+                  <div class="scope-tag" data-layout-allow-occlusion="true">OSC</div>
+                  <svg viewBox="0 0 1000 66" preserveAspectRatio="none" aria-hidden="true">
+                    <line
+                      x1="0"
+                      y1="33"
+                      x2="1000"
+                      y2="33"
+                      stroke="rgba(198,255,61,.15)"
+                      stroke-width="1"
+                      vector-effect="non-scaling-stroke"
+                    />
+                    <polyline
+                      id="scope-line"
+                      fill="none"
+                      stroke="#c6ff3d"
+                      stroke-width="2.5"
+                      stroke-linejoin="round"
+                      stroke-linecap="round"
+                      vector-effect="non-scaling-stroke"
+                      points=""
+                    />
+                  </svg>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div id="page-caption">
+          HYPERFRAMES <i>·</i> AUDIO-REACTIVE MOTION STUDY <i>·</i> <b>28-BAND FFT</b> <i>·</i> 30 FPS
+          <i>·</i> 16 SECONDS
+        </div>
+        <div id="live-status"></div>
+      </section>
+    </div>
+
+    <script src="./assets/viz-data.js"></script>
+    <script>
+      window.__timelines = window.__timelines || {};
+      const viz = window.__VIZ || null;
+      // Live hook: the desktop build (scripts/sync-live.mjs) injects app/live-runtime.js, which
+      // defines window.__AMP_LIVE__ = { duration, getFrame() } and drives this same timeline in
+      // real time. In a normal HyperFrames render / preview this is undefined and the baked
+      // per-frame FFT data below is used, so the composition stays fully deterministic.
+      const LIVE_API = window.__AMP_LIVE__ || null;
+      const DUR = LIVE_API ? LIVE_API.duration || 16 : viz.duration;
+
+      const barEls = Array.from(document.querySelectorAll(".bar"));
+      const peakEls = Array.from(document.querySelectorAll(".peak"));
+      const poly = document.getElementById("scope-line");
+      const timeEl = document.getElementById("time-display");
+      const tickEls = Array.from(document.querySelectorAll(".tick"));
+      const glowA = document.getElementById("glow-a");
+      const glowB = document.getElementById("glow-b");
+      const glowC = document.getElementById("glow-c");
+      const flash = document.getElementById("flash");
+      const win = document.getElementById("win");
+
+      const lvlSets = [
+        { els: Array.from(document.querySelectorAll(".lvl-bass")), key: "bass", color: "#c6ff3d", glow: "rgba(198,255,61,.55)" },
+        { els: Array.from(document.querySelectorAll(".lvl-mid")), key: "mid", color: "#5ab9ff", glow: "rgba(90,185,255,.55)" },
+        { els: Array.from(document.querySelectorAll(".lvl-high")), key: "high", color: "#ff7a5c", glow: "rgba(255,122,92,.55)" },
+      ];
+
+      function setLevels(set, v) {
+        const n = set.els.length;
+        const lit = Math.round(Math.max(0, Math.min(1, v)) * n);
+        if (set.lastLit === lit) return; // skip redundant style writes (pure perf win)
+        set.lastLit = lit;
+        for (let i = 0; i < n; i++) {
+          const el = set.els[i];
+          if (i < lit) {
+            el.style.background = set.color;
+            el.style.boxShadow = "0 0 10px " + set.glow;
+          } else {
+            el.style.background = "#151c2b";
+            el.style.boxShadow = "none";
+          }
+        }
+      }
+
+      // Current analysis frame, from whichever runtime is active:
+      //   offline → interpolate the baked per-frame FFT rows at timeline time t
+      //   live    → latest frame streamed from the Rust analyzer (see app/live-runtime.js)
+      function sample() {
+        if (LIVE_API) return LIVE_API.getFrame();
+        const t = Math.max(0, Math.min(DUR, state.t));
+        const pos = t * viz.fps;
+        const f0 = Math.min(viz.frames - 1, Math.floor(pos + 1e-6));
+        const f1 = Math.min(viz.frames - 1, f0 + 1);
+        const k = Math.max(0, Math.min(1, pos - f0));
+        const row0 = viz.data[f0];
+        const row1 = viz.data[f1];
+        const pk0 = viz.peak[f0];
+        const pk1 = viz.peak[f1];
+        const n = Math.min(viz.bars, barEls.length);
+        const data = new Array(n);
+        const peak = new Array(n);
+        for (let b = 0; b < n; b++) {
+          data[b] = row0[b] * (1 - k) + row1[b] * k;
+          peak[b] = pk0[b] * (1 - k) + pk1[b] * k;
+        }
+        return {
+          data,
+          peak,
+          wave: viz.wave[k < 0.5 ? f0 : f1],
+          bass: viz.bass[f0] * (1 - k) + viz.bass[f1] * k,
+          mid: viz.mid[f0] * (1 - k) + viz.mid[f1] * k,
+          high: viz.high[f0] * (1 - k) + viz.high[f1] * k,
+          elapsed: Math.min(Math.floor(DUR - 0.001), Math.floor(t + 0.0001)),
+          tickFrac: t / DUR,
+        };
+      }
+
+      function render() {
+        const s = sample();
+        const nBars = Math.min(s.data.length, barEls.length);
+        for (let b = 0; b < nBars; b++) {
+          const v = Math.max(0, Math.min(1, s.data[b]));
+          const p = Math.max(0, Math.min(1, s.peak[b]));
+          barEls[b].style.height = (v * 100).toFixed(2) + "%";
+          peakEls[b].style.bottom = (p * 100).toFixed(2) + "%";
+          peakEls[b].style.opacity = p > 0.03 ? "1" : "0";
+        }
+
+        const bass = s.bass;
+        const mid = s.mid;
+        const high = s.high;
+        setLevels(lvlSets[0], bass);
+        setLevels(lvlSets[1], mid);
+        setLevels(lvlSets[2], high);
+
+        const wv = s.wave;
+        let pts = "";
+        for (let i = 0; i < wv.length; i++) {
+          const x = (i / (wv.length - 1)) * 1000;
+          const y = 33 - wv[i] * 25;
+          pts += x.toFixed(1) + "," + y.toFixed(1) + " ";
+        }
+        poly.setAttribute("points", pts);
+
+        const elapsed = s.elapsed;
+        const mm = String(Math.floor(elapsed / 60)).padStart(2, "0");
+        const ss = String(elapsed % 60).padStart(2, "0");
+        timeEl.textContent = mm + ":" + ss;
+
+        const nT = tickEls.length;
+        const active = Math.min(nT, Math.floor(s.tickFrac * nT));
+        for (let i = 0; i < nT; i++) {
+          const on = i < active;
+          tickEls[i].style.background = on ? "#c6ff3d" : "#182031";
+          tickEls[i].style.boxShadow = on ? "0 0 10px rgba(198,255,61,.6)" : "none";
+        }
+
+        glowA.style.opacity = (0.22 + bass * 0.5).toFixed(3);
+        glowA.style.transform = "scale(" + (1 + bass * 0.22).toFixed(3) + ")";
+        glowB.style.opacity = (0.18 + high * 0.42).toFixed(3);
+        glowB.style.transform = "scale(" + (1 + high * 0.2).toFixed(3) + ")";
+        glowC.style.opacity = (0.16 + mid * 0.34).toFixed(3);
+        glowC.style.transform = "scale(" + (1 + mid * 0.16).toFixed(3) + ")";
+        flash.style.opacity = (bass * 0.045).toFixed(3);
+        // the live build uses a static, cheap halo (see app/live.css) instead of re-rasterising
+        // a 140px-blur box-shadow every frame
+        if (!LIVE_API) {
+          win.style.boxShadow =
+            "0 50px 140px rgba(0,0,0,.7), 0 0 0 1px #05070c, 0 0 " +
+            (50 + bass * 90).toFixed(0) +
+            "px rgba(198,255,61," +
+            (0.06 + bass * 0.12).toFixed(3) +
+            ")";
+        }
+      }
+
+      const state = { t: 0 };
+      const marqueeText = document.getElementById("marquee-text");
+      const halfWidth = marqueeText.scrollWidth / 2;
+
+      const tl = gsap.timeline({ paused: true });
+      if (!LIVE_API) {
+        // offline intro (frame-addressable); the live runtime skips it (plain CSS entrance)
+        tl.fromTo(
+          "#win",
+          { y: 28, scale: 0.975 },
+          { y: 0, scale: 1, duration: 0.65, ease: "power3.out" },
+          0
+        );
+        tl.fromTo("#page-caption", { opacity: 0, y: 10 }, { opacity: 1, y: 0, duration: 0.5, ease: "power2.out" }, 0.5);
+      }
+      tl.fromTo("#marquee-text", { x: 0 }, { x: -halfWidth, duration: DUR, ease: "none" }, 0);
+      tl.to(state, { t: DUR, duration: DUR, ease: "none", onUpdate: render }, 0);
+
+      render();
+      window.__timelines["main"] = tl;
+      tl.seek(0);
+    </script>
+  </body>
+</html>

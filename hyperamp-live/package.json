@@ -1,0 +1,20 @@
+{
+  "name": "hyperamp-live",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "npx --yes hyperframes@0.10.46 preview",
+    "check": "npx --yes hyperframes@0.10.46 check",
+    "render": "npx --yes hyperframes@0.10.46 render",
+    "share": "npx --yes hyperframes@0.10.46 share",
+    "sync:live": "node scripts/sync-live.mjs",
+    "app:build": "tauri build --no-bundle",
+    "app:run": "bash scripts/run-app.sh",
+    "app:bundle": "bash scripts/bundle.sh",
+    "app:icon": "node scripts/make-icon.mjs && tauri icon src-tauri/icon-source.png",
+    "tauri": "tauri"
+  },
+  "devDependencies": {
+    "@tauri-apps/cli": "^2.13.1"
+  }
+}

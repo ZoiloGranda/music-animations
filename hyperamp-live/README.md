@@ -1,0 +1,175 @@
+# HyperAmp Live
+
+A Winamp-style, music-reactive visualizer with **one composition, two runtimes**:
+
+- **Live desktop app (Tauri v2)** — reacts in real time to whatever is playing on the
+  computer (Spotify, browser, VLC, games…). The Rust backend captures the system audio output
+  through PipeWire, runs a 60 Hz 28-band FFT and streams analysis frames to the webview, which
+  drives the GSAP timeline live.
+- **Offline video (HyperFrames)** — the same `index.html` renders frame-by-frame to an MP4
+  with the demo track (`renders/hyperamp-live.mp4`), synced from baked per-frame FFT data.
+
+```
+index.html                 HyperFrames composition (single source of truth, deterministic)
+assets/                    fonts, local GSAP, demo music, baked FFT data (viz-data.js)
+app/live.css               live-only CSS: window-fit scaling, status line, cheap glow overrides
+app/live-runtime.js        live runtime: Tauri bridge, rAF loop pushing tl.seek(t), chrome
+scripts/sync-live.mjs      builds live/ (Tauri frontend) from index.html + app/
+scripts/run-app.sh         build + launch helper (sources the workspace toolchain env)
+scripts/make-icon.mjs      generates src-tauri/icon-source.png
+src-tauri/                 Rust backend: PipeWire capture + live FFT + Tauri commands
+live/                      GENERATED Tauri frontend — do not edit (gitignored)
+renders/hyperamp-live.mp4  offline HyperFrames render
+```
+
+## Run the desktop app
+
+From this folder (toolchains live in `../.tools/`, see the workspace README):
+
+```bash
+npm run app:run            # = bash scripts/run-app.sh  (sync live/, tauri build --no-bundle, launch)
+bash scripts/run-app.sh --debug     # same + analyzer/render diagnostics on stdout
+bash scripts/run-app.sh --no-build  # launch the existing binary
+npm run app:bundle         # = bash scripts/bundle.sh → .deb + .AppImage (downloads linuxdeploy on first run)
+```
+
+Built installers (in the workspace toolchain dir, not in the repo):
+
+- `<workspace>/.tools/tauri/target/release/bundle/deb/HyperAmp Live_0.1.0_amd64.deb` (~2.8 MB;
+  depends on `libwebkit2gtk-4.1-0` + `libgtk-3-0`), install with
+  `sudo apt install "./HyperAmp Live_0.1.0_amd64.deb"`.
+- `<workspace>/.tools/tauri/target/release/bundle/appimage/HyperAmp_Live-x86_64.AppImage`
+  (~79 MB, portable). On systems without FUSE run it with `APPIMAGE_EXTRACT_AND_RUN=1`.
+- Note: Tauri's built-in AppImage step fails on this machine (`failed to run linuxdeploy`);
+  `scripts/bundle.sh` therefore runs linuxdeploy itself with
+  `APPIMAGE_EXTRACT_AND_RUN=1 NO_STRIP=1`. The `.deb` step works directly.
+
+Manual equivalent:
+
+```bash
+source ../.tools/env.sh && source ../.tools/tauri-env.sh
+npm run sync:live
+npm run app:build          # binary: $CARGO_TARGET_DIR/release/hyperamp-live
+                           #         = <workspace>/.tools/tauri/target/release/hyperamp-live
+"$CARGO_TARGET_DIR/release/hyperamp-live"
+```
+
+`$CARGO_TARGET_DIR` is set to `<workspace>/.tools/tauri/target` by `.tools/tauri-env.sh` so
+Cargo build artifacts stay out of the repo.
+
+### Using the app
+
+- Start music in any app on the computer — the bars react to the default audio output.
+- **F** or **F11** — toggle fullscreen; **Esc** — leave fullscreen
+- **T** — toggle always-on-top (overlay mode)
+- Titlebar: drag to move; `_` `□` `×` minimize / maximize / close
+- Bottom-right status: `● LIVE · SYSTEM AUDIO · @DEFAULT_SINK@` when capture starts (fades),
+  `◌ AUDIO LOST · RECONNECTING…` while `pw-record` restarts after a PipeWire hiccup, or a red
+  message if capture cannot start.
+
+The composition is authored at 1920×1080 and scaled to fit the window (letterboxed), so it is
+crisp at any size including fullscreen.
+
+### Environment variables
+
+| Variable | Purpose |
+| --- | --- |
+| `HYPERAMP_AUDIO_TARGET` | PipeWire sink whose monitor is captured (default `@DEFAULT_SINK@`, i.e. follow the default output device). Set to a sink name like `alsa_output.pci-0000_00_1f.3.analog-stereo` to capture a specific device. |
+| `HYPERAMP_PWRECORD` | Path to `pw-record` (default: found on `PATH`). |
+| `HYPERAMP_DEBUG_FRAMES=1` | Print analyzer stats every 30 frames to stdout. |
+| `HYPERAMP_DEBUG_RENDER=1` | Print renderer diagnostics (frame count, FPS, bar heights, levels, status) every 30 animation frames. |
+| `WEBKIT_DISABLE_DMABUF_RENDERER=1` | Optional workaround if the window is blank (some Nvidia-only setups). Leave unset normally: on this hybrid-GPU laptop DMA-BUF is ~4× faster (40 fps vs 9 fps). |
+
+## How the live path works
+
+1. `scripts/sync-live.mjs` copies the composition into `live/`, stripping the offline-only
+   `<audio>` clip and baked `assets/viz-data.js`, and injects `app/live.css` +
+   `app/live-runtime.js`. The runtime is loaded **before** the composition script and defines
+   `window.__AMP_LIVE__ = { duration, getFrame() }`.
+2. `index.html` sees the hook: it takes frames from `LIVE_API.getFrame()` instead of
+   interpolating the baked `__VIZ` rows, skips the offline intro tweens (the live entrance is
+   a plain CSS animation, so the 16 s loop wraps seamlessly) and leaves the expensive
+   per-frame box-shadow halo to `app/live.css`.
+3. Rust (`src-tauri/src/main.rs`, `src-tauri/src/analyzer.rs`):
+   - spawns
+     `pw-record --target @DEFAULT_SINK@ -P stream.capture.sink=true --raw --format f32 --rate 44100 --channels 2 --latency 1024 -`
+     and mixes the stereo stream to mono into a 2 s ring buffer. The `stream.capture.sink=true`
+     property is what makes a native PipeWire capture stream record the sink's **monitor** —
+     without it `--target <sink>.monitor` silently falls back to the default microphone. If
+     `pw-record` dies it is restarted with backoff (1 → 8 s);
+   - every 1/60 s computes the same analysis as the offline baker: 4096-point Hann FFT, 28
+     log-spaced bands 45 Hz–13 kHz, attack/release smoothing, peak-hold caps, BASS/MID/HIGH
+     envelopes, 64-point oscilloscope trace. Normalisation is an adaptive per-band ceiling
+     (AGC, 42 dB range) instead of whole-track percentiles, so it works for any music at any
+     volume; a −84 dB silence gate keeps digital silence at zero;
+   - emits compact frames on the Tauri event `viz://frame` and capture state on `viz://status`.
+4. The runtime stores the latest frame and every animation frame calls
+   `window.__timelines.main.seek((now - t0) % 16 s)` — the composition's own paused GSAP
+   timeline is the single source of motion (marquee scroll, state tween → `render()`), just
+   seeked forward in real time instead of by the HyperFrames renderer.
+5. The live runtime is never referenced by the root `index.html`, so `hyperframes check` only
+   sees deterministic code and the offline render is unchanged.
+
+Window/keyboard actions are Tauri commands (`start_capture`, `window_control`,
+`toggle_fullscreen`, `exit_fullscreen`, `toggle_always_on_top`, `debug_report`); the webview
+needs no extra Tauri permissions beyond `core:default` + drag region.
+
+### Performance notes (WebKitGTK)
+
+Tauri uses the system WebKitGTK webview instead of Chromium. Measured on this laptop at
+1280×720: ~55–60 fps idle, **~33–45 fps while music is playing** (1880× solid-blur glows,
+140 px box-shadow halos, `drop-shadow` and `mask-image` are expensive in WebKitGTK's rasterizer).
+`app/live.css` therefore swaps the three blurred wallpaper glows for radial gradients, drops
+the bar `drop-shadow`/peak glow, uses a static window shadow and disables glow scaling in live
+mode only — the offline HyperFrames render still uses the original effects and looks identical
+to the template (verified via snapshot/contact sheet). If you need more live FPS, the next
+steps would be a canvas/WebGL renderer for the live path or `webkit2gtk` compositing tuning.
+
+## Offline video (HyperFrames)
+
+```bash
+source ../.tools/env.sh
+npx --yes hyperframes@0.10.46 check
+npx --yes hyperframes@0.10.46 snapshot --at 1,4,8,12 --no-end -o .hyperframes/snaps
+npx --yes hyperframes@0.10.46 render --output renders/hyperamp-live.mp4
+```
+
+The demo track is the 16 s "Neon Circuit" synthwave loop (`assets/music/neon-circuit.wav`),
+baked by `analyze-audio.mjs` into `assets/viz-data.js` (28 bars @ 30 fps).
+
+To visualise another song offline: overwrite `assets/music/neon-circuit.wav`, re-run
+`analyze-audio.mjs` from the skill, update durations in `index.html` if the length changes, then
+check/snapshot/render. (For the live app you don't need to change anything — it reacts to the
+system output.)
+
+## Editing tips
+
+- Change the look/animation in `index.html` (HTML/CSS/GSAP). Both runtimes pick it up after
+  `npm run sync:live` (`npm run app:run` syncs automatically via Tauri's `beforeBuildCommand`).
+- In live mode the runtime rewrites the marquee, caption and stats text for the desktop app;
+  edit those strings in `app/live-runtime.js`.
+- Tuning the live feel: constants at the top of `src-tauri/src/analyzer.rs` (`RANGE_DB`,
+  silence gate, ceiling attack/decay, smoothing rates, peak decay) and the `TICK_HZ` loop in
+  `main.rs`.
+- The live analyzer is a Rust port of `.opencode/skills/hyperframes/scripts/analyze-audio.mjs`;
+  keep the FFT size / band layout in sync if you change one.
+- App icon source: `scripts/make-icon.mjs` → `src-tauri/icon-source.png` → `npx tauri icon`
+  (regenerate with `npm run app:icon`).
+
+## Toolchain (why the extra setup)
+
+Tauri v2 on Linux needs Rust + WebKitGTK/GTK dev headers. This machine has neither installed
+and no passwordless sudo, so everything lives locally in the workspace, outside the repo:
+
+- `.tools/tauri/rust/` — rustup toolchain (minimal stable, cargo home + rustup home)
+- `.tools/tauri/sysroot/` — Ubuntu `-dev` packages extracted with `dpkg-deb -x`, used via
+  `PKG_CONFIG_SYSROOT_DIR` / `PKG_CONFIG_PATH` / `LIBRARY_PATH`; dangling unversioned `.so`
+  symlinks are repointed at the system runtime libraries (`fix-symlinks.sh`)
+- `.tools/tauri/target/` — Cargo build artifacts + the built binary
+- `.tools/tauri-env.sh` — sources all of the above (use together with `.tools/env.sh`)
+- `.tools/tauri/setup-sysroot.sh` + `fix-symlinks.sh` — re-create the sysroot if needed
+
+If you later install the standard prerequisites with sudo
+(`sudo apt install libwebkit2gtk-4.1-dev build-essential curl wget file libxdo-dev libssl-dev
+libayatana-appindicator3-dev librsvg2-dev` plus Rust via rustup), you can build with just
+`npm run app:build` and no extra env.
