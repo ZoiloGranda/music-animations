@@ -1,4 +1,7 @@
-# HyperAmp Live
+# HyperAmp Live — technical deep dive
+
+> User install instructions and the developer quick start live in the
+> [root README](../README.md). This file documents how the live app works and how to tune it.
 
 A Winamp-style, music-reactive visualizer with **one composition, two runtimes**:
 
@@ -15,7 +18,9 @@ assets/                    fonts, local GSAP, demo music, baked FFT data (viz-da
 app/live.css               live-only CSS: window-fit scaling, status line, cheap glow overrides
 app/live-runtime.js        live runtime: Tauri bridge, rAF loop pushing tl.seek(t), chrome
 scripts/sync-live.mjs      builds live/ (Tauri frontend) from index.html + app/
-scripts/run-app.sh         build + launch helper (sources the workspace toolchain env)
+scripts/setup-toolchain.sh one-time developer setup (Rust, WebKitGTK dev files, npm deps, .tools/tauri-env.sh)
+scripts/run-app.sh         build + launch helper (runs setup-toolchain.sh on first use)
+scripts/bundle.sh          builds the .deb + .AppImage installers
 scripts/make-icon.mjs      generates src-tauri/icon-source.png
 src-tauri/                 Rust backend: PipeWire capture + live FFT + Tauri commands
 live/                      GENERATED Tauri frontend — do not edit (gitignored)
@@ -24,22 +29,26 @@ renders/hyperamp-live.mp4  offline HyperFrames render
 
 ## Run the desktop app
 
-From this folder (toolchains live in `../.tools/`, see the workspace README):
+From this folder:
 
 ```bash
-npm run app:run            # = bash scripts/run-app.sh  (sync live/, tauri build --no-bundle, launch)
+bash scripts/setup-toolchain.sh     # one-time: Rust + WebKitGTK dev files + npm deps + .tools/tauri-env.sh
+bash scripts/run-app.sh             # = npm run app:run: sync live/, tauri build --no-bundle, launch
 bash scripts/run-app.sh --debug     # same + analyzer/render diagnostics on stdout
 bash scripts/run-app.sh --no-build  # launch the existing binary
-npm run app:bundle         # = bash scripts/bundle.sh → .deb + .AppImage (downloads linuxdeploy on first run)
+bash scripts/run-app.sh --bundle    # = npm run app:bundle → .deb + .AppImage
 ```
 
-Built installers (in the workspace toolchain dir, not in the repo):
+`run-app.sh` calls `setup-toolchain.sh` automatically if `.tools/tauri-env.sh` is missing.
+Built installers (in the gitignored workspace toolchain dir):
 
-- `<workspace>/.tools/tauri/target/release/bundle/deb/HyperAmp Live_0.1.0_amd64.deb` (~2.8 MB;
-  depends on `libwebkit2gtk-4.1-0` + `libgtk-3-0`), install with
-  `sudo apt install "./HyperAmp Live_0.1.0_amd64.deb"`.
+- `<workspace>/.tools/tauri/target/release/bundle/deb/HyperAmp Live_0.1.0_amd64.deb` (~2.7 MB;
+  depends on `libwebkit2gtk-4.1-0`, `libgtk-3-0`, `pipewire-bin`).
 - `<workspace>/.tools/tauri/target/release/bundle/appimage/HyperAmp_Live-x86_64.AppImage`
-  (~79 MB, portable). On systems without FUSE run it with `APPIMAGE_EXTRACT_AND_RUN=1`.
+  (~75 MB, bundles GTK/WebKitGTK). On systems without FUSE run it with
+  `APPIMAGE_EXTRACT_AND_RUN=1`.
+- Published copies of both are attached to GitHub releases as
+  `hyperamp-live_0.1.0_amd64.deb` and `HyperAmp_Live-x86_64.AppImage`.
 - Note: Tauri's built-in AppImage step fails on this machine (`failed to run linuxdeploy`);
   `scripts/bundle.sh` therefore runs linuxdeploy itself with
   `APPIMAGE_EXTRACT_AND_RUN=1 NO_STRIP=1`. The `.deb` step works directly.
@@ -47,7 +56,7 @@ Built installers (in the workspace toolchain dir, not in the repo):
 Manual equivalent:
 
 ```bash
-source ../.tools/env.sh && source ../.tools/tauri-env.sh
+source ../.tools/tauri-env.sh
 npm run sync:live
 npm run app:build          # binary: $CARGO_TARGET_DIR/release/hyperamp-live
                            #         = <workspace>/.tools/tauri/target/release/hyperamp-live
@@ -156,20 +165,27 @@ system output.)
 - App icon source: `scripts/make-icon.mjs` → `src-tauri/icon-source.png` → `npx tauri icon`
   (regenerate with `npm run app:icon`).
 
-## Toolchain (why the extra setup)
+## Toolchain (how `setup-toolchain.sh` works)
 
-Tauri v2 on Linux needs Rust + WebKitGTK/GTK dev headers. This machine has neither installed
-and no passwordless sudo, so everything lives locally in the workspace, outside the repo:
+Tauri v2 on Linux needs Rust + WebKitGTK/GTK dev headers. `scripts/setup-toolchain.sh`
+handles both without requiring sudo, and reuses system packages when present:
 
-- `.tools/tauri/rust/` — rustup toolchain (minimal stable, cargo home + rustup home)
-- `.tools/tauri/sysroot/` — Ubuntu `-dev` packages extracted with `dpkg-deb -x`, used via
-  `PKG_CONFIG_SYSROOT_DIR` / `PKG_CONFIG_PATH` / `LIBRARY_PATH`; dangling unversioned `.so`
-  symlinks are repointed at the system runtime libraries (`fix-symlinks.sh`)
-- `.tools/tauri/target/` — Cargo build artifacts + the built binary
-- `.tools/tauri-env.sh` — sources all of the above (use together with `.tools/env.sh`)
-- `.tools/tauri/setup-sysroot.sh` + `fix-symlinks.sh` — re-create the sysroot if needed
+- **Rust** — uses `cargo` from `PATH` if installed; otherwise installs a minimal stable
+  rustup toolchain into `.tools/tauri/rust/` (`rustup/` + `cargo/` homes).
+- **WebKitGTK / GTK dev files** — uses the system's `pkg-config` if `webkit2gtk-4.1`,
+  `javascriptcoregtk-4.1`, `gtk+-3.0` and `libsoup-3.0` are installed. Otherwise it resolves
+  the Ubuntu/Debian `-dev` package closure with `apt-get -s install`, downloads the `.deb`s
+  with `apt-get download` (no root), extracts them with `dpkg-deb -x` into
+  `.tools/tauri/sysroot/`, and repoints the dangling unversioned `.so` symlinks
+  (`libgdk-3.so -> libgdk-3.so.0`) at the system runtime libraries. Builds use it through
+  `PKG_CONFIG_SYSROOT_DIR`, `PKG_CONFIG_PATH` and `LIBRARY_PATH`.
+- **npm dev dependency** — runs `npm install` in `hyperamp-live/` if the Tauri CLI is missing.
+- **Env file** — writes `.tools/tauri-env.sh` (`TAURI_TOOLS_DIR`, `CARGO_TARGET_DIR`,
+  `RUSTUP_HOME`/`CARGO_HOME`/`PATH` for local Rust, `PKG_CONFIG_*`/`LIBRARY_PATH` for the local
+  sysroot).
 
-If you later install the standard prerequisites with sudo
-(`sudo apt install libwebkit2gtk-4.1-dev build-essential curl wget file libxdo-dev libssl-dev
-libayatana-appindicator3-dev librsvg2-dev` plus Rust via rustup), you can build with just
-`npm run app:build` and no extra env.
+Everything lives under the gitignored `.tools/` directory. If you install the standard
+prerequisites with sudo (`sudo apt install libwebkit2gtk-4.1-dev libjavascriptcoregtk-4.1-dev
+libgtk-3-dev libsoup-3.0-dev libglib2.0-dev libxdo-dev librsvg2-dev libssl-dev
+libayatana-appindicator3-dev build-essential pkg-config curl` plus Rust via rustup),
+`setup-toolchain.sh` detects them and only writes the env file.

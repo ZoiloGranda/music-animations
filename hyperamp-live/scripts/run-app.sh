@@ -9,8 +9,10 @@ set -euo pipefail
 PROJ="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 WS="$(cd "$PROJ/.." && pwd)"
 
-# shellcheck disable=SC1091
-source "$WS/.tools/env.sh"
+if [ ! -f "$WS/.tools/tauri-env.sh" ]; then
+  echo "[run-app] Tauri toolchain not set up yet — running scripts/setup-toolchain.sh (one-time)…"
+  bash "$PROJ/scripts/setup-toolchain.sh"
+fi
 # shellcheck disable=SC1091
 source "$WS/.tools/tauri-env.sh"
 
@@ -22,22 +24,23 @@ for arg in "$@"; do
     --no-build) BUILD=0 ;;
     --bundle) BUNDLE=1 ;;
     --debug) DEBUG=1 ;;
-    -h|--help) sed -n '2,6p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; exit 0 ;;
+    -h|--help) sed -n '2,7p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; exit 0 ;;
     *) echo "Unknown option: $arg" >&2; exit 1 ;;
   esac
 done
+if [ "$BUNDLE" = 1 ]; then
+  exec bash "$PROJ/scripts/bundle.sh"
+fi
 
 cd "$PROJ"
 BIN="$CARGO_TARGET_DIR/release/hyperamp-live"
 
-if [ "$BUNDLE" = 1 ]; then
-  npx tauri build --bundles deb,appimage
-  ls -la "$CARGO_TARGET_DIR/release/bundle/deb/"*.deb "$CARGO_TARGET_DIR/release/bundle/appimage/"*.AppImage 2>/dev/null || true
-  exit 0
-fi
-
 if [ "$BUILD" = 1 ]; then
   npx tauri build --no-bundle
+fi
+if [ ! -x "$BIN" ]; then
+  echo "[run-app] binary not found ($BIN) — run without --no-build first" >&2
+  exit 1
 fi
 
 if [ "$DEBUG" = 1 ]; then

@@ -1,92 +1,424 @@
-# music-animations
+# HyperAmp Live
 
-Workspace for music-reactive animations generated with [HyperFrames](https://hyperframes.heygen.com/) (HTML + CSS + GSAP → MP4).
+A Winamp-style music visualizer for the Linux desktop that reacts **in real time** to whatever
+is playing on your computer — Spotify, a browser tab, VLC, a game, anything routed to your
+speakers. It is a native-feeling [Tauri v2](https://tauri.app/) app: a small Rust backend
+captures your system audio output through PipeWire, runs a 60 Hz 28-band FFT and streams the
+analysis to a webview, which drives a [HyperFrames](https://hyperframes.heygen.com/)
+(HTML/CSS + GSAP) composition live.
 
-Everything needed to start in a fresh session lives in this folder — nothing was installed globally.
+The **same composition** also renders offline, frame by frame, to an MP4 with HyperFrames —
+see [Offline MP4](#offline-mp4-hyperframes) — so one `index.html` gives both the live desktop
+app and a perfectly synced music video.
 
-## Projects
+![HyperAmp Live reacting to system audio](docs/screenshot-live.png)
 
-### `hyperamp-live/` — live desktop app (Tauri v2) + offline HyperFrames render
+---
 
-A Winamp-style visualizer that reacts **in real time** to whatever is playing on the computer
-(Spotify, browser, VLC…), plus the same composition rendered offline by HyperFrames.
+## Install (users)
 
-- **Run the app:** `bash hyperamp-live/scripts/run-app.sh` (syncs the live frontend, builds if
-  needed and launches; add `--debug` for analyzer/render diagnostics on stdout).
-  Keys: `F`/`F11` fullscreen, `Esc` leave fullscreen, `T` always-on-top.
-  Binary: `.tools/tauri/target/release/hyperamp-live`.
-- **Installers:** `bash hyperamp-live/scripts/bundle.sh` → `.deb` + `.AppImage` under
-  `.tools/tauri/target/release/bundle/`.
-- **Offline video:** `hyperamp-live/renders/hyperamp-live.mp4` (1080p30, 16 s demo track) —
-  regenerate with the usual `hyperframes check / snapshot / render` inside the project.
-- **How it works:** `hyperamp-live/index.html` stays a pure deterministic HyperFrames
-  composition; `scripts/sync-live.mjs` injects `app/live-runtime.js` + `app/live.css` to build
-  the Tauri frontend (`live/`). Rust (`src-tauri/`) captures the PipeWire monitor of the default
-  sink (`pw-record --target @DEFAULT_SINK@ -P stream.capture.sink=true …`), runs the 60 Hz
-  28-band FFT (`analyzer.rs`) and streams frames to the webview, which `seek()`s the
-  composition's own GSAP timeline in real time. Full details, env vars and tuning live in
-  `hyperamp-live/README.md`.
-- **Tauri toolchain (no root needed):** Rust (rustup) in `.tools/tauri/rust/`, Ubuntu `-dev`
-  packages extracted into `.tools/tauri/sysroot/`, env in `.tools/tauri-env.sh`
-  (`source .tools/env.sh && source .tools/tauri-env.sh`). Build artifacts go to
-  `.tools/tauri/target/`. `.gitignore` keeps all of `.tools/`, `.cache/`, `live/`, `node_modules/`
-  and `src-tauri/target/` out of git.
+Grab the latest release from
+**[github.com/ZoiloGranda/music-animations/releases/latest](https://github.com/ZoiloGranda/music-animations/releases/latest)**.
+Two Linux x86_64 packages are published:
 
-## What's inside
+| Asset | Format | Best for |
+| --- | --- | --- |
+| `HyperAmp_Live-x86_64.AppImage` | Portable single file (~75 MB) | Any glibc distro (Fedora, Arch, Ubuntu, …) |
+| `hyperamp-live_0.1.0_amd64.deb` | Debian package (~2.7 MB) | Debian / Ubuntu (tiny download, uses system libraries) |
+
+**What it needs to run**
+
+- A Linux desktop session with **PipeWire** and its `pw-record` tool — the app records the
+  monitor of your default audio output device. Debian/Ubuntu package: `pipewire-bin`
+  (usually already installed on modern desktops).
+- The **`.deb`** pulls in its own runtime dependencies automatically (`libwebkit2gtk-4.1-0`,
+  `libgtk-3-0`, `pipewire-bin`).
+- The **AppImage** bundles GTK/WebKitGTK; it only needs `pw-record` on the system and either
+  FUSE or the `APPIMAGE_EXTRACT_AND_RUN=1` fallback below.
+
+### Option A — AppImage (any distribution)
+
+```bash
+# 1. Download the AppImage from the latest release page, then:
+chmod +x HyperAmp_Live-x86_64.AppImage
+./HyperAmp_Live-x86_64.AppImage
+```
+
+- **No FUSE?** (`dlopen(): error loading libfuse.so.2` or nothing happens on older/newer
+  setups) run it extracted instead:
+  ```bash
+  APPIMAGE_EXTRACT_AND_RUN=1 ./HyperAmp_Live-x86_64.AppImage
+  ```
+- **Optional:** to get it in your app launcher, move it to `~/Applications/` and use a desktop
+  entry (e.g. `~/.local/share/applications/hyperamp-live.desktop`):
+  ```ini
+  [Desktop Entry]
+  Type=Application
+  Name=HyperAmp Live
+  Comment=Live music-reactive visualizer
+  Exec=/home/YOUR_USER/Applications/HyperAmp_Live-x86_64.AppImage
+  Icon=hyperamp-live
+  Categories=AudioVideo;Audio;Music;
+  Terminal=false
+  ```
+
+### Option B — Debian / Ubuntu package
+
+Download `hyperamp-live_0.1.0_amd64.deb` from the latest release and install it:
+
+```bash
+sudo apt install ./hyperamp-live_0.1.0_amd64.deb
+```
+
+This installs `/usr/bin/hyperamp-live`, the **HyperAmp Live** app-menu entry (Audio & Video →
+Music), and the icons. Launch it from your app menu or run:
+
+```bash
+hyperamp-live
+```
+
+### Using the app
+
+1. Launch HyperAmp Live and start playing music in any app on the computer.
+2. The 28 LED spectrum bars, peak caps, BASS/MID/HIGH meters, oscilloscope and background
+   glow follow whatever is going to your **default audio output**.
+3. When nothing is playing the bars drop to zero within about a second.
+
+| Control | Action |
+| --- | --- |
+| `F` or `F11` | Toggle fullscreen |
+| `Esc` | Leave fullscreen |
+| `T` | Toggle always-on-top (overlay mode) |
+| Titlebar drag | Move the window |
+| `_` `□` `×` buttons | Minimize / maximize / close |
+
+The composition is authored at 1920×1080 and scaled to fit the window (letterboxed), so it
+stays sharp at any size, including fullscreen on a TV or projector.
+
+A small status line in the bottom-right corner tells you what capture is doing:
+
+| Status | Meaning |
+| --- | --- |
+| `● LIVE · SYSTEM AUDIO · @DEFAULT_SINK@` | Capture is running (fades out after a few seconds) |
+| `◌ CONNECTING TO SYSTEM AUDIO…` | Starting `pw-record` |
+| `◌ AUDIO LOST · RECONNECTING…` | PipeWire hiccup / device change; the app restarts capture automatically |
+| `⚠ …` in red | Capture could not start — see [Troubleshooting](#troubleshooting) |
+
+### Configuration (environment variables)
+
+| Variable | Default | Purpose |
+| --- | --- | --- |
+| `HYPERAMP_AUDIO_TARGET` | `@DEFAULT_SINK@` | PipeWire sink whose monitor is captured. Set a sink name to capture a specific output device instead of the default one. |
+| `WEBKIT_DISABLE_DMABUF_RENDERER` | unset | Set to `1` only if the window is blank/black (some Nvidia-only setups). Leaving it unset is faster (~40 fps vs ~9 fps on this laptop). |
+| `HYPERAMP_DEBUG_FRAMES=1` | unset | Developer diagnostics: print analyzer stats to stdout. |
+| `HYPERAMP_DEBUG_RENDER=1` | unset | Developer diagnostics: print renderer FPS/bar heights/status to stdout. |
+
+Example — capture a specific output (USB headphones) instead of the default sink:
+
+```bash
+wpctl status            # find the sink you want, e.g. "SteelSeries Arctis 1 Wireless Analog Stereo"
+HYPERAMP_AUDIO_TARGET=alsa_output.usb-SteelSeries_SteelSeries_Arctis_1_Wireless-00.analog-stereo hyperamp-live
+```
+
+### Troubleshooting
+
+- **Bars stay flat while music plays** — the app follows the default output device *at
+  launch*. Check that the device playing music is the default sink (`wpctl status`, the
+  `*` marks the default), that it is not muted, and that `pw-record` is installed
+  (`command -v pw-record`; Debian/Ubuntu: `sudo apt install pipewire-bin`). If music goes to a
+  non-default device, launch with `HYPERAMP_AUDIO_TARGET=<sink-name>` as above. Changes of the
+  default sink while the app is running are not followed — restart the app.
+- **Window is blank / black** — launch with `WEBKIT_DISABLE_DMABUF_RENDERER=1 hyperamp-live`
+  (or `WEBKIT_DISABLE_DMABUF_RENDERER=1 ./HyperAmp_Live-x86_64.AppImage`). This is a WebKitGTK
+  renderer workaround for some Nvidia-only systems.
+- **AppImage does not start** — make sure it is executable (`chmod +x`) and try
+  `APPIMAGE_EXTRACT_AND_RUN=1 ./HyperAmp_Live-x86_64.AppImage` if FUSE is missing.
+- **Capture restarts in a loop** — look at the red status message; usually PipeWire is not
+  running (`systemctl --user status pipewire`) or `pw-record` is missing. Launching the app
+  from a terminal shows the same messages on stderr.
+- **Performance** — the live visual runs in the system WebKitGTK webview (Tauri does not ship
+  Chromium); expect ~35–45 fps while music is animating and ~60 fps when idle at 1280×720. See
+  [Performance notes](hyperamp-live/README.md#performance-notes-webkitgtk).
+
+---
+
+## Build & develop
+
+### Prerequisites
+
+- Linux x86_64 with a desktop session, **git**, **Node.js 20+** and npm.
+- **Tauri build dependencies** (Rust + WebKitGTK 4.1 / GTK 3 development files). You do **not**
+  need sudo: `scripts/setup-toolchain.sh` installs a minimal Rust toolchain via rustup into
+  `.tools/tauri/rust` if `cargo` is missing, and if the system lacks the WebKitGTK `-dev`
+  packages it downloads the Ubuntu/Debian `-dev` closure with `apt-get download` and extracts
+  it into `.tools/tauri/sysroot`. Everything stays inside the gitignored `.tools/` folder.
+- If you prefer system packages (and have sudo), install them once and the same script will
+  just detect them:
+
+  ```bash
+  sudo apt install libwebkit2gtk-4.1-dev libjavascriptcoregtk-4.1-dev libgtk-3-dev \
+    libsoup-3.0-dev libglib2.0-dev libxdo-dev librsvg2-dev libssl-dev \
+    libayatana-appindicator3-dev build-essential curl pkg-config
+  # Rust via https://rustup.rs (or let setup-toolchain.sh install a local copy)
+  ```
+
+- For the offline MP4 render only: `ffmpeg`/`ffprobe` and the HyperFrames toolchain, which the
+  workspace-local skill script sets up in `.tools/` (no sudo):
+
+  ```bash
+  bash .opencode/skills/hyperframes/scripts/setup-env.sh
+  ```
+
+### 1. Clone and one-time setup
+
+```bash
+git clone https://github.com/ZoiloGranda/music-animations.git
+cd music-animations
+bash hyperamp-live/scripts/setup-toolchain.sh
+```
+
+`setup-toolchain.sh` is idempotent (~45 s from scratch, instant afterwards). It:
+
+1. ensures Rust is available (system `cargo`, or rustup into `.tools/tauri/rust/`),
+2. ensures WebKitGTK 4.1 / GTK 3 dev files are available (system pkg-config, or a local
+   sysroot in `.tools/tauri/sysroot/`),
+3. installs the npm dev dependencies (`@tauri-apps/cli`) in `hyperamp-live/`,
+4. writes `.tools/tauri-env.sh` — exports `CARGO_TARGET_DIR=.tools/tauri/target` and the
+   toolchain/`PKG_CONFIG_*` variables so the build is self-contained and reproducible.
+
+Everything it creates lives under `.tools/`, which is gitignored. Delete `.tools/` to start
+over.
+
+### 2. Run the app in development
+
+```bash
+bash hyperamp-live/scripts/run-app.sh
+```
+
+That script builds the generated live frontend (`scripts/sync-live.mjs`), compiles the Tauri
+app in release mode (`tauri build --no-bundle`; first build ~3 min, incremental ~30–45 s) and
+launches the binary from `.tools/tauri/target/release/hyperamp-live`. If the toolchain is not
+set up yet it runs `setup-toolchain.sh` automatically.
+
+```bash
+bash hyperamp-live/scripts/run-app.sh --debug      # + [frame] analyzer and [render] FPS diagnostics on stdout
+bash hyperamp-live/scripts/run-app.sh --no-build   # launch the existing binary
+bash hyperamp-live/scripts/run-app.sh --bundle     # build .deb + .AppImage installers (see below)
+```
+
+Manual equivalent, if you want the individual steps:
+
+```bash
+source .tools/tauri-env.sh
+cd hyperamp-live
+npm run sync:live            # regenerate live/ from index.html + app/
+npx tauri build --no-bundle  # compile Rust + embed live/
+"$CARGO_TARGET_DIR/release/hyperamp-live"
+```
+
+### 3. Where to change what
+
+| I want to change… | Edit this |
+| --- | --- |
+| The look, layout, colours, animations, SVG scope, offline text | `hyperamp-live/index.html` (HTML/CSS + GSAP timeline) |
+| Live-only text (marquee, caption, stats panel), status line, keyboard shortcuts, window buttons, live loop | `hyperamp-live/app/live-runtime.js` |
+| Live-only CSS and WebKit performance overrides | `hyperamp-live/app/live.css` |
+| How the bars feel: band range, smoothing (attack/release), peak decay, auto-gain range, silence gate, FFT size | constants at the top of `hyperamp-live/src-tauri/src/analyzer.rs` |
+| Audio capture (PipeWire target, `pw-record` arguments, respawn/backoff), 60 Hz tick, window commands | `hyperamp-live/src-tauri/src/main.rs` |
+| Window title/size, app identifier, bundle metadata, `.deb` dependencies | `hyperamp-live/src-tauri/tauri.conf.json` |
+| App icon artwork | `hyperamp-live/scripts/make-icon.mjs` → `cd hyperamp-live && npm run app:icon` |
+| The offline demo song | Replace `hyperamp-live/assets/music/neon-circuit.wav`, re-bake `assets/viz-data.js` with the skill's `analyze-audio.mjs`, update `data-duration`/marquee duration text in `index.html` if the length changes |
+| Building the live frontend from the composition | `hyperamp-live/scripts/sync-live.mjs` |
+
+After any change to `index.html`, `app/` or `src-tauri/`, just run
+`bash hyperamp-live/scripts/run-app.sh` again — it regenerates `live/` and rebuilds.
+
+### 4. Rules when editing the composition
+
+- **`index.html` must stay deterministic.** HyperFrames renders it frame by frame, and
+  `hyperframes check` rejects `requestAnimationFrame`, `performance.now()`, `Date.now()`,
+  `setTimeout`/`setInterval`, CSS `transition`, network fetches and unseeded randomness inside
+  a composition. All live-only code (the rAF loop, Tauri events, wall clock, status UI,
+  perf CSS) lives in `hyperamp-live/app/` and is injected only into the generated `live/`
+  folder. `index.html` just checks for the `window.__AMP_LIVE__` hook
+  (`{ duration, getFrame() }`) that the injected runtime defines; without it (offline render,
+  HyperFrames Studio) it uses the baked `assets/viz-data.js` as usual.
+- Keep fonts and libraries local: `assets/fonts/fonts.css` (Silkscreen, Space Grotesk,
+  JetBrains Mono) and `assets/vendor/gsap.min.js`. No CDN links.
+- The composition timeline is a single paused `gsap.timeline()` registered as
+  `window.__timelines["main"]`; in live mode the runtime simply seeks that timeline forward
+  with `performance.now()` every animation frame, so both runtimes share the same motion code.
+- After editing `index.html`, always run the HyperFrames checks and look at rendered frames
+  (see [Offline MP4](#offline-mp4-hyperframes)).
+- If you change the **number of bars**, update all three places together: the `.slot` elements
+  in `index.html`, `NBARS` in `src-tauri/src/analyzer.rs`, and `--bars` when running
+  `analyze-audio.mjs`.
+- Live-mode performance: WebKitGTK rasterizes large blurs, `drop-shadow` and animated
+  box-shadows slowly. Keep those effects for the offline look and override them cheaply in
+  `app/live.css` (that is how the current 35–45 fps was reached).
+
+### 5. Offline MP4 (HyperFrames)
+
+The composition also renders to a synced music video with the pinned HyperFrames CLI. One-time
+env (if you have not run it yet):
+
+```bash
+bash .opencode/skills/hyperframes/scripts/setup-env.sh   # static ffmpeg/ffprobe + private Chrome cache → .tools/env.sh
+```
+
+Then, from `hyperamp-live/`:
+
+```bash
+source ../.tools/env.sh
+npx --yes hyperframes@0.10.46 check
+npx --yes hyperframes@0.10.46 snapshot --at 1,4,8,12 --no-end -o .hyperframes/snaps   # inspect contact-sheet.jpg
+npx --yes hyperframes@0.10.46 render --output renders/hyperamp-live.mp4
+```
+
+Rendered result (committed in `hyperamp-live/renders/hyperamp-live.mp4`, 1920×1080 @ 30 fps,
+16 s, H.264 + AAC stereo with the "Neon Circuit" demo loop):
+
+![Offline HyperFrames render](docs/screenshot-offline.png)
+
+Verify a render instead of trusting the log:
+
+```bash
+source ../.tools/env.sh
+ffprobe -v error -show_entries format=duration:stream=codec_type,codec_name,width,height,r_frame_rate,channels \
+  -of default=noprint_wrappers=1 renders/hyperamp-live.mp4
+ffmpeg -hide_banner -i renders/hyperamp-live.mp4 -vn -af volumedetect -f null - 2>&1 | grep -E 'mean_volume|max_volume'
+ffmpeg -v error -ss 6 -i renders/hyperamp-live.mp4 -frames:v 1 -vf scale=960:-1 /tmp/frame-6s.png -y   # then look at it
+```
+
+To visualise another song offline: put the file at `assets/music/neon-circuit.<ext>` (update
+the `<audio src>` in `index.html`), re-bake the analysis with the skill's `analyze-audio.mjs`
+(`node ../.opencode/skills/hyperframes/scripts/analyze-audio.mjs assets/music/<file> --out assets/viz-data.js --duration <sec> --fps 30 --bars 28`),
+adjust durations in `index.html` if needed, then check / snapshot / render. The live app needs
+no changes — it always reacts to the system output.
+
+`npx --yes hyperframes@0.10.46 preview --background` starts the HyperFrames Studio preview
+(URL printed; `--status` / `--stop` to manage it) for editing the offline composition visually.
+
+### 6. Build installers and publish a release
+
+```bash
+bash hyperamp-live/scripts/bundle.sh      # or: cd hyperamp-live && npm run app:bundle
+```
+
+Outputs (inside the gitignored `.tools/tauri/target/release/bundle/`):
+
+- `deb/HyperAmp Live_0.1.0_amd64.deb` — Debian package. `scripts/bundle.sh` runs Tauri's deb
+  bundler directly.
+- `appimage/HyperAmp_Live-x86_64.AppImage` — portable AppImage. Tauri's built-in AppImage step
+  fails on this machine (`failed to run linuxdeploy`), so `bundle.sh` prepares the AppDir with
+  Tauri and then runs linuxdeploy itself with `APPIMAGE_EXTRACT_AND_RUN=1 NO_STRIP=1`.
+
+To publish the artifacts as a GitHub release (the `.deb` has a space in its Tauri-generated
+name; upload a copy with a URL-friendly name):
+
+```bash
+cd hyperamp-live
+# bump "version" in src-tauri/tauri.conf.json and src-tauri/Cargo.toml if needed
+bash scripts/bundle.sh
+cp "../.tools/tauri/target/release/bundle/deb/HyperAmp Live_0.1.0_amd64.deb" /tmp/hyperamp-live_0.1.0_amd64.deb
+gh release create v0.1.0 --title "HyperAmp Live v0.1.0" --notes "Release notes…" \
+  /tmp/hyperamp-live_0.1.0_amd64.deb \
+  "../.tools/tauri/target/release/bundle/appimage/HyperAmp_Live-x86_64.AppImage"
+```
+
+### 7. Testing / smoke checklist
+
+Live path — run the app with diagnostics and play audio through the default sink:
+
+```bash
+cd hyperamp-live
+bash scripts/run-app.sh --debug &
+sleep 3
+pw-play assets/music/neon-circuit.wav
+```
+
+- `[frame] t=… bars_avg=0.8… bass=1.00 mid=0.8…` lines (analyzer) should rise while the track
+  plays and return to `0.000` about a second after it ends.
+- `[render] {"frames":…,"fps":35–45,"bars":[…],"levels":{…},"status":"live","wavePoints":64}`
+  lines (renderer) should show varied bar heights (`bars` percentages), 64 oscilloscope
+  points, and `status:"live"`.
+- The window itself shows the live chrome: `LIVE INPUT / SYSTEM AUDIO / 28-BAND FFT /
+  HYPERFRAMES LIVE`, the live marquee, and the elapsed clock (mm:ss since capture started).
+
+Composition path — `npx --yes hyperframes@0.10.46 check` must report 0 errors, and
+`snapshot` / `render` output should be inspected as described above. Two advisory warnings are
+expected for this single-file composition (nested structure, small texture text).
+
+### How it works (short version)
+
+```
+PipeWire default sink ──monitor──► pw-record ──f32le stereo──► Rust: ring buffer + 60 Hz FFT
+                                                                  │  viz://frame events
+                                                                  ▼
+index.html  ◄── injected app/live-runtime.js ──►  drives GSAP timeline:  tl.seek((now − t0) % 16 s)
+(HyperFrames composition, same file                                   │
+ rendered offline by HyperFrames)                                     ▼
+                                                          bars / peaks / meters / scope / glows
+```
+
+- `pw-record --target @DEFAULT_SINK@ -P stream.capture.sink=true …` is the key to recording the
+  sink's **monitor** with native PipeWire; without `stream.capture.sink=true` it silently
+  falls back to the microphone.
+- The Rust analyzer is a live port of the offline FFT baker: 4096-point Hann FFT, 28 log bands
+  45 Hz–13 kHz, fast-attack/slow-release smoothing, peak-hold caps, bass/mid/high envelopes and
+  a 64-point oscilloscope trace. Offline uses per-track percentiles; live uses an adaptive
+  per-band ceiling (AGC) and a −84 dB silence gate.
+- `app/live-runtime.js` listens for `viz://frame` / `viz://status`, stores the latest frame,
+  and supplies it to the composition through `window.__AMP_LIVE__.getFrame()`, while the
+  composition's own GSAP timeline (marquee scroll, state tween → `render()`) is seeked every
+  animation frame. Offline, the same `render()` interpolates the baked `assets/viz-data.js`.
+- Deeper reference (architecture, env vars, tuning constants, performance measurements):
+  [`hyperamp-live/README.md`](hyperamp-live/README.md).
+
+### Repository layout
 
 ```
 music-animations/
-├── AGENTS.md                     # tells agents in this folder to load the `hyperframes` skill
-├── README.md
-├── .gitignore
-├── .opencode/skills/hyperframes/ # the project-local skill (only available in this folder)
-│   ├── SKILL.md
-│   ├── references/               # composition contract, audio pipeline, environment, troubleshooting
-│   ├── scripts/                  # setup-env.sh, new-project.sh, analyze-audio.mjs, make-synth-track.mjs
-│   └── assets/                   # HyperAmp template, project skeleton, local fonts, GSAP 3.15
-├── hyperamp-live/                # Tauri desktop app + HyperFrames composition (see above)
-│   ├── index.html                # composition (offline) with live hook __AMP_LIVE__
-│   ├── app/                      # live runtime + live-only CSS (injected into live/ at build)
-│   ├── src-tauri/                # Rust: PipeWire capture, live FFT, window commands
-│   ├── scripts/                  # sync-live.mjs, run-app.sh, bundle.sh, make-icon.mjs
-│   ├── assets/, compositions/, renders/hyperamp-live.mp4
-│   └── live/                     # GENERATED Tauri frontend (gitignored)
-├── .tools/                       # created on first setup: static ffmpeg/ffprobe + env.sh
-│   └── tauri/                    # rustup toolchain, local sysroot, Cargo target, tauri-env.sh
-└── .cache/hyperframes/           # private Chromium/render cache (mode 700)
+├── README.md                      # this file
+├── docs/                          # README screenshots
+├── opencode.jsonc                 # project-level OpenCode config (compaction buffer 40 %)
+├── AGENTS.md                      # instructions for AI agents working in this workspace
+├── .opencode/skills/hyperframes/  # project-local HyperFrames skill (workflow, scripts, templates)
+├── hyperamp-live/                 # the app + offline composition
+│   ├── index.html                 # HyperFrames composition (source of truth, deterministic)
+│   ├── app/                       # live runtime + live-only CSS (injected into live/ at build)
+│   ├── assets/                    # fonts, local GSAP, demo music, baked viz-data.js
+│   ├── scripts/                   # setup-toolchain.sh, run-app.sh, bundle.sh, sync-live.mjs, make-icon.mjs
+│   ├── src-tauri/                 # Rust backend: capture, analyzer, commands, Tauri config, icons
+│   ├── renders/hyperamp-live.mp4  # offline render (1080p30, 16 s)
+│   ├── live/                      # GENERATED Tauri frontend (gitignored)
+│   └── README.md                  # deep-dive for the live app
+├── .tools/                        # gitignored, created by the setup scripts: ffmpeg, Chrome cache, Rust, sysroot, Cargo target
+└── .cache/hyperframes/            # gitignored private Chromium/render cache
 ```
 
-## Start a new visualizer
+### Creating another visualizer from scratch (HyperFrames skill)
 
-Open a new OpenCode session in this folder and ask for the animation, or run manually:
+This workspace also carries a project-local skill (`.opencode/skills/hyperframes/`) for making
+offline HyperFrames visualizers. Open a session in this folder (OpenCode auto-discovers the
+skill via `AGENTS.md`) or run the scaffold script manually:
 
 ```bash
-source /home/zoilo/Documents/music-animations/.tools/env.sh
-# If .tools/env.sh does not exist yet:
-# bash .opencode/skills/hyperframes/scripts/setup-env.sh
-
-# 1. Scaffold a project (with your own song)
+source .tools/env.sh                    # after setup-env.sh has been run once
 bash .opencode/skills/hyperframes/scripts/new-project.sh neon-nights \
   --audio /path/to/song.mp3 --title "NEON NIGHTS" --subtitle "MY MIX" --duration 30
+# omit --audio to synthesize the 16 s "Neon Circuit" demo loop
 
-# No audio handy? Omit --audio to synthesize the 16 s "Neon Circuit" demo loop.
-# 2. Validate, preview frames, render
 cd neon-nights
 npx --yes hyperframes@0.10.46 check
 npx --yes hyperframes@0.10.46 snapshot --at 1,4,8,12 --no-end -o .hyperframes/snaps
 npx --yes hyperframes@0.10.46 render --output renders/neon-nights.mp4
 ```
 
-- Output: `<project>/renders/<name>.mp4` (music mixed in).
-- Live Studio preview: `npx --yes hyperframes@0.10.46 preview --background` (prints URL), `--status`, `--stop`.
-- To change the song later: overwrite `assets/music/track.*`, re-run `analyze-audio.mjs` on it, update durations in `index.html`, or simply scaffold another project.
-
-## What it produces
-
-A retro Winamp-style "HYPERAMP" player: 28-band segmented LED spectrum analyzer with peak-hold caps, BASS/MID/HIGH meters, oscilloscope, elapsed clock, scrolling marquee and bass-pulsing wallpaper. Bars are driven by per-frame FFT data baked from the audio file, so the render is deterministic and perfectly in sync. Edit `index.html` (HTML/CSS/GSAP) to restyle or redesign it.
-
-> **Note:** HyperFrames produces a rendered music video synced to an audio file. It does not react to live audio playing on the computer in real time; that needs a live overlay (loopback audio capture + Web Audio + canvas/OBS). The skill explains both options.
-
-## Scope / removal
-
-The skill lives only in `.opencode/skills/hyperframes/` inside this workspace and is auto-discovered by OpenCode for sessions opened here. Deleting that folder removes the skill; deleting `.tools/` and `.cache/` removes the local toolchain and cache.
+- Output: `<project>/renders/<name>.mp4` (music mixed in). The default template is the same
+  Winamp-style "HyperAmp" player used here.
+- `npx --yes hyperframes@0.10.46 preview --background` gives a live Studio preview URL
+  (`--status`, `--stop` to manage it).
+- HyperFrames itself renders pre-analyzed videos from an audio file; it cannot listen to live
+  audio. The live desktop path in `hyperamp-live/` is what makes the bars react to whatever is
+  playing on the computer.

@@ -7,6 +7,7 @@
     "check": "npx --yes hyperframes@0.10.46 check",
     "render": "npx --yes hyperframes@0.10.46 render",
     "share": "npx --yes hyperframes@0.10.46 share",
+    "setup": "bash scripts/setup-toolchain.sh",
     "sync:live": "node scripts/sync-live.mjs",
     "app:build": "tauri build --no-bundle",
     "app:run": "bash scripts/run-app.sh",

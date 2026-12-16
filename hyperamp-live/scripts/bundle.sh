@@ -9,8 +9,10 @@ set -euo pipefail
 
 PROJ="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 WS="$(cd "$PROJ/.." && pwd)"
-# shellcheck disable=SC1091
-source "$WS/.tools/env.sh"
+if [ ! -f "$WS/.tools/tauri-env.sh" ]; then
+  echo "[bundle] Tauri toolchain not set up yet — running scripts/setup-toolchain.sh (one-time)…"
+  bash "$PROJ/scripts/setup-toolchain.sh"
+fi
 # shellcheck disable=SC1091
 source "$WS/.tools/tauri-env.sh"
 

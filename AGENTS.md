@@ -52,11 +52,12 @@ project. Keep these rules when touching it:
 - Live analysis lives in `src-tauri/src/analyzer.rs` (Rust port of `analyze-audio.mjs`:
   4096 FFT, 28 log bands 45 Hz–13 kHz, attack/release, peaks, bass/mid/high, 64-pt wave) with
   an adaptive per-band ceiling instead of track percentiles and a −84 dB silence gate.
-- Tauri build needs the workspace-local toolchain:
-  `source .tools/env.sh && source .tools/tauri-env.sh` (no-root rustup + extracted `-dev`
-  sysroot; see `.tools/tauri/setup-sysroot.sh`, `fix-symlinks.sh`). Build artifacts and the
-  binary go to `.tools/tauri/target/`. Run: `bash hyperamp-live/scripts/run-app.sh`; bundle:
-  `bash hyperamp-live/scripts/bundle.sh`.
+- Tauri build needs the workspace-local toolchain: `bash hyperamp-live/scripts/setup-toolchain.sh`
+  (idempotent; installs no-root rustup + extracted `-dev` sysroot under `.tools/tauri/`, npm
+  deps, and writes `.tools/tauri-env.sh`). Build artifacts and the binary go to
+  `.tools/tauri/target/`. Run: `bash hyperamp-live/scripts/run-app.sh`; bundle:
+  `bash hyperamp-live/scripts/bundle.sh`. Offline HyperFrames rendering additionally needs
+  `bash .opencode/skills/hyperframes/scripts/setup-env.sh` once (writes `.tools/env.sh`).
 - WebKitGTK (not Chromium) renders the Tauri webview: keep large blurs / drop-shadows /
   animated box-shadows out of the live path (override in `app/live.css`), and leave
   `WEBKIT_DISABLE_DMABUF_RENDERER` unset unless the window is blank on a Nvidia-only system.
