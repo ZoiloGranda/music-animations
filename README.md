@@ -8,7 +8,7 @@ analysis to a webview, which drives a [HyperFrames](https://hyperframes.heygen.c
 (HTML/CSS + GSAP) composition live.
 
 The **same composition** also renders offline, frame by frame, to an MP4 with HyperFrames —
-see [Offline MP4](#offline-mp4-hyperframes) — so one `index.html` gives both the live desktop
+see [Offline MP4](#5-offline-mp4-hyperframes) — so one `index.html` gives both the live desktop
 app and a perfectly synced music video.
 
 ![HyperAmp Live reacting to system audio](docs/screenshot-live.png)
@@ -249,7 +249,7 @@ After any change to `index.html`, `app/` or `src-tauri/`, just run
   `window.__timelines["main"]`; in live mode the runtime simply seeks that timeline forward
   with `performance.now()` every animation frame, so both runtimes share the same motion code.
 - After editing `index.html`, always run the HyperFrames checks and look at rendered frames
-  (see [Offline MP4](#offline-mp4-hyperframes)).
+  (see [Offline MP4](#5-offline-mp4-hyperframes)).
 - If you change the **number of bars**, update all three places together: the `.slot` elements
   in `index.html`, `NBARS` in `src-tauri/src/analyzer.rs`, and `--bars` when running
   `analyze-audio.mjs`.
@@ -349,7 +349,7 @@ Composition path — `npx --yes hyperframes@0.10.46 check` must report 0 errors,
 `snapshot` / `render` output should be inspected as described above. Two advisory warnings are
 expected for this single-file composition (nested structure, small texture text).
 
-### How it works (short version)
+## How it works (short version)
 
 ```
 PipeWire default sink ──monitor──► pw-record ──f32le stereo──► Rust: ring buffer + 60 Hz FFT
@@ -375,7 +375,7 @@ index.html  ◄── injected app/live-runtime.js ──►  drives GSAP timeli
 - Deeper reference (architecture, env vars, tuning constants, performance measurements):
   [`hyperamp-live/README.md`](hyperamp-live/README.md).
 
-### Repository layout
+## Repository layout
 
 ```
 music-animations/
@@ -397,7 +397,7 @@ music-animations/
 └── .cache/hyperframes/            # gitignored private Chromium/render cache
 ```
 
-### Creating another visualizer from scratch (HyperFrames skill)
+## Creating another visualizer from scratch (HyperFrames skill)
 
 This workspace also carries a project-local skill (`.opencode/skills/hyperframes/`) for making
 offline HyperFrames visualizers. Open a session in this folder (OpenCode auto-discovers the
