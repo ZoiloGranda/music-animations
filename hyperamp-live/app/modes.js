@@ -272,10 +272,239 @@
     return { render: render };
   }
 
+  // ------------------------------------------------------------------ NEON HORIZON
+  // A synthwave skyline: 28 gradient bars rise from the horizon like a city, reflect in a
+  // perspective grid floor, the bass swells a striped half-sun, and the oscilloscope wave
+  // ripples along the horizon line.
+  function createHorizon(canvas) {
+    var W = 1200;
+    var H = 724;
+    var CX = W / 2;
+    var HZ = 398; // horizon
+    var FLOOR = H - HZ;
+    var N = 28;
+    var BAR_SPAN = 1084;
+    var BAR_X0 = (W - BAR_SPAN) / 2;
+    var MAX_H = 214;
+
+    var cssW = canvas.clientWidth || 1200;
+    var cssH = canvas.clientHeight || 724;
+    var CH = Math.max(360, Math.round(W * cssH / cssW));
+    canvas.width = W;
+    canvas.height = CH;
+    var ctx = canvas.getContext("2d");
+
+    // deterministic star field (seeded LCG, no Math.random in the live loop)
+    var stars = [];
+    var seed = 0x5eed1337;
+    function rnd() {
+      seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+      return seed / 4294967296;
+    }
+    for (var s = 0; s < 64; s++) {
+      stars.push({
+        x: rnd() * W,
+        y: 18 + rnd() * (HZ - 120),
+        size: rnd() < 0.72 ? 2 : 3,
+        phase: rnd() * TAU,
+        speed: 0.6 + rnd() * 1.6,
+        warm: rnd() < 0.28,
+      });
+    }
+
+    function render(frame, timeSec) {
+      var data = (frame && frame.data) || [];
+      var peak = (frame && frame.peak) || [];
+      var wave = (frame && frame.wave) || [];
+      var bass = clamp01((frame && frame.bass) || 0);
+      var mid = clamp01((frame && frame.mid) || 0);
+      var high = clamp01((frame && frame.high) || 0);
+      var n = Math.min(N, data.length || N);
+      var t = timeSec || 0;
+      var i;
+
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.clearRect(0, 0, W, CH);
+      var fit = Math.min(W / 1200, CH / H);
+      ctx.setTransform(fit, 0, 0, fit, (W - 1200 * fit) / 2, (CH - H * fit) / 2);
+
+      // --- sky
+      var sky = ctx.createLinearGradient(0, 0, 0, HZ);
+      sky.addColorStop(0, "#050812");
+      sky.addColorStop(0.55, "#0a1022");
+      sky.addColorStop(1, "#16132c");
+      ctx.fillStyle = sky;
+      ctx.fillRect(0, 0, W, HZ);
+
+      // warm horizon glow (bass-reactive)
+      var glow = ctx.createRadialGradient(CX, HZ, 10, CX, HZ, 470);
+      glow.addColorStop(0, "rgba(255,110,70," + (0.24 + bass * 0.24).toFixed(3) + ")");
+      glow.addColorStop(0.42, "rgba(255,170,70," + (0.09 + mid * 0.10).toFixed(3) + ")");
+      glow.addColorStop(1, "rgba(90,185,255,0)");
+      ctx.fillStyle = glow;
+      ctx.fillRect(0, 0, W, HZ);
+
+      // stars
+      for (i = 0; i < stars.length; i++) {
+        var st = stars[i];
+        var tw = 0.22 + 0.78 * Math.abs(Math.sin(t * st.speed + st.phase));
+        ctx.globalAlpha = clamp01(0.2 + tw * (0.35 + high * 0.55));
+        ctx.fillStyle = st.warm ? "#ffe9a8" : "#cfe6ff";
+        ctx.fillRect(st.x, st.y, st.size, st.size);
+      }
+      ctx.globalAlpha = 1;
+
+      // --- striped half-sun sitting on the horizon (bass swells its radius)
+      var sunR = 132 + bass * 26;
+      var sunGlow = ctx.createRadialGradient(CX, HZ, sunR * 0.25, CX, HZ, sunR * 2.1);
+      sunGlow.addColorStop(0, "rgba(255,190,80," + (0.24 + bass * 0.2).toFixed(3) + ")");
+      sunGlow.addColorStop(1, "rgba(255,90,70,0)");
+      ctx.fillStyle = sunGlow;
+      ctx.fillRect(CX - sunR * 2.2, HZ - sunR * 2.2, sunR * 4.4, sunR * 2.2);
+
+      var sunTop = HZ - sunR;
+      var gapStart = HZ - sunR * 0.56;
+      for (var sy = sunTop; sy < HZ; sy += 4.5) {
+        if (sy > gapStart && Math.floor((sy - gapStart) / 7.5) % 2 === 1) continue;
+        var up = HZ - sy;
+        var half = Math.sqrt(Math.max(0, sunR * sunR - up * up));
+        var frac = (sy - sunTop) / sunR;
+        ctx.fillStyle = paletteColor(0.46 + 0.54 * frac);
+        ctx.fillRect(CX - half, sy, half * 2, 3.8);
+      }
+
+      // --- skyline bars rising from the horizon
+      var slot = BAR_SPAN / N;
+      var barW = slot * 0.6;
+      var barGrad = ctx.createLinearGradient(0, HZ - MAX_H - 6, 0, HZ);
+      barGrad.addColorStop(0, "#ff3b3b");
+      barGrad.addColorStop(0.28, "#ff6a2c");
+      barGrad.addColorStop(0.55, "#ffd23f");
+      barGrad.addColorStop(0.8, "#c6ff3d");
+      barGrad.addColorStop(1, "#2fe06a");
+      ctx.fillStyle = barGrad;
+      var heights = [];
+      for (var b = 0; b < n; b++) {
+        var h = 12 + clamp01(data[b] || 0) * MAX_H;
+        heights.push(h);
+        var x0 = BAR_X0 + b * slot + (slot - barW) / 2;
+        ctx.fillRect(x0, HZ - h, barW, h);
+      }
+
+      // peak caps: lime underglow + bright white cap
+      ctx.fillStyle = "rgba(198,255,61,0.3)";
+      for (b = 0; b < n; b++) {
+        var p = clamp01((peak && peak[b]) || 0);
+        if (p > 0.035) {
+          var cy = HZ - (p * MAX_H + 14);
+          var cx0 = BAR_X0 + b * slot + (slot - barW) / 2;
+          ctx.fillRect(cx0 - 3, cy - 4, barW + 6, 14);
+        }
+      }
+      for (b = 0; b < n; b++) {
+        var pv = clamp01((peak && peak[b]) || 0);
+        if (pv > 0.035) {
+          var cy2 = HZ - (pv * MAX_H + 14);
+          var cx2 = BAR_X0 + b * slot + (slot - barW) / 2;
+          ctx.fillStyle = "#f3ffdc";
+          ctx.fillRect(cx2, cy2, barW, 5);
+        }
+      }
+
+      // --- floor base + mirrored bar reflections
+      var floor = ctx.createLinearGradient(0, HZ, 0, H);
+      floor.addColorStop(0, "#100e20");
+      floor.addColorStop(1, "#070912");
+      ctx.fillStyle = floor;
+      ctx.fillRect(0, HZ, W, FLOOR);
+
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(0, HZ, W, FLOOR);
+      ctx.clip();
+      ctx.translate(0, HZ * 2);
+      ctx.scale(1, -1);
+      ctx.globalAlpha = 0.27 + bass * 0.1;
+      ctx.fillStyle = barGrad;
+      for (b = 0; b < n; b++) {
+        var xr = BAR_X0 + b * slot + (slot - barW) / 2;
+        ctx.fillRect(xr, HZ - heights[b] * 0.75, barW, heights[b] * 0.75);
+      }
+      ctx.restore();
+
+      // depth fade over the reflections
+      var fade = ctx.createLinearGradient(0, HZ, 0, H);
+      fade.addColorStop(0, "rgba(7,9,18,0)");
+      fade.addColorStop(1, "rgba(7,9,18,0.88)");
+      ctx.fillStyle = fade;
+      ctx.fillRect(0, HZ, W, FLOOR);
+
+      // --- perspective grid floor
+      var gridA = 0.13 + high * 0.3;
+      ctx.lineWidth = 1.4;
+      ctx.strokeStyle = "rgba(90,185,255," + gridA.toFixed(3) + ")";
+      ctx.beginPath();
+      for (i = 1; i <= 7; i++) {
+        var gy = HZ + FLOOR * Math.pow(i / 7, 2.05);
+        ctx.moveTo(0, gy);
+        ctx.lineTo(W, gy);
+      }
+      for (var k = -8; k <= 8; k++) {
+        var bx = CX + k * 185;
+        ctx.moveTo(CX, HZ);
+        ctx.lineTo(bx, H);
+      }
+      ctx.stroke();
+
+      // --- neon horizon line (pulses with bass)
+      var hline = ctx.createLinearGradient(0, 0, W, 0);
+      hline.addColorStop(0, "rgba(198,255,61,0)");
+      hline.addColorStop(0.5, "rgba(198,255,61," + (0.55 + bass * 0.4).toFixed(3) + ")");
+      hline.addColorStop(1, "rgba(198,255,61,0)");
+      ctx.strokeStyle = hline;
+      ctx.lineWidth = 9;
+      ctx.globalAlpha = 0.2 + bass * 0.25;
+      ctx.beginPath();
+      ctx.moveTo(0, HZ);
+      ctx.lineTo(W, HZ);
+      ctx.stroke();
+      ctx.globalAlpha = 1;
+      ctx.lineWidth = 2.2;
+      ctx.beginPath();
+      ctx.moveTo(0, HZ);
+      ctx.lineTo(W, HZ);
+      ctx.stroke();
+
+      // --- oscilloscope wave rippling along the horizon
+      var wn = wave.length || 64;
+      if (wn) {
+        var amp = 13 + bass * 14;
+        ctx.beginPath();
+        for (i = 0; i < wn; i++) {
+          var wv = Math.max(-1, Math.min(1, wave[i] || 0));
+          var wx = 24 + (i / (wn - 1)) * (W - 48);
+          var wy = HZ + wv * amp;
+          if (i === 0) ctx.moveTo(wx, wy);
+          else ctx.lineTo(wx, wy);
+        }
+        ctx.lineWidth = 9;
+        ctx.strokeStyle = "rgba(198,255,61,0.14)";
+        ctx.lineJoin = "round";
+        ctx.stroke();
+        ctx.lineWidth = 2.4;
+        ctx.strokeStyle = "#c6ff3d";
+        ctx.stroke();
+      }
+    }
+
+    return { render: render };
+  }
+
   window.__AMP_MODES__ = {
     list: [
       { id: "spectrum", label: "SPECTRUM BARS", create: null },
       { id: "radial", label: "RADIAL BLOOM", create: createRadial },
+      { id: "horizon", label: "NEON HORIZON", create: createHorizon },
     ],
   };
 })();

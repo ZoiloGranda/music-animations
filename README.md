@@ -82,14 +82,16 @@ hyperamp-live
 1. Launch HyperAmp Live and start playing music in any app on the computer.
 2. The default **Spectrum Bars** animation — 28 LED bars, peak caps, BASS/MID/HIGH meters,
    oscilloscope and background glow — follows whatever is going to your **default audio
-   output**. Use the **Animation** button above the player (or press `M`) to switch to
-   **Radial Bloom**: 28 segmented spokes around a bass-pulsing core with the oscilloscope
-   wrapped into a ring. More modes slot into the same switcher.
+   output**. Use the **Animation** button above the player (or press `M`) to cycle through
+   **Spectrum Bars**, **Radial Bloom** (28 segmented spokes around a bass-pulsing core with
+   the oscilloscope wrapped into a ring) and **Neon Horizon** (a synthwave skyline with a
+   striped sun, perspective grid floor, bar reflections and a horizon oscilloscope). More
+   modes slot into the same switcher.
 3. When nothing is playing the bars drop to zero within about a second.
 
 | Control | Action |
 | --- | --- |
-| Animation button (header, top right) or `M` | Switch to the next animation (Spectrum Bars → Radial Bloom) |
+| Animation button (header, top right) or `M` | Switch to the next animation (Spectrum Bars → Radial Bloom → Neon Horizon) |
 | `1` … `9` | Pick an animation directly |
 | `F` or `F11` | Toggle fullscreen |
 | `Esc` | Leave fullscreen |

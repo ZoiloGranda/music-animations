@@ -16,7 +16,7 @@ A Winamp-style, music-reactive visualizer with **one composition, two runtimes**
 index.html                 HyperFrames composition (single source of truth, deterministic)
 assets/                    fonts, local GSAP, demo music, baked FFT data (viz-data.js)
 app/live.css               live-only CSS: window-fit scaling, mode switcher + canvas stage, status line, cheap glow overrides
-app/modes.js               live-only animation modes: registry + extra canvas modes (Radial Bloom)
+app/modes.js               live-only animation modes: registry + extra canvas modes (Radial Bloom, Neon Horizon)
 app/live-runtime.js        live runtime: Tauri bridge, rAF loop pushing tl.seek(t), mode switching, chrome
 scripts/sync-live.mjs      builds live/ (Tauri frontend) from index.html + app/
 scripts/setup-toolchain.sh one-time developer setup (Rust, WebKitGTK dev files, npm deps, .tools/tauri-env.sh)
@@ -71,7 +71,7 @@ Cargo build artifacts stay out of the repo.
 
 - Start music in any app on the computer — the animation reacts to the default audio output.
 - **Animation** button (in the top header strip) or **M** — next animation
-  (`SPECTRUM BARS` → `RADIAL BLOOM`); **1**…**9** — pick an animation directly.
+  (`SPECTRUM BARS` → `RADIAL BLOOM` → `NEON HORIZON`); **1**…**9** — pick an animation directly.
 - **F** or **F11** — toggle fullscreen; **Esc** — leave fullscreen
 - **T** — toggle always-on-top (overlay mode)
 - Window controls come from the native OS titlebar (minimize / maximize / close, drag to move).
