@@ -42,6 +42,8 @@ bash scripts/run-app.sh --bundle    # = npm run app:bundle → .deb + .AppImage
 ```
 
 `run-app.sh` calls `setup-toolchain.sh` automatically if `.tools/tauri-env.sh` is missing.
+Both `run-app.sh` and `bundle.sh` also look for an nvm-installed Node when they are launched
+with a minimal `PATH` (e.g. by double-clicking the desktop launcher).
 Built installers (in the gitignored workspace toolchain dir):
 
 - `<workspace>/.tools/tauri/target/release/bundle/deb/HyperAmp Live_0.1.0_amd64.deb` (~2.7 MB;
@@ -76,7 +78,7 @@ Cargo build artifacts stay out of the repo.
 - **Theme** button (next to Animation) or **C** — next color theme
   (`NEON LIME` → `CYBER ICE` → `SUNSET DRIVE` → `MATRIX EMERALD` → `LASER MAGENTA` → `DEEP FOREST`),
   **Shift+C** — previous theme. A theme recolors the whole app chrome, the spectrum bars,
-  levels, oscilloscope, peak caps and both canvas animations; the choice is remembered
+  levels, oscilloscope, peak caps and all canvas animations; the choice is remembered
   (`localStorage`).
 - **F** or **F11** — toggle fullscreen; **Esc** — leave fullscreen
 - **T** — toggle always-on-top (overlay mode)
@@ -101,7 +103,7 @@ crisp at any size including fullscreen.
 ## How the live path works
 
 1. `scripts/sync-live.mjs` copies the composition into `live/`, stripping the offline-only
-   `<audio>` clip and baked `assets/viz-data.js`, and injects `app/live.css`,
+   `<audio>` clip and baked `assets/viz-data.js`, and injects `app/live.css`, `app/themes.js`,
    `app/modes.js` + `app/live-runtime.js`. The runtime is loaded **before** the composition
    script and defines `window.__AMP_LIVE__ = { duration, getFrame() }`.
 2. `index.html` sees the hook: it takes frames from `LIVE_API.getFrame()` instead of
@@ -123,8 +125,9 @@ crisp at any size including fullscreen.
    - emits compact frames on the Tauri event `viz://frame` and capture state on `viz://status`.
 4. The runtime stores the latest frame and every animation frame calls
    `window.__timelines.main.seek((now - t0) % 16 s)` — the composition's own paused GSAP
-   timeline is the single source of motion (marquee scroll, state tween → `render()`), just
-   seeked forward in real time instead of by the HyperFrames renderer.
+   timeline is the single source of motion (the state tween → `render()`; live mode skips the
+   offline-only intro and marquee-scroll tweens), just seeked forward in real time instead of
+   by the HyperFrames renderer.
 5. The live runtime is never referenced by the root `index.html`, so `hyperframes check` only
    sees deterministic code and the offline render is unchanged.
 
@@ -135,11 +138,12 @@ needs no extra Tauri permissions beyond `core:default` + drag region.
 ### Performance notes (WebKitGTK)
 
 Tauri uses the system WebKitGTK webview instead of Chromium. Measured on this laptop at
-1280×720: ~55–60 fps idle, **~33–45 fps while music is playing** (1880× solid-blur glows,
-140 px box-shadow halos, `drop-shadow` and `mask-image` are expensive in WebKitGTK's rasterizer).
-`app/live.css` therefore swaps the three blurred wallpaper glows for radial gradients, drops
-the bar `drop-shadow`/peak glow, hides the outer wallpaper and uses a borderless full-bleed
-window with no shadow or blur, and disables glow scaling in live
+1280×720: ~55–60 fps idle, **~33–45 fps for Spectrum Bars while music is playing** (1880×
+solid-blur glows, 140 px box-shadow halos, `drop-shadow` and `mask-image` are expensive in
+WebKitGTK's rasterizer), and **~50–56 fps for Wave Field** (canvas strokes without shadow
+filters). `app/live.css` therefore swaps the three blurred wallpaper glows for radial gradients,
+drops the bar `drop-shadow`/peak glow, hides the outer wallpaper and uses a borderless
+full-bleed window with no shadow or blur, and disables glow scaling in live
 mode only — the offline HyperFrames render still uses the original effects and looks identical
 to the template (verified via snapshot/contact sheet). If you need more live FPS, the next
 steps would be a canvas/WebGL renderer for the live path or `webkit2gtk` compositing tuning.

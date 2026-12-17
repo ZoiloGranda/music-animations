@@ -82,7 +82,7 @@ hyperamp-live
 1. Launch HyperAmp Live and start playing music in any app on the computer.
 2. The default **Spectrum Bars** animation — 28 LED bars, peak caps, BASS/MID/HIGH meters,
    oscilloscope and background glow — follows whatever is going to your **default audio
-   output**. Use the **Animation** button above the player (or press `M`) to cycle through
+   output**. Use the **Animation** button in the header strip (or press `M`) to cycle through
    **Spectrum Bars**, **Radial Bloom** (28 segmented spokes around a bass-pulsing core with
    the oscilloscope wrapped into a ring), **Neon Horizon** (a synthwave skyline with a
    striped sun, perspective grid floor, bar reflections and a horizon oscilloscope) and
@@ -92,7 +92,7 @@ hyperamp-live
 3. Use the **Theme** button (or press `C` / `Shift+C`) to recolor the whole app and the
    animations: **Neon Lime**, **Cyber Ice**, **Sunset Drive**, **Matrix Emerald**,
    **Laser Magenta** and **Deep Forest**. Your choice is remembered between launches.
-4. When nothing is playing the bars drop to zero within about a second.
+4. When nothing is playing the visualizer settles to zero within about a second.
 
 | Control | Action |
 | --- | --- |
@@ -134,8 +134,8 @@ HYPERAMP_AUDIO_TARGET=alsa_output.usb-SteelSeries_SteelSeries_Arctis_1_Wireless-
 
 ### Troubleshooting
 
-- **Bars stay flat while music plays** — the app follows the default output device *at
-  launch*. Check that the device playing music is the default sink (`wpctl status`, the
+- **Animation stays idle while music plays** — the app follows the default output device
+  *at launch*. Check that the device playing music is the default sink (`wpctl status`, the
   `*` marks the default), that it is not muted, and that `pw-record` is installed
   (`command -v pw-record`; Debian/Ubuntu: `sudo apt install pipewire-bin`). If music goes to a
   non-default device, launch with `HYPERAMP_AUDIO_TARGET=<sink-name>` as above. Changes of the
@@ -149,7 +149,8 @@ HYPERAMP_AUDIO_TARGET=alsa_output.usb-SteelSeries_SteelSeries_Arctis_1_Wireless-
   running (`systemctl --user status pipewire`) or `pw-record` is missing. Launching the app
   from a terminal shows the same messages on stderr.
 - **Performance** — the live visual runs in the system WebKitGTK webview (Tauri does not ship
-  Chromium); expect ~35–45 fps while music is animating and ~60 fps when idle at 1280×720. See
+  Chromium); at 1280×720 expect ~60 fps when idle and ~35–45 fps for Spectrum Bars while music
+  is playing (the lighter canvas modes such as Wave Field measure ~50–56 fps). See
   [Performance notes](hyperamp-live/README.md#performance-notes-webkitgtk).
 
 ---
@@ -253,10 +254,12 @@ After any change to `index.html`, `app/` or `src-tauri/`, just run
   `hyperframes check` rejects `requestAnimationFrame`, `performance.now()`, `Date.now()`,
   `setTimeout`/`setInterval`, CSS `transition`, network fetches and unseeded randomness inside
   a composition. All live-only code (the rAF loop, Tauri events, wall clock, status UI,
-  perf CSS) lives in `hyperamp-live/app/` and is injected only into the generated `live/`
-  folder. `index.html` just checks for the `window.__AMP_LIVE__` hook
-  (`{ duration, getFrame() }`) that the injected runtime defines; without it (offline render,
-  HyperFrames Studio) it uses the baked `assets/viz-data.js` as usual.
+  perf CSS, color themes and canvas animation modes) lives in `hyperamp-live/app/` and is
+  injected only into the generated `live/` folder. `index.html` just checks for the
+  `window.__AMP_LIVE__` hook (`{ duration, getFrame() }`) that the injected runtime defines;
+  without it (offline render, HyperFrames Studio) it uses the baked `assets/viz-data.js` as
+  usual. Colours in the composition come from CSS custom properties declared in `:root` (the
+  offline default is Neon Lime); `app/themes.js` overrides them in the live app.
 - Keep fonts and libraries local: `assets/fonts/fonts.css` (Silkscreen, Space Grotesk,
   JetBrains Mono) and `assets/vendor/gsap.min.js`. No CDN links.
 - The composition timeline is a single paused `gsap.timeline()` registered as
@@ -264,9 +267,9 @@ After any change to `index.html`, `app/` or `src-tauri/`, just run
   with `performance.now()` every animation frame, so both runtimes share the same motion code.
 - After editing `index.html`, always run the HyperFrames checks and look at rendered frames
   (see [Offline MP4](#5-offline-mp4-hyperframes)).
-- If you change the **number of bars**, update all three places together: the `.slot` elements
-  in `index.html`, `NBARS` in `src-tauri/src/analyzer.rs`, and `--bars` when running
-  `analyze-audio.mjs`.
+- If you change the **number of bars**, update all four places together: the `.slot` elements
+  in `index.html`, `NBARS` in `src-tauri/src/analyzer.rs`, the `N` constants in the canvas
+  modes in `app/modes.js`, and `--bars` when running `analyze-audio.mjs`.
 - Live-mode performance: WebKitGTK rasterizes large blurs, `drop-shadow` and animated
   box-shadows slowly. Keep those effects for the offline look and override them cheaply in
   `app/live.css` (that is how the current 35–45 fps was reached).
@@ -353,15 +356,17 @@ pw-play assets/music/neon-circuit.wav
 
 - `[frame] t=… bars_avg=0.8… bass=1.00 mid=0.8…` lines (analyzer) should rise while the track
   plays and return to `0.000` about a second after it ends.
-- `[render] {"frames":…,"fps":35–45,"bars":[…],"levels":{…},"status":"live","wavePoints":64}`
+- `[render] {"frames":…,"fps":…,"bars":[…],"levels":{…},"mode":"spectrum","theme":"lime","status":"live","wavePoints":64}`
   lines (renderer) should show varied bar heights (`bars` percentages), 64 oscilloscope
-  points, and `status:"live"`.
+  points, the selected mode and theme, and `status:"live"`.
 - The window itself shows the live chrome: `LIVE INPUT / SYSTEM AUDIO / 28-BAND FFT /
-  HYPERFRAMES LIVE`, the live marquee, and the elapsed clock (mm:ss since capture started).
+  HYPERFRAMES LIVE`, the static live header strip with the Animation and Theme buttons, and
+  the elapsed clock (mm:ss since capture started).
 
 Composition path — `npx --yes hyperframes@0.10.46 check` must report 0 errors, and
-`snapshot` / `render` output should be inspected as described above. Two advisory warnings are
-expected for this single-file composition (nested structure, small texture text).
+`snapshot` / `render` output should be inspected as described above. A few advisory warnings
+are expected for this single-file composition (two nested-structure notices and one
+small-text craft warning).
 
 ## How it works (short version)
 
@@ -384,8 +389,13 @@ index.html  ◄── injected app/live-runtime.js ──►  drives GSAP timeli
   per-band ceiling (AGC) and a −84 dB silence gate.
 - `app/live-runtime.js` listens for `viz://frame` / `viz://status`, stores the latest frame,
   and supplies it to the composition through `window.__AMP_LIVE__.getFrame()`, while the
-  composition's own GSAP timeline (marquee scroll, state tween → `render()`) is seeked every
-  animation frame. Offline, the same `render()` interpolates the baked `assets/viz-data.js`.
+  composition's own GSAP timeline (state tween → `render()`; live mode skips the offline intro
+  and marquee-scroll tweens) is seeked every animation frame. Offline, the same `render()`
+  interpolates the baked `assets/viz-data.js`.
+- `app/themes.js` defines the live color themes (CSS custom properties for the app chrome and
+  a palette for the canvas modes); `app/modes.js` adds the canvas animations (Radial Bloom,
+  Neon Horizon, Wave Field) that replace the DOM bars/scope while active. Switching mode or
+  theme takes effect immediately without restarting the live loop.
 - Deeper reference (architecture, env vars, tuning constants, performance measurements):
   [`hyperamp-live/README.md`](hyperamp-live/README.md).
 
@@ -400,7 +410,7 @@ music-animations/
 ├── .opencode/skills/hyperframes/  # project-local HyperFrames skill (workflow, scripts, templates)
 ├── hyperamp-live/                 # the app + offline composition
 │   ├── index.html                 # HyperFrames composition (source of truth, deterministic)
-│   ├── app/                       # live runtime + live-only CSS (injected into live/ at build)
+│   ├── app/                       # live runtime, color themes, animation modes + live-only CSS (injected into live/ at build)
 │   ├── assets/                    # fonts, local GSAP, demo music, baked viz-data.js
 │   ├── scripts/                   # setup-toolchain.sh, run-app.sh, bundle.sh, sync-live.mjs, make-icon.mjs
 │   ├── src-tauri/                 # Rust backend: capture, analyzer, commands, Tauri config, icons

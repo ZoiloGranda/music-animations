@@ -65,8 +65,10 @@ project. Keep these rules when touching it:
   `WEBKIT_DISABLE_DMABUF_RENDERER` unset unless the window is blank on a Nvidia-only system.
 - Testing: launch with `HYPERAMP_DEBUG_FRAMES=1 HYPERAMP_DEBUG_RENDER=1` and play audio via
   `pw-play` (goes to the default sink → monitor); `[frame]`/`[render]` lines on stdout show
-  analyzer and renderer state. To screenshot the real window use `xwd -id <win>` +
-  `/tmp/opencode/xwd2png.py` (or any X screenshot tool).
+  analyzer and renderer state (including selected mode/theme). To screenshot the real window,
+  raise it and use any X capture tool, e.g.
+  `ffmpeg -f x11grab -draw_mouse 0 -video_size 1280x720 -i :0.0+<x>,<y> -frames:v 1 shot.png`
+  (`xwd` can be unreliable with WebKitGTK's compositor).
 
 ## Rules
 
