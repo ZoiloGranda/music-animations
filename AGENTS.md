@@ -48,10 +48,14 @@ project. Keep these rules when touching it:
   `index.html` only exposes the hook `window.__AMP_LIVE__` (`{ duration, getFrame() }`) and
   themeable CSS custom properties (`--lime`, `--bar-gradient`, `--scope-line`, …). Re-run
   `hyperframes check` after every `index.html` edit.
-- Live audio capture is native PipeWire: `pw-record --target @DEFAULT_SINK@ -P
+- Live audio capture is native PipeWire: `pw-record --target <target> -P
   stream.capture.sink=true --raw --format f32 --rate 44100 --channels 2 --latency 1024 -`.
   Without `stream.capture.sink=true` a native capture stream silently falls back to the
   microphone. At 44.1 kHz stereo f32, parse frames as 2×f32le and mix to mono.
+- Audio-device handling lives in `src-tauri/src/audio.rs` (`list_audio_sources` via `pw-dump`,
+  `pw-metadata -n default -m` watcher for default-sink changes, target state + restart
+  generation) and `app/live-runtime.js` (Source picker). Capture emits a `silent` status when
+  live but below ~−60 dBFS RMS for 2 s, shown as `NO SIGNAL · SOURCE IS SILENT`.
 - Live analysis lives in `src-tauri/src/analyzer.rs` (Rust port of `analyze-audio.mjs`:
   4096 FFT, 28 log bands 45 Hz–13 kHz, attack/release, peaks, bass/mid/high, 64-pt wave) with
   an adaptive per-band ceiling instead of track percentiles and a −84 dB silence gate.

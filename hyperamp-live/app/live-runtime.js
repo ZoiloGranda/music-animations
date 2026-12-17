@@ -98,9 +98,13 @@
     return TAURI.event.listen("viz://status", function (ev) {
       var s = ev.payload || {};
       live.status = s;
+      updateSourceFromStatus(s);
       if (s.state === "live") {
         if (!live.startedAt) live.startedAt = performance.now();
-        showStatus("● LIVE · SYSTEM AUDIO · " + (s.target || ""), "", false);
+        var name = String(s.label || s.device || s.target || "SYSTEM AUDIO").toUpperCase();
+        showStatus("● LIVE · SYSTEM AUDIO · " + name, "", false);
+      } else if (s.state === "silent") {
+        showStatus("◌ NO SIGNAL · SOURCE IS SILENT", "warn", true);
       } else if (s.state === "starting") {
         showStatus("◌ CONNECTING TO SYSTEM AUDIO…", "warn", true);
       } else if (s.state === "reconnecting") {
@@ -108,6 +112,272 @@
       } else {
         showStatus("⚠ " + String(s.message || "AUDIO CAPTURE ERROR").toUpperCase(), "err", true);
       }
+    });
+  }
+
+  // ------------------------------------------------------------------ audio source picker
+  // The Rust backend lists PipeWire output sinks (`list_audio_sources`) and switches the
+  // capture target live (`set_audio_target`). "@DEFAULT_SINK@" follows the default output;
+  // the backend watches default-sink changes and restarts pw-record automatically. The
+  // choice is remembered in localStorage unless HYPERAMP_AUDIO_TARGET was set at launch.
+  var SOURCE_STORAGE_KEY = "hyperamp-live-source";
+  var audioSource = {
+    target: "@DEFAULT_SINK@",
+    defaultSink: "",
+    defaultLabel: "",
+    envTarget: null,
+    sources: [],
+    button: null,
+    menu: null,
+    open: false,
+  };
+
+  function sourceLabelFor(target) {
+    if (!target || target === "@DEFAULT_SINK@") return "DEFAULT OUTPUT";
+    for (var i = 0; i < audioSource.sources.length; i++) {
+      if (audioSource.sources[i].target === target) {
+        return audioSource.sources[i].label || audioSource.sources[i].target;
+      }
+    }
+    return target;
+  }
+
+  function renderSourceButton() {
+    if (!audioSource.button) return;
+    var label = sourceLabelFor(audioSource.target);
+    audioSource.button.querySelector(".source-btn-v").textContent = label;
+    var desc =
+      audioSource.target === "@DEFAULT_SINK@"
+        ? "Following default output: " +
+          (audioSource.defaultLabel || audioSource.defaultSink || "system default")
+        : "Capturing: " + label;
+    audioSource.button.title = "Choose audio source (" + desc + ")";
+    audioSource.button.setAttribute("aria-label", "Choose audio source, current " + label);
+  }
+
+  function renderSourceMenu() {
+    var menu = audioSource.menu;
+    if (!menu) return;
+    while (menu.firstChild) menu.removeChild(menu.firstChild);
+
+    var title = document.createElement("div");
+    title.className = "source-menu-title";
+    title.textContent = "AUDIO SOURCE";
+    menu.appendChild(title);
+
+    var addItem = function (target, label, sub, active) {
+      var item = document.createElement("button");
+      item.type = "button";
+      item.className = "source-item" + (active ? " active" : "");
+      item.setAttribute("role", "menuitemradio");
+      item.setAttribute("aria-checked", active ? "true" : "false");
+      item.title = label + (sub ? " — " + sub : "");
+      var dot = document.createElement("span");
+      dot.className = "source-item-dot";
+      item.appendChild(dot);
+      var text = document.createElement("span");
+      text.className = "source-item-text";
+      var l = document.createElement("span");
+      l.className = "source-item-label";
+      l.textContent = label;
+      text.appendChild(l);
+      var s = document.createElement("span");
+      s.className = "source-item-sub";
+      s.textContent = sub;
+      text.appendChild(s);
+      item.appendChild(text);
+      item.addEventListener("click", function (e) {
+        e.preventDefault();
+        e.stopPropagation();
+        selectSource(target);
+      });
+      menu.appendChild(item);
+    };
+
+    var defaultSub = audioSource.defaultLabel || audioSource.defaultSink || "system default";
+    addItem(
+      "@DEFAULT_SINK@",
+      "FOLLOW DEFAULT OUTPUT",
+      defaultSub,
+      audioSource.target === "@DEFAULT_SINK@"
+    );
+
+    var foundActive = audioSource.target === "@DEFAULT_SINK@";
+    for (var i = 0; i < audioSource.sources.length; i++) {
+      var src = audioSource.sources[i];
+      if (src.target === audioSource.target) foundActive = true;
+      var sub = src.is_default ? src.target + " · DEFAULT" : src.target;
+      addItem(src.target, src.label || src.target, sub, src.target === audioSource.target);
+    }
+    if (!audioSource.sources.length) {
+      var empty = document.createElement("div");
+      empty.className = "source-menu-empty";
+      empty.textContent = "No PipeWire output sinks found";
+      menu.appendChild(empty);
+    }
+    if (!foundActive) {
+      // Configured via HYPERAMP_AUDIO_TARGET (or a disconnected device): keep it visible.
+      addItem(audioSource.target, audioSource.target, "selected at launch", true);
+    }
+  }
+
+  function closeSourceMenu() {
+    if (!audioSource.menu) return;
+    audioSource.open = false;
+    audioSource.menu.classList.remove("open");
+    if (audioSource.button) audioSource.button.setAttribute("aria-expanded", "false");
+  }
+
+  function openSourceMenu() {
+    if (!audioSource.menu) return;
+    audioSource.open = true;
+    audioSource.menu.classList.add("open");
+    if (audioSource.button) audioSource.button.setAttribute("aria-expanded", "true");
+    renderSourceMenu();
+  }
+
+  function selectSource(target) {
+    closeSourceMenu();
+    if (target === audioSource.target) return;
+    invoke("set_audio_target", { target: target })
+      .then(function () {
+        audioSource.target = target;
+        try {
+          localStorage.setItem(SOURCE_STORAGE_KEY, target);
+        } catch (err) {
+          /* localStorage unavailable — source still applies for this session */
+        }
+        renderSourceButton();
+        if (audioSource.open) renderSourceMenu();
+        showStatus("◌ SWITCHING AUDIO SOURCE…", "warn", true);
+      })
+      .catch(function (err) {
+        showStatus(
+          "⚠ COULD NOT SWITCH AUDIO SOURCE · " + String(err).toUpperCase(),
+          "err",
+          true
+        );
+      });
+  }
+
+  function refreshSources() {
+    return invoke("list_audio_sources").then(function (p) {
+      if (!p) return;
+      audioSource.sources = p.sources || [];
+      audioSource.defaultSink = p.default_sink || "";
+      audioSource.defaultLabel = p.default_label || "";
+      audioSource.envTarget = p.env_target || null;
+      if (typeof p.target === "string") audioSource.target = p.target;
+      renderSourceButton();
+      if (audioSource.open) renderSourceMenu();
+    });
+  }
+
+  function initAudioSource() {
+    return invoke("list_audio_sources")
+      .then(function (p) {
+        audioSource.sources = (p && p.sources) || [];
+        audioSource.defaultSink = (p && p.default_sink) || "";
+        audioSource.defaultLabel = (p && p.default_label) || "";
+        audioSource.envTarget = (p && p.env_target) || null;
+        audioSource.target = (p && p.target) || "@DEFAULT_SINK@";
+        renderSourceButton();
+
+        if (!audioSource.envTarget) {
+          var saved = null;
+          try {
+            saved = localStorage.getItem(SOURCE_STORAGE_KEY);
+          } catch (err) {
+            saved = null;
+          }
+          if (saved && saved !== audioSource.target) {
+            var valid = saved === "@DEFAULT_SINK@";
+            if (!valid) {
+              for (var i = 0; i < audioSource.sources.length; i++) {
+                if (audioSource.sources[i].target === saved) {
+                  valid = true;
+                  break;
+                }
+              }
+            }
+            if (valid) {
+              return invoke("set_audio_target", { target: saved }).then(function () {
+                audioSource.target = saved;
+                renderSourceButton();
+                renderSourceMenu();
+              });
+            }
+            try {
+              localStorage.removeItem(SOURCE_STORAGE_KEY);
+            } catch (err) {
+              /* ignore */
+            }
+          }
+        }
+        renderSourceMenu();
+      })
+      .catch(function (err) {
+        console.error("[hyperamp-live] could not list audio sources", err);
+        renderSourceButton();
+        renderSourceMenu();
+      });
+  }
+
+  function updateSourceFromStatus(s) {
+    if (!s || typeof s !== "object") return;
+    var changed = false;
+    if (typeof s.target === "string" && s.target && s.target !== audioSource.target) {
+      audioSource.target = s.target;
+      changed = true;
+    }
+    if (s.target === "@DEFAULT_SINK@" && s.device && s.device !== audioSource.defaultSink) {
+      audioSource.defaultSink = s.device;
+      audioSource.defaultLabel = s.label || s.device;
+      changed = true;
+    }
+    if (changed) {
+      renderSourceButton();
+      if (audioSource.open) renderSourceMenu();
+    }
+  }
+
+  function setupSource(parentEl) {
+    var btn = document.createElement("button");
+    btn.id = "source-btn";
+    btn.type = "button";
+    btn.setAttribute("aria-haspopup", "true");
+    btn.setAttribute("aria-expanded", "false");
+    btn.innerHTML =
+      '<span class="source-btn-dot"></span>' +
+      '<span class="source-btn-k">SOURCE</span>' +
+      '<span class="source-btn-v"></span>' +
+      '<span class="source-btn-arrow">›</span>';
+    btn.addEventListener("click", function (e) {
+      e.preventDefault();
+      e.stopPropagation();
+      if (audioSource.open) {
+        closeSourceMenu();
+      } else {
+        openSourceMenu();
+        refreshSources().catch(function () {});
+      }
+    });
+    parentEl.appendChild(btn);
+
+    var menu = document.createElement("div");
+    menu.id = "source-menu";
+    menu.className = "source-menu";
+    menu.setAttribute("role", "menu");
+    parentEl.appendChild(menu);
+    audioSource.button = btn;
+    audioSource.menu = menu;
+    renderSourceButton();
+    renderSourceMenu();
+
+    document.addEventListener("mousedown", function (e) {
+      if (!audioSource.open) return;
+      if (btn.contains(e.target) || menu.contains(e.target)) return;
+      closeSourceMenu();
     });
   }
 
@@ -371,7 +641,7 @@
     // static live header for the top strip (the offline render keeps its scrolling marquee);
     // keep it short so the animation selector fits inside the strip on the right
     byId("marquee-text").innerHTML =
-      '<span class="note">♪</span> LIVE SYSTEM AUDIO <span class="dot">·</span> PIPEWIRE MONITOR <span class="dot">·</span> 28-BAND LIVE FFT <span class="dot">·</span> 60 FPS';
+      '<span class="note">♪</span> LIVE SYSTEM AUDIO <span class="dot">·</span> PIPEWIRE MONITOR <span class="dot">·</span> 60 FPS';
     var statText = ["LIVE INPUT", "SYSTEM AUDIO", "28-BAND FFT", "HYPERFRAMES LIVE"];
     var statVals = document.querySelectorAll(".stat-row .v");
     for (var i = 0; i < statVals.length; i++) {
@@ -396,6 +666,7 @@
     var controls = document.createElement("div");
     controls.id = "live-controls";
     rootEl.appendChild(controls);
+    setupSource(controls);
     setupModes(controls);
     setupScope(controls);
     setupThemes(controls);
@@ -413,7 +684,12 @@
         e.preventDefault();
         invoke("toggle_fullscreen").catch(function () {});
       } else if (e.key === "Escape") {
-        invoke("exit_fullscreen").catch(function () {});
+        if (audioSource.open) {
+          e.preventDefault();
+          closeSourceMenu();
+        } else {
+          invoke("exit_fullscreen").catch(function () {});
+        }
       } else if (e.key === "t" || e.key === "T") {
         invoke("toggle_always_on_top").catch(function () {});
       } else if (e.key === "m" || e.key === "M") {
@@ -476,6 +752,7 @@
             mode: mode.id,
             scope: scope.enabled,
             theme: (themeDefs()[theme.index] || {}).id || "default",
+            source: audioSource.target,
             status: live.status.state,
             ready: live.ready,
           },
@@ -489,6 +766,9 @@
   function boot() {
     setupChrome();
     Promise.all([listenFrame(), listenStatus()])
+      .then(function () {
+        return initAudioSource();
+      })
       .then(function () {
         return invoke("start_capture");
       })

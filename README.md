@@ -82,7 +82,9 @@ hyperamp-live
 1. Launch HyperAmp Live and start playing music in any app on the computer.
 2. The default **Spectrum Bars** animation — 28 LED bars, peak caps, BASS/MID/HIGH meters,
    oscilloscope and background glow — follows whatever is going to your **default audio
-   output**. Use the **Animation** button in the header strip (or press `M`) to cycle through
+   output**. It follows default-output changes automatically while running, and the **Source**
+   button in the header strip lets you pick another PipeWire output device without restarting
+   the app. Use the **Animation** button in the header strip (or press `M`) to cycle through
    **Spectrum Bars**, **Radial Bloom** (28 segmented spokes around a bass-pulsing core with
    the oscilloscope wrapped into a ring), **Neon Horizon** (a synthwave skyline with a
    striped sun, perspective grid floor, bar reflections and a horizon oscilloscope) and
@@ -98,15 +100,18 @@ hyperamp-live
    animations: **Neon Lime**, **Cyber Ice**, **Sunset Drive**, **Matrix Emerald**,
    **Laser Magenta**, **Deep Forest**, **Sterling Silver** and **Solid Gold**. Your choice
    is remembered between launches.
-4. When nothing is playing the visualizer settles to zero within about a second.
+4. When nothing is playing the visualizer settles to zero within about a second, and a
+   `NO SIGNAL · SOURCE IS SILENT` hint appears in the bottom-right corner if capture is live
+   but the selected output is silent.
 
 | Control | Action |
 | --- | --- |
+| Source button (header, top right) | Pick a PipeWire output device, or **Follow default output** (default sink changes restart capture automatically) |
 | Animation button (header, top right) or `M` | Switch to the next animation (Spectrum Bars → Radial Bloom → Neon Horizon → Wave Field → Rain Cascade → Bouncing Balls) |
 | Theme button (header, top right) or `C` / `Shift+C` | Next / previous color theme |
 | `1` … `9` | Pick an animation directly |
 | `F` or `F11` | Toggle fullscreen |
-| `Esc` | Leave fullscreen |
+| `Esc` | Leave fullscreen (or close the Source menu) |
 | `T` | Toggle always-on-top (overlay mode) |
 | OS titlebar | Drag to move; minimize / maximize / close with the native window controls |
 
@@ -117,21 +122,24 @@ A small status line in the bottom-right corner tells you what capture is doing:
 
 | Status | Meaning |
 | --- | --- |
-| `● LIVE · SYSTEM AUDIO · @DEFAULT_SINK@` | Capture is running (fades out after a few seconds) |
+| `● LIVE · SYSTEM AUDIO · <device>` | Capture is running (fades out after a few seconds) |
 | `◌ CONNECTING TO SYSTEM AUDIO…` | Starting `pw-record` |
 | `◌ AUDIO LOST · RECONNECTING…` | PipeWire hiccup / device change; the app restarts capture automatically |
+| `◌ NO SIGNAL · SOURCE IS SILENT` | Capture is live but the selected output has no meaningful audio for ~2 s |
 | `⚠ …` in red | Capture could not start — see [Troubleshooting](#troubleshooting) |
 
 ### Configuration (environment variables)
 
 | Variable | Default | Purpose |
 | --- | --- | --- |
-| `HYPERAMP_AUDIO_TARGET` | `@DEFAULT_SINK@` | PipeWire sink whose monitor is captured. Set a sink name to capture a specific output device instead of the default one. |
+| `HYPERAMP_AUDIO_TARGET` | `@DEFAULT_SINK@` | Optional launch-time audio source: a PipeWire sink node name (or `@DEFAULT_SINK@`). The in-app **Source** picker can switch devices live and remembers the choice; when this env var is set it takes precedence at launch. |
 | `WEBKIT_DISABLE_DMABUF_RENDERER` | unset | Set to `1` only if the window is blank/black (some Nvidia-only setups). Leaving it unset is faster (~40 fps vs ~9 fps on this laptop). |
 | `HYPERAMP_DEBUG_FRAMES=1` | unset | Developer diagnostics: print analyzer stats to stdout. |
 | `HYPERAMP_DEBUG_RENDER=1` | unset | Developer diagnostics: print renderer FPS/bar heights/status to stdout. |
 
-Example — capture a specific output (USB headphones) instead of the default sink:
+You normally do not need any env var: click **SOURCE** in the header strip to choose
+**Follow default output** or a specific PipeWire sink. The env var is still handy for launch
+scripts / desktop launchers:
 
 ```bash
 wpctl status            # find the sink you want, e.g. "SteelSeries Arctis 1 Wireless Analog Stereo"
@@ -140,12 +148,13 @@ HYPERAMP_AUDIO_TARGET=alsa_output.usb-SteelSeries_SteelSeries_Arctis_1_Wireless-
 
 ### Troubleshooting
 
-- **Animation stays idle while music plays** — the app follows the default output device
-  *at launch*. Check that the device playing music is the default sink (`wpctl status`, the
-  `*` marks the default), that it is not muted, and that `pw-record` is installed
-  (`command -v pw-record`; Debian/Ubuntu: `sudo apt install pipewire-bin`). If music goes to a
-  non-default device, launch with `HYPERAMP_AUDIO_TARGET=<sink-name>` as above. Changes of the
-  default sink while the app is running are not followed — restart the app.
+- **Animation stays idle while music plays** — check the bottom-right status: if it says
+  `NO SIGNAL · SOURCE IS SILENT`, open the **SOURCE** button and choose the output device that
+  is actually playing (or **Follow default output**). Check that the device is not muted
+  (`wpctl status`, the `*` marks the default sink) and that `pw-record` is installed
+  (`command -v pw-record`; Debian/Ubuntu: `sudo apt install pipewire-bin`). Following the
+  default output automatically follows default-sink changes while the app is running; an
+  explicitly selected device stays fixed.
 - **Window is blank / black** — launch with `WEBKIT_DISABLE_DMABUF_RENDERER=1 hyperamp-live`
   (or `WEBKIT_DISABLE_DMABUF_RENDERER=1 ./HyperAmp_Live-x86_64.AppImage`). This is a WebKitGTK
   renderer workaround for some Nvidia-only systems.
@@ -385,12 +394,13 @@ pw-play assets/music/neon-circuit.wav
 
 - `[frame] t=… bars_avg=0.8… bass=1.00 mid=0.8…` lines (analyzer) should rise while the track
   plays and return to `0.000` about a second after it ends.
-- `[render] {"frames":…,"fps":…,"bars":[…],"levels":{…},"mode":"spectrum","theme":"lime","status":"live","wavePoints":64}`
+- `[render] {"frames":…,"fps":…,"bars":[…],"levels":{…},"mode":"spectrum","theme":"lime","source":"@DEFAULT_SINK@","status":"live","wavePoints":64}`
   lines (renderer) should show varied bar heights (`bars` percentages), 64 oscilloscope
-  points, the selected mode and theme, and `status:"live"`.
+  points, the selected mode, theme and audio source, and `status:"live"` (or `"silent"` after
+  ~2 s of silence).
 - The window itself shows the live chrome: `LIVE INPUT / SYSTEM AUDIO / 28-BAND FFT /
-  HYPERFRAMES LIVE`, the static live header strip with the Animation and Theme buttons, and
-  the elapsed clock (mm:ss since capture started).
+  HYPERFRAMES LIVE`, the static live header strip with the Source, Animation, Waveform and
+  Theme buttons, and the elapsed clock (mm:ss since capture started).
 
 Composition path — `npx --yes hyperframes@0.10.46 check` must report 0 errors, and
 `snapshot` / `render` output should be inspected as described above. A few advisory warnings
@@ -411,7 +421,11 @@ index.html  ◄── injected app/live-runtime.js ──►  drives GSAP timeli
 
 - `pw-record --target @DEFAULT_SINK@ -P stream.capture.sink=true …` is the key to recording the
   sink's **monitor** with native PipeWire; without `stream.capture.sink=true` it silently
-  falls back to the microphone.
+  falls back to the microphone. The target can be `@DEFAULT_SINK@` or a concrete sink node
+  name from the in-app **Source** picker; the Rust backend watches `default.audio.sink`
+  (`pw-metadata -n default -m`) and restarts capture when the default sink changes while
+  following it, and reports a `silent` status when capture is live but the monitor has been
+  below ~−60 dBFS RMS for 2 s.
 - The Rust analyzer is a live port of the offline FFT baker: 4096-point Hann FFT, 28 log bands
   45 Hz–13 kHz, fast-attack/slow-release smoothing, peak-hold caps, bass/mid/high envelopes and
   a 64-point oscilloscope trace. Offline uses per-track percentiles; live uses an adaptive

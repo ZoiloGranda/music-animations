@@ -27,7 +27,7 @@ scripts/setup-toolchain.sh one-time developer setup (Rust, WebKitGTK dev files, 
 scripts/run-app.sh         build + launch helper (runs setup-toolchain.sh on first use)
 scripts/bundle.sh          builds the .deb + .AppImage installers
 scripts/make-icon.mjs      generates src-tauri/icon-source.png
-src-tauri/                 Rust backend: PipeWire capture + live FFT + Tauri commands
+src-tauri/                 Rust backend: PipeWire capture + sink discovery/default-sink watcher + live FFT + Tauri commands
 live/                      GENERATED Tauri frontend — do not edit (gitignored)
 renders/hyperamp-live.mp4  offline HyperFrames render
 ```
@@ -92,6 +92,11 @@ Cargo build artifacts stay out of the repo.
 ### Using the app
 
 - Start music in any app on the computer — the animation reacts to the default audio output.
+  Default-sink changes are followed automatically (capture restarts on the new output).
+- **Source** button (leftmost in the top header strip) — pick a PipeWire output sink, or
+  **Follow default output**. The choice switches capture live without restarting the app and
+  is remembered (`localStorage`) unless `HYPERAMP_AUDIO_TARGET` was set at launch. Press `Esc`
+  or click outside to close the menu.
 - **Animation** button (in the top header strip) or **M** — next animation
   (`SPECTRUM BARS` → `RADIAL BLOOM` → `NEON HORIZON` → `WAVE FIELD` → `RAIN CASCADE` → `BOUNCING BALLS`); **1**…**9** — pick an animation directly.
 - **Waveform** button (next to Animation) or **W** — toggle the oscilloscope waveform
@@ -106,9 +111,11 @@ Cargo build artifacts stay out of the repo.
 - **F** or **F11** — toggle fullscreen; **Esc** — leave fullscreen
 - **T** — toggle always-on-top (overlay mode)
 - Window controls come from the native OS titlebar (minimize / maximize / close, drag to move).
-- Bottom-right status: `● LIVE · SYSTEM AUDIO · @DEFAULT_SINK@` when capture starts (fades),
-  `◌ AUDIO LOST · RECONNECTING…` while `pw-record` restarts after a PipeWire hiccup, or a red
-  message if capture cannot start.
+- Bottom-right status: `● LIVE · SYSTEM AUDIO · <device label>` when capture starts (fades),
+  `◌ CONNECTING TO SYSTEM AUDIO…` while `pw-record` starts, `◌ AUDIO LOST · RECONNECTING…`
+  while `pw-record` restarts after a PipeWire hiccup, `◌ NO SIGNAL · SOURCE IS SILENT` when
+  capture is live but the selected sink has been effectively silent for ~2 s (stays visible
+  until audio returns), or a red message if capture cannot start.
 
 The composition is authored at 1920×1080 and scaled to fit the window (letterboxed), so it is
 crisp at any size including fullscreen.
@@ -117,8 +124,10 @@ crisp at any size including fullscreen.
 
 | Variable | Purpose |
 | --- | --- |
-| `HYPERAMP_AUDIO_TARGET` | PipeWire sink whose monitor is captured (default `@DEFAULT_SINK@`, i.e. follow the default output device). Set to a sink name like `alsa_output.pci-0000_00_1f.3.analog-stereo` to capture a specific device. |
+| `HYPERAMP_AUDIO_TARGET` | Optional initial capture target: a PipeWire sink node name, or `@DEFAULT_SINK@` (default: follow the default output device). The in-app Source picker switches targets at runtime and remembers the selection; when this env var is set it takes precedence at launch. |
 | `HYPERAMP_PWRECORD` | Path to `pw-record` (default: found on `PATH`). |
+| `HYPERAMP_PWMETADATA` | Path to `pw-metadata` (default: found on `PATH`), used to watch default-sink changes. |
+| `HYPERAMP_PWDUMP` | Path to `pw-dump` (default: found on `PATH`), used to list output sinks for the picker. |
 | `HYPERAMP_DEBUG_FRAMES=1` | Print analyzer stats every 30 frames to stdout. |
 | `HYPERAMP_DEBUG_RENDER=1` | Print renderer diagnostics (frame count, FPS, bar heights, levels, status) every 30 animation frames. |
 | `WEBKIT_DISABLE_DMABUF_RENDERER=1` | Optional workaround if the window is blank (some Nvidia-only setups). Leave unset normally: on this hybrid-GPU laptop DMA-BUF is ~4× faster (40 fps vs 9 fps). |
@@ -134,13 +143,22 @@ crisp at any size including fullscreen.
    interpolating the baked `__VIZ` rows, skips the offline intro tweens (the live entrance is
    a plain CSS animation, so the 16 s loop wraps seamlessly) and leaves the expensive
    per-frame box-shadow halo to `app/live.css`.
-3. Rust (`src-tauri/src/main.rs`, `src-tauri/src/analyzer.rs`):
+3. Rust (`src-tauri/src/main.rs`, `src-tauri/src/audio.rs`, `src-tauri/src/analyzer.rs`):
    - spawns
-     `pw-record --target @DEFAULT_SINK@ -P stream.capture.sink=true --raw --format f32 --rate 44100 --channels 2 --latency 1024 -`
-     and mixes the stereo stream to mono into a 2 s ring buffer. The `stream.capture.sink=true`
-     property is what makes a native PipeWire capture stream record the sink's **monitor** —
-     without it `--target <sink>.monitor` silently falls back to the default microphone. If
-     `pw-record` dies it is restarted with backoff (1 → 8 s);
+     `pw-record --target <target> -P stream.capture.sink=true --raw --format f32 --rate 44100 --channels 2 --latency 1024 -`
+     (default target `@DEFAULT_SINK@`, or a concrete sink node name from the picker) and mixes
+     the stereo stream to mono into a 2 s ring buffer. The `stream.capture.sink=true` property
+     is what makes a native PipeWire capture stream record the sink's **monitor** — without it
+     `--target <sink>.monitor` silently falls back to the default microphone. If `pw-record`
+     dies it is restarted with backoff (1 → 8 s); a source-picker change or default-sink change
+     restarts it immediately without backoff;
+   - `audio.rs` lists sinks from `pw-dump` (node name, description, default marker) for the
+     Source picker and watches `default.audio.sink` via `pw-metadata -n default -m`. When the
+     default sink changes while following `@DEFAULT_SINK@`, it bumps a restart generation so
+     the capture thread relaunches `pw-record` on the new default;
+   - the capture thread computes RMS per PCM chunk and emits a `silent` status after 2 s below
+     ~−60 dBFS RMS while live, returning to `live` when audio resumes (hiss/leakage stays
+     silent);
    - every 1/60 s computes the same analysis as the offline baker: 4096-point Hann FFT, 28
      log-spaced bands 45 Hz–13 kHz, attack/release smoothing, peak-hold caps, BASS/MID/HIGH
      envelopes, 64-point oscilloscope trace. Normalisation is an adaptive per-band ceiling
@@ -155,9 +173,10 @@ crisp at any size including fullscreen.
 5. The live runtime is never referenced by the root `index.html`, so `hyperframes check` only
    sees deterministic code and the offline render is unchanged.
 
-Window/keyboard actions are Tauri commands (`start_capture`, `toggle_fullscreen`,
-`exit_fullscreen`, `toggle_always_on_top`, `debug_report`); the webview
-needs no extra Tauri permissions beyond `core:default` + drag region.
+Window/keyboard actions are Tauri commands (`start_capture`, `list_audio_sources`,
+`set_audio_target`, `toggle_fullscreen`, `exit_fullscreen`, `toggle_always_on_top`,
+`debug_report`); the webview needs no extra Tauri permissions beyond `core:default` + drag
+region.
 
 ### Performance notes (WebKitGTK)
 
