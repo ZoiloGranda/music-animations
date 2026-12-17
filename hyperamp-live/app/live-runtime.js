@@ -8,8 +8,8 @@
  *   3. drives the composition's own paused GSAP timeline in real time (tl.seek every rAF),
  *      so all motion still comes from the HyperFrames composition;
  *   4. wires the desktop chrome: window-fit scaling, the theme selector (app/themes.js,
- *      button + C / Shift+C keys), the animation-mode switcher (M / 1..9 keys; modes live
- *      modules in app/modes/*.js), the oscilloscope-waveform toggle (button + W key, persisted in
+ *      button + C / Shift+C keys), the animation-mode picker (button opens a list; M cycles,
+ *      1..9 picks directly; modes live in app/modes/*.js), the oscilloscope-waveform toggle (button + W key, persisted in
  *      localStorage) and keyboard shortcuts (F/F11 fullscreen, T always-on-top, Esc leave
  *      fullscreen). Window controls come from the native OS titlebar — the composition's
  *      Winamp titlebar is hidden in live.css.
@@ -25,7 +25,14 @@
   var invoke = TAURI.core.invoke;
 
   // ------------------------------------------------------------------ live state
-  var DUR = 16; // the composition timeline loops over its authored duration
+  // The composition timeline loops over the authored duration on the root clip; read it
+  // lazily so the hook is ready before <body> (and #root) has been parsed.
+  function compositionDuration() {
+    var root = document.getElementById("root");
+    var raw = root && root.getAttribute("data-duration");
+    var parsed = parseFloat(raw);
+    return isFinite(parsed) && parsed > 0 ? parsed : 0;
+  }
   var live = {
     ready: false,
     startedAt: 0, // performance.now() when the capture went live
@@ -43,7 +50,6 @@
 
   // Synchronous hook consumed by index.html (see `LIVE_API` there).
   window.__AMP_LIVE__ = {
-    duration: DUR,
     getFrame: function () {
       var f = prevFrame ? prevFrame : live.frame;
       var sec = live.startedAt ? Math.max(0, (performance.now() - live.startedAt) / 1000) : 0;
@@ -59,6 +65,22 @@
       };
     },
   };
+  Object.defineProperty(window.__AMP_LIVE__, "duration", {
+    enumerable: true,
+    get: compositionDuration,
+  });
+
+  // Renderer diagnostics (the debug_report IPC) stay off unless HYPERAMP_DEBUG_RENDER=1.
+  var debug = { render: false };
+  function initDebug() {
+    return invoke("render_debug_enabled")
+      .then(function (enabled) {
+        debug.render = !!enabled;
+      })
+      .catch(function () {
+        debug.render = false;
+      });
+  }
 
   function showStatus(text, cls, sticky) {
     var el = document.getElementById("live-status");
@@ -230,6 +252,7 @@
 
   function openSourceMenu() {
     if (!audioSource.menu) return;
+    closeModeMenu();
     audioSource.open = true;
     audioSource.menu.classList.add("open");
     if (audioSource.button) audioSource.button.setAttribute("aria-expanded", "true");
@@ -397,6 +420,8 @@
     canvas: null,
     analyzer: null,
     button: null,
+    menu: null,
+    open: false,
     root: null,
     lastFrame: null,
     lastTime: 0,
@@ -408,7 +433,71 @@
     mode.button.querySelector(".mode-btn-k").textContent =
       "ANIMATION " + (mode.index + 1) + "/" + modeDefs.length;
     mode.button.querySelector(".mode-btn-v").textContent = def.label;
-    mode.button.title = "Change animation (M)";
+    mode.button.title = "Choose animation (M = next, 1–9 = pick)";
+    mode.button.setAttribute("aria-label", "Choose animation, current " + def.label);
+  }
+
+  function renderModeMenu() {
+    var menu = mode.menu;
+    if (!menu) return;
+    while (menu.firstChild) menu.removeChild(menu.firstChild);
+
+    var title = document.createElement("div");
+    title.className = "mode-menu-title";
+    title.textContent = "ANIMATION MODE · 1–9";
+    menu.appendChild(title);
+
+    for (var i = 0; i < modeDefs.length; i++) {
+      (function (index) {
+        var def = modeDefs[index];
+        var active = index === mode.index;
+        var item = document.createElement("button");
+        item.type = "button";
+        item.className = "mode-item" + (active ? " active" : "");
+        item.setAttribute("role", "menuitemradio");
+        item.setAttribute("aria-checked", active ? "true" : "false");
+        item.title = def.label + (index < 9 ? " (key " + (index + 1) + ")" : "");
+        var key = document.createElement("span");
+        key.className = "mode-item-key" + (index < 9 ? "" : " empty");
+        key.textContent = index < 9 ? String(index + 1) : "";
+        item.appendChild(key);
+        var label = document.createElement("span");
+        label.className = "mode-item-label";
+        label.textContent = def.label;
+        item.appendChild(label);
+        item.addEventListener("click", function (e) {
+          e.preventDefault();
+          e.stopPropagation();
+          closeModeMenu();
+          if (index !== mode.index) setMode(index);
+        });
+        menu.appendChild(item);
+      })(i);
+    }
+  }
+
+  function positionModeMenu() {
+    if (!mode.menu || !mode.button || !mode.button.parentNode) return;
+    var parent = mode.button.parentNode;
+    var right = parent.offsetWidth - (mode.button.offsetLeft + mode.button.offsetWidth);
+    mode.menu.style.right = Math.max(0, right) + "px";
+  }
+
+  function closeModeMenu() {
+    if (!mode.menu) return;
+    mode.open = false;
+    mode.menu.classList.remove("open");
+    if (mode.button) mode.button.setAttribute("aria-expanded", "false");
+  }
+
+  function openModeMenu() {
+    if (!mode.menu) return;
+    closeSourceMenu();
+    mode.open = true;
+    renderModeMenu();
+    positionModeMenu();
+    mode.menu.classList.add("open");
+    if (mode.button) mode.button.setAttribute("aria-expanded", "true");
   }
 
   function setMode(index) {
@@ -452,6 +541,10 @@
     }
     if (mode.root) mode.root.setAttribute("data-anim-mode", def.id);
     renderModeLabel();
+    if (mode.open) {
+      renderModeMenu();
+      positionModeMenu();
+    }
     if (mode.instance && typeof mode.instance.render === "function") {
       mode.instance.render(mode.lastFrame || live.frame, mode.lastTime, {
         scope: scope.enabled,
@@ -477,6 +570,8 @@
     var btn = document.createElement("button");
     btn.id = "mode-btn";
     btn.type = "button";
+    btn.setAttribute("aria-haspopup", "true");
+    btn.setAttribute("aria-expanded", "false");
     btn.innerHTML =
       '<span class="mode-btn-dot"></span>' +
       '<span class="mode-btn-k"></span>' +
@@ -484,10 +579,27 @@
       '<span class="mode-btn-arrow">›</span>';
     btn.addEventListener("click", function (e) {
       e.preventDefault();
-      cycleMode(1);
+      e.stopPropagation();
+      if (mode.open) {
+        closeModeMenu();
+      } else {
+        openModeMenu();
+      }
     });
     parentEl.appendChild(btn);
+    var menu = document.createElement("div");
+    menu.id = "mode-menu";
+    menu.className = "mode-menu";
+    menu.setAttribute("role", "menu");
+    parentEl.appendChild(menu);
     mode.button = btn;
+    mode.menu = menu;
+    renderModeMenu();
+    document.addEventListener("mousedown", function (e) {
+      if (!mode.open) return;
+      if (btn.contains(e.target) || menu.contains(e.target)) return;
+      closeModeMenu();
+    });
     var initial = 0;
     try {
       var saved = localStorage.getItem(MODE_STORAGE_KEY);
@@ -687,6 +799,9 @@
         if (audioSource.open) {
           e.preventDefault();
           closeSourceMenu();
+        } else if (mode.open) {
+          e.preventDefault();
+          closeModeMenu();
         } else {
           invoke("exit_fullscreen").catch(function () {});
         }
@@ -719,6 +834,10 @@
       console.error("[hyperamp-live] composition timeline (window.__timelines.main) not found");
       return;
     }
+    var DUR = compositionDuration();
+    if (!DUR) {
+      console.error("[hyperamp-live] #root is missing a valid data-duration");
+    }
     var bars = document.querySelectorAll(".bar");
     var poly = document.getElementById("scope-line");
     var timeEl = document.getElementById("time-display");
@@ -728,12 +847,12 @@
 
     function loop() {
       var nowMs = performance.now();
-      var t = ((nowMs - t0) / 1000) % DUR;
+      var t = DUR > 0 ? ((nowMs - t0) / 1000) % DUR : 0;
       tl.seek(t, false); // drive the composition's own paused timeline
       tickModes(live.frame, t);
       frames++;
-      // diagnostics for the automated smoke test (Rust prints only with HYPERAMP_DEBUG_RENDER=1)
-      if (frames % 30 === 0) {
+      // diagnostics for the automated smoke test; gated so normal runs do no JSON/IPC work
+      if (debug.render && frames % 30 === 0) {
         var heights = [];
         for (var i = 0; i < bars.length; i++) {
           heights.push(Number((parseFloat(bars[i].style.height) || 0).toFixed(1)));
@@ -765,7 +884,7 @@
 
   function boot() {
     setupChrome();
-    Promise.all([listenFrame(), listenStatus()])
+    Promise.all([listenFrame(), listenStatus(), initDebug()])
       .then(function () {
         return initAudioSource();
       })

@@ -472,10 +472,16 @@ fn toggle_always_on_top(window: WebviewWindow) -> Result<bool, String> {
     Ok(on)
 }
 
+/// Lets the webview skip building/sending diagnostics unless HYPERAMP_DEBUG_RENDER=1.
+#[tauri::command]
+fn render_debug_enabled() -> bool {
+    std::env::var("HYPERAMP_DEBUG_RENDER").map(|v| v == "1").unwrap_or(false)
+}
+
 /// Renderer diagnostics hook (used by the automated smoke test; silent unless HYPERAMP_DEBUG_RENDER=1).
 #[tauri::command]
 fn debug_report(payload: serde_json::Value) {
-    if std::env::var("HYPERAMP_DEBUG_RENDER").map(|v| v == "1").unwrap_or(false) {
+    if render_debug_enabled() {
         println!("[render] {payload}");
         let _ = std::io::stdout().flush();
     }
@@ -506,6 +512,7 @@ fn main() {
             toggle_fullscreen,
             exit_fullscreen,
             toggle_always_on_top,
+            render_debug_enabled,
             debug_report
         ])
         .build(tauri::generate_context!())

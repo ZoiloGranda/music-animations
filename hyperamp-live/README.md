@@ -103,8 +103,10 @@ Cargo build artifacts stay out of the repo.
   **Follow default output**. The choice switches capture live without restarting the app and
   is remembered (`localStorage`) unless `HYPERAMP_AUDIO_TARGET` was set at launch. Press `Esc`
   or click outside to close the menu.
-- **Animation** button (in the top header strip) or **M** — next animation
-  (`SPECTRUM BARS` → `RADIAL BLOOM` → `NEON HORIZON` → `WAVE FIELD` → `RAIN CASCADE` → `BOUNCING BALLS`); **1**…**9** — pick an animation directly.
+- **Animation** button (in the top header strip) — open the animation list and pick one
+  (`SPECTRUM BARS` → `RADIAL BLOOM` → `NEON HORIZON` → `WAVE FIELD` → `RAIN CASCADE` → `BOUNCING BALLS`);
+  **M** — next animation; **1**…**9** — pick an animation directly (shown next to each item in
+  the list). Press `Esc` or click outside to close the list.
 - **Waveform** button (next to Animation) or **W** — toggle the oscilloscope waveform
   on/off: hides the OSC scope panel in Spectrum Bars (bars expand into the space) and the
   oscilloscope trace/ring/ribbons inside the canvas animations. The choice is remembered
@@ -172,17 +174,20 @@ crisp at any size including fullscreen.
      volume; a −84 dB silence gate keeps digital silence at zero;
    - emits compact frames on the Tauri event `viz://frame` and capture state on `viz://status`.
 4. The runtime stores the latest frame and every animation frame calls
-   `window.__timelines.main.seek((now - t0) % 16 s)` — the composition's own paused GSAP
-   timeline is the single source of motion (the state tween → `render()`; live mode skips the
-   offline-only intro and marquee-scroll tweens), just seeked forward in real time instead of
-   by the HyperFrames renderer.
+   `window.__timelines.main.seek((now - t0) % DUR)` where `DUR` comes from `#root`'s
+   `data-duration` attribute — the composition's own paused GSAP timeline is the single source
+   of motion (the state tween → `render()`; live mode skips the offline-only intro and
+   marquee-scroll tweens), just seeked forward in real time instead of by the HyperFrames
+   renderer.
 5. The live runtime is never referenced by the root `index.html`, so `hyperframes check` only
    sees deterministic code and the offline render is unchanged.
 
 Window/keyboard actions are Tauri commands (`start_capture`, `list_audio_sources`,
 `set_audio_target`, `toggle_fullscreen`, `exit_fullscreen`, `toggle_always_on_top`,
-`debug_report`); the webview needs no extra Tauri permissions beyond `core:default` + drag
-region.
+`render_debug_enabled`, `debug_report`); the webview needs no extra Tauri permissions beyond
+`core:default` + drag region. `debug_report` sends diagnostics only when
+`HYPERAMP_DEBUG_RENDER=1`; the runtime queries `render_debug_enabled` once at boot so normal
+runs skip the periodic JSON/IPC work entirely.
 
 ### Performance notes (WebKitGTK)
 
