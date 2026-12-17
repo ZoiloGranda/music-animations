@@ -8,4 +8,6 @@ node_modules/
 hyperamp-live/live/
 hyperamp-live/src-tauri/target/
 hyperamp-live/src-tauri/gen/
+# local-only run notes with machine-specific absolute paths
+hyperamp-live/RUN-LOCAL.md
 *.log
