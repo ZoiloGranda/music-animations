@@ -75,7 +75,11 @@ Cargo build artifacts stay out of the repo.
 - Start music in any app on the computer — the animation reacts to the default audio output.
 - **Animation** button (in the top header strip) or **M** — next animation
   (`SPECTRUM BARS` → `RADIAL BLOOM` → `NEON HORIZON` → `WAVE FIELD` → `RAIN CASCADE`); **1**…**9** — pick an animation directly.
-- **Theme** button (next to Animation) or **C** — next color theme
+- **Waveform** button (next to Animation) or **W** — toggle the oscilloscope waveform
+  on/off: hides the OSC scope panel in Spectrum Bars (bars expand into the space) and the
+  oscilloscope trace/ring/ribbons inside the canvas animations. The choice is remembered
+  (`localStorage`).
+- **Theme** button (next to Waveform) or **C** — next color theme
   (`NEON LIME` → `CYBER ICE` → `SUNSET DRIVE` → `MATRIX EMERALD` → `LASER MAGENTA` → `DEEP FOREST` → `STERLING SILVER` → `SOLID GOLD`),
   **Shift+C** — previous theme. A theme recolors the whole app chrome, the spectrum bars,
   levels, oscilloscope, peak caps and all canvas animations; the choice is remembered
@@ -179,10 +183,11 @@ system output.)
 - In live mode the runtime rewrites the static top-strip header and stats text for the desktop
   app (the bottom caption is hidden there); edit those strings in `app/live-runtime.js`.
 - Add an animation mode in `app/modes.js`: append `{ id, label, create(canvas) }` to
-  `window.__AMP_MODES__.list`. `create(canvas)` returns `{ render(frame, timeSec), destroy?() }`
-  where `frame = { data[28], peak[28], wave[64], bass, mid, high }`. The runtime places the
-  canvas over the analyzer panel, hides the DOM bars/scope while it is active, calls
-  `render()` every frame, and the Animation button / `M` / `1..9` pick it up automatically.
+  `window.__AMP_MODES__.list`. `create(canvas)` returns `{ render(frame, timeSec, opts), destroy?() }`
+  where `frame = { data[28], peak[28], wave[64], bass, mid, high }` and `opts.scope === false`
+  means the oscilloscope waveform is toggled off. The runtime places the canvas over the
+  analyzer panel, hides the DOM bars/scope while it is active, calls `render()` every frame,
+  and the Animation button / `M` / `1..9` pick it up automatically.
   A mode with `create: null` shows the composition's own DOM (the default Spectrum Bars).
 - Tuning the live feel: constants at the top of `src-tauri/src/analyzer.rs` (`RANGE_DB`,
   silence gate, ceiling attack/decay, smoothing rates, peak decay) and the `TICK_HZ` loop in

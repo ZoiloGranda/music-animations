@@ -8,9 +8,10 @@
  * Mode contract:
  *   { id, label, create? }
  *   - no `create`  → the default composition DOM is shown (spectrum bars)
- *   - `create(canvas)` → returns { render(frame, timeSec), destroy?() }
+ *   - `create(canvas)` → returns { render(frame, timeSec, opts), destroy?() }
  *       frame = { data[28], peak[28], wave[64], bass, mid, high } (all 0..1, wave −0.9..0.9)
  *       timeSec = current timeline time (0..16, loops)
+ *       opts.scope = false hides the oscilloscope waveform (WAVEFORM button / W key)
  *
  * To add a mode: write a create() factory below and append `{ id, label, create }` to the
  * list returned at the bottom. The mode button and the M / 1..9 shortcuts pick it up
@@ -23,6 +24,10 @@
 
   function clamp01(v) {
     return v < 0 ? 0 : v > 1 ? 1 : v;
+  }
+
+  function scopeVisible(opts) {
+    return !opts || opts.scope !== false;
   }
 
   // Theme palette (app/themes.js). Modes read the current theme every frame, so the
@@ -153,13 +158,14 @@
       ctx.lineTo(x2, y2);
     }
 
-    function render(frame, timeSec) {
+    function render(frame, timeSec, opts) {
       var data = (frame && frame.data) || [];
       var peak = (frame && frame.peak) || [];
       var wave = (frame && frame.wave) || [];
       var bass = clamp01((frame && frame.bass) || 0);
       var mid = clamp01((frame && frame.mid) || 0);
       var high = clamp01((frame && frame.high) || 0);
+      var showScope = scopeVisible(opts);
       var n = Math.min(N, data.length || N);
       var litCount = [];
       var i;
@@ -288,9 +294,9 @@
       ctx.arc(CX, CY, coreR + 7 + high * 6, 0, TAU);
       ctx.stroke();
 
-      // Oscilloscope ring
+      // Oscilloscope ring (hidden when the waveform toggle is off)
       var wn = wave.length || BANDS;
-      if (wn) {
+      if (showScope && wn) {
         ctx.beginPath();
         for (i = 0; i < wn; i++) {
           var wv = Math.max(-1, Math.min(1, wave[i] || 0));
@@ -365,13 +371,14 @@
       });
     }
 
-    function render(frame, timeSec) {
+    function render(frame, timeSec, opts) {
       var data = (frame && frame.data) || [];
       var peak = (frame && frame.peak) || [];
       var wave = (frame && frame.wave) || [];
       var bass = clamp01((frame && frame.bass) || 0);
       var mid = clamp01((frame && frame.mid) || 0);
       var high = clamp01((frame && frame.high) || 0);
+      var showScope = scopeVisible(opts);
       var n = Math.min(N, data.length || N);
       var t = timeSec || 0;
       var i;
@@ -544,9 +551,9 @@
       ctx.lineTo(W, HZ);
       ctx.stroke();
 
-      // --- oscilloscope wave rippling along the horizon
+      // --- oscilloscope wave rippling along the horizon (hidden when toggled off)
       var wn = wave.length || 64;
-      if (wn) {
+      if (showScope && wn) {
         var amp = 13 + bass * 14;
         ctx.beginPath();
         for (i = 0; i < wn; i++) {
@@ -665,12 +672,13 @@
       ctx.lineTo(prevX, prevY);
     }
 
-    function render(frame, timeSec) {
+    function render(frame, timeSec, opts) {
       var data = (frame && frame.data) || [];
       var wave = (frame && frame.wave) || [];
       var bass = clamp01((frame && frame.bass) || 0);
       var mid = clamp01((frame && frame.mid) || 0);
       var high = clamp01((frame && frame.high) || 0);
+      var showScope = scopeVisible(opts);
       var t = timeSec || 0;
 
       var th = currentCanvas();
@@ -714,6 +722,7 @@
       }
 
       // luminous ribbons: soft wide underglow, medium halo, crisp themed core
+      if (!showScope) return;
       for (r = 0; r < RIBBONS; r++) {
         var frac = r / (RIBBONS - 1);
         var energy = sliceEnergy(data, r);
@@ -788,13 +797,14 @@
       dropCycles.push(2 + Math.floor(rnd() * 3));
     }
 
-    function render(frame, timeSec) {
+    function render(frame, timeSec, opts) {
       var data = (frame && frame.data) || [];
       var peak = (frame && frame.peak) || [];
       var wave = (frame && frame.wave) || [];
       var bass = clamp01((frame && frame.bass) || 0);
       var mid = clamp01((frame && frame.mid) || 0);
       var high = clamp01((frame && frame.high) || 0);
+      var showScope = scopeVisible(opts);
       var n = Math.min(N, data.length || N);
       var t = timeSec || 0;
       var i;
@@ -968,7 +978,7 @@
       ctx.stroke();
 
       var wn = wave.length || 64;
-      if (wn) {
+      if (showScope && wn) {
         var amp = 10 + bass * 17 + mid * 7;
         ctx.lineJoin = "round";
         ctx.lineCap = "round";

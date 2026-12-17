@@ -112,7 +112,7 @@ html.live .win-btn:hover {
 html.live .win-btn:active {
   color: #ffffff;
 }
-/* ---------- Theme + animation mode switchers (live only, inside the header strip) ---------- */
+/* ---------- Theme + animation mode + waveform switchers (live only, header strip) ---------- */
 html.live #live-controls {
   position: absolute;
   top: 6px;
@@ -123,6 +123,7 @@ html.live #live-controls {
   gap: 8px;
 }
 html.live #mode-btn,
+html.live #scope-btn,
 html.live #theme-btn {
   position: static;
   display: flex;
@@ -145,20 +146,25 @@ html.live #theme-btn {
   white-space: nowrap;
 }
 html.live #mode-btn:hover,
+html.live #scope-btn:hover,
 html.live #theme-btn:hover {
   border-color: var(--btn-hover-border);
 }
 html.live #mode-btn:hover .mode-btn-v,
 html.live #mode-btn:hover .mode-btn-arrow,
+html.live #scope-btn:hover .scope-btn-v,
+html.live #scope-btn:hover .scope-btn-arrow,
 html.live #theme-btn:hover .theme-btn-v,
 html.live #theme-btn:hover .theme-btn-arrow {
   color: var(--btn-hover-ink);
 }
 html.live #mode-btn:active,
+html.live #scope-btn:active,
 html.live #theme-btn:active {
   transform: translateY(1px);
 }
 html.live #mode-btn:focus-visible,
+html.live #scope-btn:focus-visible,
 html.live #theme-btn:focus-visible {
   border-color: var(--lime);
 }
@@ -176,13 +182,26 @@ html.live .theme-btn-dot {
   background: linear-gradient(135deg, var(--lime) 0%, var(--sky) 50%, var(--coral) 100%);
   box-shadow: 0 0 8px rgba(var(--lime-rgb), 0.55);
 }
+html.live .scope-btn-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--lime);
+  box-shadow: 0 0 8px rgba(var(--lime-rgb), 0.7);
+}
+html.live #scope-btn.off .scope-btn-dot {
+  background: var(--label);
+  box-shadow: none;
+}
 html.live .mode-btn-k,
+html.live .scope-btn-k,
 html.live .theme-btn-k {
   font-size: 12px;
   color: var(--label);
   white-space: nowrap;
 }
 html.live .mode-btn-v,
+html.live .scope-btn-v,
 html.live .theme-btn-v {
   font-weight: 700;
   font-size: 16px;
@@ -190,7 +209,12 @@ html.live .theme-btn-v {
   text-shadow: 0 0 12px rgba(var(--lime-rgb), 0.35);
   white-space: nowrap;
 }
+html.live #scope-btn.off .scope-btn-v {
+  color: var(--label);
+  text-shadow: none;
+}
 html.live .mode-btn-arrow,
+html.live .scope-btn-arrow,
 html.live .theme-btn-arrow {
   font-size: 18px;
   line-height: 1;
@@ -203,6 +227,15 @@ html.live .analyzer.alt-mode > .analyzer-grid,
 html.live .analyzer.alt-mode > .bars,
 html.live .analyzer.alt-mode > .scope {
   display: none;
+}
+
+/* Waveform toggle: hide the DOM OSC panel and let the spectrum bars use the freed space.
+   Canvas modes read the same toggle through their render() opts and skip their wave trace. */
+html.live.scope-off .analyzer .scope {
+  display: none;
+}
+html.live.scope-off .analyzer .bars {
+  bottom: 28px;
 }
 html.live .mode-canvas {
   position: absolute;

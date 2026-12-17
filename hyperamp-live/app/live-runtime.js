@@ -8,10 +8,11 @@
  *   3. drives the composition's own paused GSAP timeline in real time (tl.seek every rAF),
  *      so all motion still comes from the HyperFrames composition;
  *   4. wires the desktop chrome: window-fit scaling, the theme selector (app/themes.js,
- *      button + C / Shift+C keys) and the animation-mode switcher (button above the
- *      player, M / 1..9 keys; modes live in app/modes.js) and keyboard shortcuts
- *      (F/F11 fullscreen, T always-on-top, Esc leave fullscreen). Window controls come from
- *      the native OS titlebar — the composition's Winamp titlebar is hidden in live.css.
+ *      button + C / Shift+C keys), the animation-mode switcher (M / 1..9 keys; modes live
+ *      in app/modes.js), the oscilloscope-waveform toggle (button + W key, persisted in
+ *      localStorage) and keyboard shortcuts (F/F11 fullscreen, T always-on-top, Esc leave
+ *      fullscreen). Window controls come from the native OS titlebar — the composition's
+ *      Winamp titlebar is hidden in live.css.
  */
 (function () {
   "use strict";
@@ -176,7 +177,9 @@
     if (mode.root) mode.root.setAttribute("data-anim-mode", def.id);
     renderModeLabel();
     if (mode.instance && typeof mode.instance.render === "function") {
-      mode.instance.render(mode.lastFrame || live.frame, mode.lastTime);
+      mode.instance.render(mode.lastFrame || live.frame, mode.lastTime, {
+        scope: scope.enabled,
+      });
     }
   }
 
@@ -188,7 +191,7 @@
     mode.lastFrame = frame;
     mode.lastTime = t;
     if (mode.instance && typeof mode.instance.render === "function") {
-      mode.instance.render(frame, t);
+      mode.instance.render(frame, t, { scope: scope.enabled });
     }
   }
 
@@ -210,6 +213,67 @@
     parentEl.appendChild(btn);
     mode.button = btn;
     setMode(0);
+  }
+
+  // ------------------------------------------------------------------ oscilloscope toggle
+  // Hides the oscilloscope waveform everywhere: the default OSC panel and the wave trace
+  // drawn inside the canvas modes. The choice is remembered in localStorage.
+  var SCOPE_STORAGE_KEY = "hyperamp-live-scope";
+  var scope = { enabled: true, button: null };
+
+  function renderScopeLabel() {
+    if (!scope.button) return;
+    scope.button.querySelector(".scope-btn-v").textContent = scope.enabled ? "ON" : "OFF";
+    scope.button.classList.toggle("off", !scope.enabled);
+    scope.button.setAttribute("aria-pressed", scope.enabled ? "true" : "false");
+    scope.button.title = "Toggle oscilloscope waveform (W)";
+  }
+
+  function applyScope() {
+    document.documentElement.classList.toggle("scope-off", !scope.enabled);
+    renderScopeLabel();
+    if (mode.instance && typeof mode.instance.render === "function") {
+      mode.instance.render(mode.lastFrame || live.frame, mode.lastTime, {
+        scope: scope.enabled,
+      });
+    }
+  }
+
+  function setScope(enabled) {
+    scope.enabled = !!enabled;
+    try {
+      localStorage.setItem(SCOPE_STORAGE_KEY, scope.enabled ? "on" : "off");
+    } catch (err) {
+      /* localStorage unavailable — scope state still applies for this session */
+    }
+    applyScope();
+  }
+
+  function toggleScope() {
+    setScope(!scope.enabled);
+  }
+
+  function setupScope(parentEl) {
+    try {
+      scope.enabled = localStorage.getItem(SCOPE_STORAGE_KEY) !== "off";
+    } catch (err) {
+      scope.enabled = true;
+    }
+    var btn = document.createElement("button");
+    btn.id = "scope-btn";
+    btn.type = "button";
+    btn.innerHTML =
+      '<span class="scope-btn-dot"></span>' +
+      '<span class="scope-btn-k">WAVEFORM</span>' +
+      '<span class="scope-btn-v"></span>' +
+      '<span class="scope-btn-arrow">›</span>';
+    btn.addEventListener("click", function (e) {
+      e.preventDefault();
+      toggleScope();
+    });
+    parentEl.appendChild(btn);
+    scope.button = btn;
+    applyScope();
   }
 
   // ------------------------------------------------------------------ color themes
@@ -312,13 +376,14 @@
     controls.id = "live-controls";
     rootEl.appendChild(controls);
     setupModes(controls);
+    setupScope(controls);
     setupThemes(controls);
 
     // window controls come from the native OS titlebar (the in-window titlebar is hidden
     // in live.css), so there are no fake Winamp buttons or drag regions to wire here
 
     // keyboard: F / F11 = fullscreen, Esc = leave fullscreen, T = always on top,
-    // M = next animation, 1..9 = pick an animation directly,
+    // M = next animation, 1..9 = pick an animation directly, W = toggle waveform,
     // C = next color theme, Shift+C = previous theme
     window.addEventListener("keydown", function (e) {
       if (e.key === "f" || e.key === "F" || e.key === "F11") {
@@ -331,6 +396,9 @@
       } else if (e.key === "m" || e.key === "M") {
         e.preventDefault();
         cycleMode(1);
+      } else if (e.key === "w" || e.key === "W") {
+        e.preventDefault();
+        toggleScope();
       } else if (e.key === "c" || e.key === "C") {
         e.preventDefault();
         cycleTheme(e.shiftKey ? -1 : 1);
@@ -383,6 +451,7 @@
             levels: { bass: live.frame.bass, mid: live.frame.mid, high: live.frame.high },
             time: timeEl.textContent,
             mode: mode.id,
+            scope: scope.enabled,
             theme: (themeDefs()[theme.index] || {}).id || "default",
             status: live.status.state,
             ready: live.ready,
