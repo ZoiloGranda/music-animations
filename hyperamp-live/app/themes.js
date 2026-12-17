@@ -93,6 +93,21 @@
       bar: ["#ff4fd8", "#b06bff", "#7a5cff", "#4de8ff", "#8affff"],
       seg: ["#4de8ff", "#7f7bff", "#b06bff", "#ff4fd8", "#ff7a8a"],
     },
+    {
+      id: "forest",
+      label: "DEEP FOREST",
+      accent: "#9be35a",
+      accent2: "#4fc7a1",
+      accent3: "#e6a15c",
+      bg: "#060d08",
+      panel: "#08110b",
+      border: "#274433",
+      winBg: "#102016",
+      ink: "#eef5e6",
+      muted: "#8aa18c",
+      bar: ["#e07a3f", "#d9a441", "#b7d957", "#7fce62", "#3c9f7a"],
+      seg: ["#9be35a", "#b9dd68", "#e6c05c", "#e6a15c", "#d9774f"],
+    },
   ];
 
   function hexToRgb(hex) {

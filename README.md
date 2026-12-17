@@ -90,8 +90,8 @@ hyperamp-live
    bars, each driven by its slice of the frequency bands and tinted by the active theme).
    More modes slot into the same switcher.
 3. Use the **Theme** button (or press `C` / `Shift+C`) to recolor the whole app and the
-   animations: **Neon Lime**, **Cyber Ice**, **Sunset Drive**, **Matrix Emerald** and
-   **Laser Magenta**. Your choice is remembered between launches.
+   animations: **Neon Lime**, **Cyber Ice**, **Sunset Drive**, **Matrix Emerald**,
+   **Laser Magenta** and **Deep Forest**. Your choice is remembered between launches.
 4. When nothing is playing the bars drop to zero within about a second.
 
 | Control | Action |
