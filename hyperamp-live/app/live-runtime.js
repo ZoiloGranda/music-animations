@@ -218,10 +218,9 @@
       return document.getElementById(id);
     };
 
-    // live copy for the marquee (two identical copies so the scroll loop is seamless)
-    var part =
-      '<span class="note">♪</span> LIVE SYSTEM AUDIO <span class="dot">·</span> CAPTURED FROM THE PIPEWIRE MONITOR <span class="dot">·</span> 28-BAND LIVE FFT <span class="dot">·</span> REAL-TIME GSAP TIMELINE <span class="dot">·</span> HYPERFRAMES COMPOSITION <span class="dot">·</span> ';
-    byId("marquee-text").innerHTML = part + part;
+    // static live header for the top strip (the offline render keeps its scrolling marquee)
+    byId("marquee-text").innerHTML =
+      '<span class="note">♪</span> LIVE SYSTEM AUDIO <span class="dot">·</span> PIPEWIRE MONITOR <span class="dot">·</span> 28-BAND LIVE FFT <span class="dot">·</span> REAL-TIME GSAP TIMELINE <span class="dot">·</span> HYPERFRAMES COMPOSITION';
     byId("page-caption").innerHTML =
       "HYPERAMP LIVE <i>·</i> SYSTEM AUDIO REACTIVE <i>·</i> <b>28-BAND LIVE FFT</b> <i>·</i> 60 FPS";
     var statText = ["LIVE INPUT", "SYSTEM AUDIO", "28-BAND FFT", "HYPERFRAMES LIVE"];

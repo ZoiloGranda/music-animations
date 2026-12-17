@@ -158,8 +158,8 @@ system output.)
 
 - Change the look/animation in `index.html` (HTML/CSS/GSAP). Both runtimes pick it up after
   `npm run sync:live` (`npm run app:run` syncs automatically via Tauri's `beforeBuildCommand`).
-- In live mode the runtime rewrites the marquee, caption and stats text for the desktop app;
-  edit those strings in `app/live-runtime.js`.
+- In live mode the runtime rewrites the static top-strip header, caption and stats text for the
+  desktop app; edit those strings in `app/live-runtime.js`.
 - Add an animation mode in `app/modes.js`: append `{ id, label, create(canvas) }` to
   `window.__AMP_MODES__.list`. `create(canvas)` returns `{ render(frame, timeSec), destroy?() }`
   where `frame = { data[28], peak[28], wave[64], bass, mid, high }`. The runtime places the

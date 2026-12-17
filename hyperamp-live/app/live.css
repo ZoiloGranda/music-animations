@@ -53,6 +53,20 @@ html.live .titlebar {
 html.live .main {
   top: 46px;
 }
+
+/* The live app's top strip is a static header, not a scrolling marquee: single line,
+   left aligned, no edge fades or GSAP translation. */
+html.live .marquee {
+  padding: 0 26px;
+}
+html.live .marquee::before,
+html.live .marquee::after {
+  display: none;
+}
+html.live #marquee-text {
+  will-change: auto;
+  transform: none !important;
+}
 @keyframes live-in {
   from {
     opacity: 0;
