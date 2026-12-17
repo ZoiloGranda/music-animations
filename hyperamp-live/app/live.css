@@ -69,7 +69,84 @@ html.live .win-btn:hover {
 html.live .win-btn:active {
   color: #ffffff;
 }
-/* (in-window Winamp titlebar + buttons are hidden in live mode — see above) */
+/* ---------- Animation mode switch (live only) ---------- */
+html.live #mode-btn {
+  position: absolute;
+  top: 34px;
+  right: 150px;
+  z-index: 30;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  height: 48px;
+  padding: 0 14px 0 16px;
+  border-radius: 8px;
+  border: 2px solid #2c3448;
+  background: linear-gradient(180deg, #1b2233 0%, #101521 100%);
+  box-shadow:
+    0 0 0 1px #05070c,
+    0 6px 16px rgba(0, 0, 0, 0.55);
+  font-family: var(--pixel);
+  font-weight: 400;
+  letter-spacing: 0.06em;
+  color: #8b95ad;
+  cursor: pointer;
+  -webkit-appearance: none;
+  appearance: none;
+  outline: none;
+}
+html.live #mode-btn:hover {
+  border-color: #55627f;
+}
+html.live #mode-btn:hover .mode-btn-v,
+html.live #mode-btn:hover .mode-btn-arrow {
+  color: #e6ff9e;
+}
+html.live #mode-btn:active {
+  transform: translateY(1px);
+}
+html.live #mode-btn:focus-visible {
+  border-color: var(--lime);
+}
+html.live .mode-btn-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 2px;
+  background: var(--lime);
+  box-shadow: 0 0 10px rgba(198, 255, 61, 0.7);
+}
+html.live .mode-btn-k {
+  font-size: 14px;
+  color: #8b95ad;
+  white-space: nowrap;
+}
+html.live .mode-btn-v {
+  font-weight: 700;
+  font-size: 18px;
+  color: var(--lime);
+  text-shadow: 0 0 12px rgba(198, 255, 61, 0.35);
+  white-space: nowrap;
+}
+html.live .mode-btn-arrow {
+  font-size: 22px;
+  line-height: 1;
+  color: #8b95ad;
+  margin-top: -2px;
+}
+
+/* Alternate (canvas) animation modes replace the DOM bars/scope inside the analyzer panel */
+html.live .analyzer.alt-mode > .analyzer-grid,
+html.live .analyzer.alt-mode > .bars,
+html.live .analyzer.alt-mode > .scope {
+  display: none;
+}
+html.live .mode-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
 
 /* ---------- live performance overrides (WebKitGTK rasterizes filters on the CPU) ----------
    Same look as the offline composition, without the per-frame cost of large blurs, drop-shadows

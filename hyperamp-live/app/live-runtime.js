@@ -7,9 +7,10 @@
  *   2. listens to the Rust backend's "viz://frame" / "viz://status" events;
  *   3. drives the composition's own paused GSAP timeline in real time (tl.seek every rAF),
  *      so all motion still comes from the HyperFrames composition;
- *   4. wires the desktop chrome: window-fit scaling and keyboard shortcuts
- *      (F/F11 fullscreen, T always-on-top, Esc leave fullscreen). Window controls come
- *      from the native OS titlebar — the composition's Winamp titlebar is hidden in live.css.
+ *   4. wires the desktop chrome: window-fit scaling, the animation-mode switcher
+ *      (button above the player, M / 1..9 keys; modes live in app/modes.js) and keyboard
+ *      shortcuts (F/F11 fullscreen, T always-on-top, Esc leave fullscreen). Window controls
+ *      come from the native OS titlebar — the composition's Winamp titlebar is hidden in live.css.
  */
 (function () {
   "use strict";
@@ -108,6 +109,108 @@
     });
   }
 
+  // ------------------------------------------------------------------ animation modes
+  // Modes are registered in app/modes.js (window.__AMP_MODES__.list). Index 0 is the
+  // composition's own DOM bars; canvas modes render over the analyzer panel while the
+  // runtime keeps seeking the GSAP timeline as usual.
+  var modeDefs =
+    (window.__AMP_MODES__ && window.__AMP_MODES__.list) || [
+      { id: "spectrum", label: "SPECTRUM BARS", create: null },
+    ];
+  var mode = {
+    index: 0,
+    id: modeDefs[0].id,
+    instance: null,
+    canvas: null,
+    analyzer: null,
+    button: null,
+    root: null,
+    lastFrame: null,
+    lastTime: 0,
+  };
+
+  function renderModeLabel() {
+    if (!mode.button) return;
+    var def = modeDefs[mode.index];
+    mode.button.querySelector(".mode-btn-k").textContent =
+      "ANIMATION " + (mode.index + 1) + "/" + modeDefs.length;
+    mode.button.querySelector(".mode-btn-v").textContent = def.label;
+    mode.button.title = "Change animation (M)";
+  }
+
+  function setMode(index) {
+    var n = modeDefs.length;
+    var i = ((index % n) + n) % n;
+    var def = modeDefs[i];
+    mode.index = i;
+    mode.id = def.id;
+
+    if (mode.instance && typeof mode.instance.destroy === "function") {
+      try {
+        mode.instance.destroy();
+      } catch (err) {
+        console.error("[hyperamp-live] mode destroy failed", err);
+      }
+    }
+    mode.instance = null;
+    var alt = typeof def.create === "function";
+    if (mode.analyzer) mode.analyzer.classList.toggle("alt-mode", alt);
+    if (alt) {
+      if (!mode.canvas) {
+        mode.canvas = document.createElement("canvas");
+        mode.canvas.className = "mode-canvas";
+        mode.canvas.setAttribute("aria-hidden", "true");
+        mode.analyzer.appendChild(mode.canvas);
+      }
+      mode.canvas.style.display = "block";
+      try {
+        mode.instance = def.create(mode.canvas);
+      } catch (err) {
+        console.error("[hyperamp-live] failed to start mode " + def.id, err);
+        mode.instance = null;
+      }
+    } else if (mode.canvas) {
+      mode.canvas.style.display = "none";
+    }
+    if (mode.root) mode.root.setAttribute("data-anim-mode", def.id);
+    renderModeLabel();
+    if (mode.instance && typeof mode.instance.render === "function") {
+      mode.instance.render(mode.lastFrame || live.frame, mode.lastTime);
+    }
+  }
+
+  function cycleMode(step) {
+    setMode(mode.index + (step || 1));
+  }
+
+  function tickModes(frame, t) {
+    mode.lastFrame = frame;
+    mode.lastTime = t;
+    if (mode.instance && typeof mode.instance.render === "function") {
+      mode.instance.render(frame, t);
+    }
+  }
+
+  function setupModes(rootEl) {
+    mode.root = rootEl;
+    mode.analyzer = document.querySelector(".analyzer");
+    var btn = document.createElement("button");
+    btn.id = "mode-btn";
+    btn.type = "button";
+    btn.innerHTML =
+      '<span class="mode-btn-dot"></span>' +
+      '<span class="mode-btn-k"></span>' +
+      '<span class="mode-btn-v"></span>' +
+      '<span class="mode-btn-arrow">›</span>';
+    btn.addEventListener("click", function (e) {
+      e.preventDefault();
+      cycleMode(1);
+    });
+    rootEl.appendChild(btn);
+    mode.button = btn;
+    setMode(0);
+  }
+
   // ------------------------------------------------------------------ desktop chrome
   function setupChrome() {
     document.documentElement.classList.add("live");
@@ -142,10 +245,13 @@
     window.addEventListener("resize", fit);
     fit();
 
+    setupModes(rootEl);
+
     // window controls come from the native OS titlebar (the in-window titlebar is hidden
     // in live.css), so there are no fake Winamp buttons or drag regions to wire here
 
-    // keyboard: F / F11 = fullscreen, Esc = leave fullscreen, T = always on top
+    // keyboard: F / F11 = fullscreen, Esc = leave fullscreen, T = always on top,
+    // M = next animation, 1..9 = pick an animation directly
     window.addEventListener("keydown", function (e) {
       if (e.key === "f" || e.key === "F" || e.key === "F11") {
         e.preventDefault();
@@ -154,6 +260,15 @@
         invoke("exit_fullscreen").catch(function () {});
       } else if (e.key === "t" || e.key === "T") {
         invoke("toggle_always_on_top").catch(function () {});
+      } else if (e.key === "m" || e.key === "M") {
+        e.preventDefault();
+        cycleMode(1);
+      } else if (e.key >= "1" && e.key <= "9") {
+        var pick = parseInt(e.key, 10) - 1;
+        if (pick < modeDefs.length) {
+          e.preventDefault();
+          setMode(pick);
+        }
       }
     });
   }
@@ -177,6 +292,7 @@
       var nowMs = performance.now();
       var t = ((nowMs - t0) / 1000) % DUR;
       tl.seek(t, false); // drive the composition's own paused timeline
+      tickModes(live.frame, t);
       frames++;
       // diagnostics for the automated smoke test (Rust prints only with HYPERAMP_DEBUG_RENDER=1)
       if (frames % 30 === 0) {
@@ -195,6 +311,7 @@
             wavePoints: (poly.getAttribute("points") || "").trim().split(/\s+/).filter(Boolean).length,
             levels: { bass: live.frame.bass, mid: live.frame.mid, high: live.frame.high },
             time: timeEl.textContent,
+            mode: mode.id,
             status: live.status.state,
             ready: live.ready,
           },

@@ -41,8 +41,9 @@ project. Keep these rules when touching it:
 
 - **`index.html` must stay deterministic.** `hyperframes check` fails on `requestAnimationFrame`,
   `performance.now()`, `setTimeout`, CSS transitions, etc. inside the composition. All live-only
-  code (rAF loop, Tauri events, wall clock, status UI, perf CSS overrides) lives in
-  `app/live-runtime.js` + `app/live.css` and is injected into the generated `live/` folder by
+  code (rAF loop, Tauri events, wall clock, status UI, perf CSS overrides, extra animation
+  modes) lives in `app/live-runtime.js` + `app/live.css` + `app/modes.js` (mode registry) and is
+  injected into the generated `live/` folder by
   `scripts/sync-live.mjs`; `index.html` only exposes the hook `window.__AMP_LIVE__`
   (`{ duration, getFrame() }`). Re-run `hyperframes check` after every `index.html` edit.
 - Live audio capture is native PipeWire: `pw-record --target @DEFAULT_SINK@ -P

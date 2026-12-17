@@ -80,17 +80,21 @@ hyperamp-live
 ### Using the app
 
 1. Launch HyperAmp Live and start playing music in any app on the computer.
-2. The 28 LED spectrum bars, peak caps, BASS/MID/HIGH meters, oscilloscope and background
-   glow follow whatever is going to your **default audio output**.
+2. The default **Spectrum Bars** animation — 28 LED bars, peak caps, BASS/MID/HIGH meters,
+   oscilloscope and background glow — follows whatever is going to your **default audio
+   output**. Use the **Animation** button above the player (or press `M`) to switch to
+   **Radial Bloom**: 28 segmented spokes around a bass-pulsing core with the oscilloscope
+   wrapped into a ring. More modes slot into the same switcher.
 3. When nothing is playing the bars drop to zero within about a second.
 
 | Control | Action |
 | --- | --- |
+| Animation button (top right) or `M` | Switch to the next animation (Spectrum Bars → Radial Bloom) |
+| `1` … `9` | Pick an animation directly |
 | `F` or `F11` | Toggle fullscreen |
 | `Esc` | Leave fullscreen |
 | `T` | Toggle always-on-top (overlay mode) |
-| Titlebar drag | Move the window |
-| `_` `□` `×` buttons | Minimize / maximize / close |
+| OS titlebar | Drag to move; minimize / maximize / close with the native window controls |
 
 The composition is authored at 1920×1080 and scaled to fit the window (letterboxed), so it
 stays sharp at any size, including fullscreen on a TV or projector.
@@ -221,7 +225,8 @@ npx tauri build --no-bundle  # compile Rust + embed live/
 | I want to change… | Edit this |
 | --- | --- |
 | The look, layout, colours, animations, SVG scope, offline text | `hyperamp-live/index.html` (HTML/CSS + GSAP timeline) |
-| Live-only text (marquee, caption, stats panel), status line, keyboard shortcuts, window buttons, live loop | `hyperamp-live/app/live-runtime.js` |
+| Live animation modes (Spectrum Bars is the composition; extra modes render on a canvas) and future modes | `hyperamp-live/app/modes.js` (register a `create(canvas)` factory in `window.__AMP_MODES__.list`) |
+| Live-only text (marquee, caption, stats panel), mode button, status line, keyboard shortcuts, live loop | `hyperamp-live/app/live-runtime.js` |
 | Live-only CSS and WebKit performance overrides | `hyperamp-live/app/live.css` |
 | How the bars feel: band range, smoothing (attack/release), peak decay, auto-gain range, silence gate, FFT size | constants at the top of `hyperamp-live/src-tauri/src/analyzer.rs` |
 | Audio capture (PipeWire target, `pw-record` arguments, respawn/backoff), 60 Hz tick, window commands | `hyperamp-live/src-tauri/src/main.rs` |

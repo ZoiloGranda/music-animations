@@ -15,8 +15,9 @@ A Winamp-style, music-reactive visualizer with **one composition, two runtimes**
 ```
 index.html                 HyperFrames composition (single source of truth, deterministic)
 assets/                    fonts, local GSAP, demo music, baked FFT data (viz-data.js)
-app/live.css               live-only CSS: window-fit scaling, status line, cheap glow overrides
-app/live-runtime.js        live runtime: Tauri bridge, rAF loop pushing tl.seek(t), chrome
+app/live.css               live-only CSS: window-fit scaling, mode switcher + canvas stage, status line, cheap glow overrides
+app/modes.js               live-only animation modes: registry + extra canvas modes (Radial Bloom)
+app/live-runtime.js        live runtime: Tauri bridge, rAF loop pushing tl.seek(t), mode switching, chrome
 scripts/sync-live.mjs      builds live/ (Tauri frontend) from index.html + app/
 scripts/setup-toolchain.sh one-time developer setup (Rust, WebKitGTK dev files, npm deps, .tools/tauri-env.sh)
 scripts/run-app.sh         build + launch helper (runs setup-toolchain.sh on first use)
@@ -68,10 +69,12 @@ Cargo build artifacts stay out of the repo.
 
 ### Using the app
 
-- Start music in any app on the computer — the bars react to the default audio output.
+- Start music in any app on the computer — the animation reacts to the default audio output.
+- **Animation** button (top-right, above the player) or **M** — next animation
+  (`SPECTRUM BARS` → `RADIAL BLOOM`); **1**…**9** — pick an animation directly.
 - **F** or **F11** — toggle fullscreen; **Esc** — leave fullscreen
 - **T** — toggle always-on-top (overlay mode)
-- Titlebar: drag to move; `_` `□` `×` minimize / maximize / close
+- Window controls come from the native OS titlebar (minimize / maximize / close, drag to move).
 - Bottom-right status: `● LIVE · SYSTEM AUDIO · @DEFAULT_SINK@` when capture starts (fades),
   `◌ AUDIO LOST · RECONNECTING…` while `pw-record` restarts after a PipeWire hiccup, or a red
   message if capture cannot start.
@@ -92,9 +95,9 @@ crisp at any size including fullscreen.
 ## How the live path works
 
 1. `scripts/sync-live.mjs` copies the composition into `live/`, stripping the offline-only
-   `<audio>` clip and baked `assets/viz-data.js`, and injects `app/live.css` +
-   `app/live-runtime.js`. The runtime is loaded **before** the composition script and defines
-   `window.__AMP_LIVE__ = { duration, getFrame() }`.
+   `<audio>` clip and baked `assets/viz-data.js`, and injects `app/live.css`,
+   `app/modes.js` + `app/live-runtime.js`. The runtime is loaded **before** the composition
+   script and defines `window.__AMP_LIVE__ = { duration, getFrame() }`.
 2. `index.html` sees the hook: it takes frames from `LIVE_API.getFrame()` instead of
    interpolating the baked `__VIZ` rows, skips the offline intro tweens (the live entrance is
    a plain CSS animation, so the 16 s loop wraps seamlessly) and leaves the expensive
@@ -157,6 +160,12 @@ system output.)
   `npm run sync:live` (`npm run app:run` syncs automatically via Tauri's `beforeBuildCommand`).
 - In live mode the runtime rewrites the marquee, caption and stats text for the desktop app;
   edit those strings in `app/live-runtime.js`.
+- Add an animation mode in `app/modes.js`: append `{ id, label, create(canvas) }` to
+  `window.__AMP_MODES__.list`. `create(canvas)` returns `{ render(frame, timeSec), destroy?() }`
+  where `frame = { data[28], peak[28], wave[64], bass, mid, high }`. The runtime places the
+  canvas over the analyzer panel, hides the DOM bars/scope while it is active, calls
+  `render()` every frame, and the Animation button / `M` / `1..9` pick it up automatically.
+  A mode with `create: null` shows the composition's own DOM (the default Spectrum Bars).
 - Tuning the live feel: constants at the top of `src-tauri/src/analyzer.rs` (`RANGE_DB`,
   silence gate, ceiling attack/decay, smoothing rates, peak decay) and the `TICK_HZ` loop in
   `main.rs`.
