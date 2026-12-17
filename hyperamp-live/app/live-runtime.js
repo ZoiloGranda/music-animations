@@ -7,10 +7,11 @@
  *   2. listens to the Rust backend's "viz://frame" / "viz://status" events;
  *   3. drives the composition's own paused GSAP timeline in real time (tl.seek every rAF),
  *      so all motion still comes from the HyperFrames composition;
- *   4. wires the desktop chrome: window-fit scaling, the animation-mode switcher
- *      (button above the player, M / 1..9 keys; modes live in app/modes.js) and keyboard
- *      shortcuts (F/F11 fullscreen, T always-on-top, Esc leave fullscreen). Window controls
- *      come from the native OS titlebar — the composition's Winamp titlebar is hidden in live.css.
+ *   4. wires the desktop chrome: window-fit scaling, the theme selector (app/themes.js,
+ *      button + C / Shift+C keys) and the animation-mode switcher (button above the
+ *      player, M / 1..9 keys; modes live in app/modes.js) and keyboard shortcuts
+ *      (F/F11 fullscreen, T always-on-top, Esc leave fullscreen). Window controls come from
+ *      the native OS titlebar — the composition's Winamp titlebar is hidden in live.css.
  */
 (function () {
   "use strict";
@@ -191,8 +192,8 @@
     }
   }
 
-  function setupModes(rootEl) {
-    mode.root = rootEl;
+  function setupModes(parentEl) {
+    mode.root = document.getElementById("root");
     mode.analyzer = document.querySelector(".analyzer");
     var btn = document.createElement("button");
     btn.id = "mode-btn";
@@ -206,9 +207,73 @@
       e.preventDefault();
       cycleMode(1);
     });
-    rootEl.appendChild(btn);
+    parentEl.appendChild(btn);
     mode.button = btn;
     setMode(0);
+  }
+
+  // ------------------------------------------------------------------ color themes
+  // Themes are defined in app/themes.js (window.__AMP_THEMES__). Applying a theme sets
+  // CSS custom properties on <html> for the whole app chrome AND swaps the palette that
+  // app/modes.js reads every frame for the canvas animations. Saved in localStorage.
+  var theme = { index: 0, button: null };
+
+  function themeDefs() {
+    return (window.__AMP_THEMES__ && window.__AMP_THEMES__.list) || [];
+  }
+
+  function renderThemeLabel() {
+    if (!theme.button) return;
+    var defs = themeDefs();
+    if (!defs.length) return;
+    var def = defs[theme.index];
+    theme.button.querySelector(".theme-btn-k").textContent =
+      "THEME " + (theme.index + 1) + "/" + defs.length;
+    theme.button.querySelector(".theme-btn-v").textContent = def.label;
+    theme.button.title = "Change color theme (C)";
+    theme.button.setAttribute("aria-label", "Change color theme, current " + def.label);
+  }
+
+  function setTheme(index) {
+    var api = window.__AMP_THEMES__;
+    if (!api || !api.list || !api.list.length) return;
+    var n = api.list.length;
+    var i = ((index % n) + n) % n;
+    var def = api.apply(i) || api.list[i];
+    theme.index = i;
+    try {
+      if (api.storageKey) localStorage.setItem(api.storageKey, def.id);
+    } catch (err) {
+      /* localStorage unavailable — theme still applies for this session */
+    }
+    renderThemeLabel();
+  }
+
+  function cycleTheme(step) {
+    if (!themeDefs().length) return;
+    setTheme(theme.index + (step || 1));
+  }
+
+  function setupThemes(parentEl) {
+    var api = window.__AMP_THEMES__;
+    if (!api || !api.list || !api.list.length) return;
+    theme.index = typeof api.index === "number" ? api.index : 0;
+    api.apply(theme.index);
+    var btn = document.createElement("button");
+    btn.id = "theme-btn";
+    btn.type = "button";
+    btn.innerHTML =
+      '<span class="theme-btn-dot"></span>' +
+      '<span class="theme-btn-k"></span>' +
+      '<span class="theme-btn-v"></span>' +
+      '<span class="theme-btn-arrow">›</span>';
+    btn.addEventListener("click", function (e) {
+      e.preventDefault();
+      cycleTheme(1);
+    });
+    parentEl.appendChild(btn);
+    theme.button = btn;
+    renderThemeLabel();
   }
 
   // ------------------------------------------------------------------ desktop chrome
@@ -243,13 +308,18 @@
     window.addEventListener("resize", fit);
     fit();
 
-    setupModes(rootEl);
+    var controls = document.createElement("div");
+    controls.id = "live-controls";
+    rootEl.appendChild(controls);
+    setupModes(controls);
+    setupThemes(controls);
 
     // window controls come from the native OS titlebar (the in-window titlebar is hidden
     // in live.css), so there are no fake Winamp buttons or drag regions to wire here
 
     // keyboard: F / F11 = fullscreen, Esc = leave fullscreen, T = always on top,
-    // M = next animation, 1..9 = pick an animation directly
+    // M = next animation, 1..9 = pick an animation directly,
+    // C = next color theme, Shift+C = previous theme
     window.addEventListener("keydown", function (e) {
       if (e.key === "f" || e.key === "F" || e.key === "F11") {
         e.preventDefault();
@@ -261,6 +331,9 @@
       } else if (e.key === "m" || e.key === "M") {
         e.preventDefault();
         cycleMode(1);
+      } else if (e.key === "c" || e.key === "C") {
+        e.preventDefault();
+        cycleTheme(e.shiftKey ? -1 : 1);
       } else if (e.key >= "1" && e.key <= "9") {
         var pick = parseInt(e.key, 10) - 1;
         if (pick < modeDefs.length) {
@@ -310,6 +383,7 @@
             levels: { bass: live.frame.bass, mid: live.frame.mid, high: live.frame.high },
             time: timeEl.textContent,
             mode: mode.id,
+            theme: (themeDefs()[theme.index] || {}).id || "default",
             status: live.status.state,
             ready: live.ready,
           },

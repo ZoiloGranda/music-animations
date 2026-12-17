@@ -5,7 +5,8 @@
 // composition (rendered offline to MP4) that also exposes a small live hook
 // (`window.__AMP_LIVE__`). For the desktop build we:
 //   - strip the offline-only <audio> clip and the baked FFT data (assets/viz-data.js),
-//   - inject app/live.css, app/modes.js and app/live-runtime.js (real-time loop + Tauri bridge),
+//   - inject app/live.css, app/themes.js, app/modes.js and app/live-runtime.js (themes +
+//     real-time loop + Tauri bridge),
 //   - copy fonts + local GSAP.
 // The live runtime is never referenced by the root composition, so `hyperframes check`
 // and `hyperframes render` only ever see deterministic code.
@@ -36,8 +37,8 @@ if (html.length === before) {
   console.warn("[sync-live] warning: nothing was stripped from index.html");
 }
 
-// inject live css + animation modes + runtime before </head>
-const inject = `<link rel="stylesheet" href="./assets/live.css" />\n    <script src="./modes.js"></script>\n    <script src="./live-runtime.js"></script>\n  `;
+// inject live css + themes + animation modes + runtime before </head>
+const inject = `<link rel="stylesheet" href="./assets/live.css" />\n    <script src="./themes.js"></script>\n    <script src="./modes.js"></script>\n    <script src="./live-runtime.js"></script>\n  `;
 if (!html.includes("</head>")) {
   console.error("[sync-live] index.html has no </head>; aborting");
   process.exit(1);
@@ -49,6 +50,7 @@ fs.writeFileSync(path.join(out, "index.html"), html);
 fs.cpSync(path.join(root, "assets", "fonts"), path.join(out, "assets", "fonts"), { recursive: true });
 fs.cpSync(path.join(root, "assets", "vendor"), path.join(out, "assets", "vendor"), { recursive: true });
 fs.copyFileSync(path.join(appDir, "live.css"), path.join(out, "assets", "live.css"));
+fs.copyFileSync(path.join(appDir, "themes.js"), path.join(out, "themes.js"));
 fs.copyFileSync(path.join(appDir, "modes.js"), path.join(out, "modes.js"));
 fs.copyFileSync(path.join(appDir, "live-runtime.js"), path.join(out, "live-runtime.js"));
 

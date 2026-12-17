@@ -1,0 +1,278 @@
+/* HyperAmp Live — live-only color themes.
+ *
+ * Injected into live/index.html by scripts/sync-live.mjs before modes.js and live-runtime.js
+ * (never loaded by the offline HyperFrames render, which keeps its default neon-lime look).
+ *
+ * Each theme defines the app chrome (CSS custom properties on <html>) AND the animation
+ * palette (bar gradient, radial segments, oscilloscope, peeks, canvas modes). Modes read
+ * window.__AMP_THEMES__.current().canvas every frame, so a theme switch re-colors the
+ * running canvas animation immediately without restarting it.
+ *
+ * To add a theme: append an entry to DEFINITIONS below. The theme selector button and the
+ * C / Shift+C shortcuts pick it up automatically.
+ */
+(function () {
+  "use strict";
+
+  var STORAGE_KEY = "hyperamp-live-theme";
+  var WHITE = [255, 255, 255];
+
+  var DEFINITIONS = [
+    {
+      id: "lime",
+      label: "NEON LIME",
+      accent: "#c6ff3d",
+      accent2: "#5ab9ff",
+      accent3: "#ff7a5c",
+      bg: "#05070c",
+      panel: "#05070b",
+      border: "#2c3448",
+      winBg: "#171a24",
+      ink: "#eef1f6",
+      muted: "#7c869c",
+      bar: ["#ff3b3b", "#ff6a2c", "#ffd23f", "#c6ff3d", "#2fe06a"],
+      seg: ["#c6ff3d", "#ecff50", "#ffd23f", "#ff8a3d", "#ff4a3a"],
+    },
+    {
+      id: "ice",
+      label: "CYBER ICE",
+      accent: "#3df2ff",
+      accent2: "#8b9dff",
+      accent3: "#ff6bd6",
+      bg: "#040810",
+      panel: "#060b16",
+      border: "#26405c",
+      winBg: "#0d1a2c",
+      ink: "#e8f4ff",
+      muted: "#7890ab",
+      bar: ["#ff4fd8", "#b06bff", "#5ab9ff", "#3df2ff", "#9dfff0"],
+      seg: ["#7dfff4", "#3df2ff", "#5ab9ff", "#b06bff", "#ff4fd8"],
+    },
+    {
+      id: "sunset",
+      label: "SUNSET DRIVE",
+      accent: "#ffb238",
+      accent2: "#ff5f8f",
+      accent3: "#a77bff",
+      bg: "#0b060e",
+      panel: "#110912",
+      border: "#4a2e42",
+      winBg: "#1e1120",
+      ink: "#fff1e6",
+      muted: "#a18494",
+      bar: ["#ff4d6d", "#ff6b6b", "#ff9f45", "#ffd166", "#fff3b0"],
+      seg: ["#ffd166", "#ffb238", "#ff8a4c", "#ff5f8f", "#a77bff"],
+    },
+    {
+      id: "matrix",
+      label: "MATRIX EMERALD",
+      accent: "#4dff8f",
+      accent2: "#2fe0c8",
+      accent3: "#ffd84d",
+      bg: "#020a06",
+      panel: "#04100a",
+      border: "#204a35",
+      winBg: "#0a1d14",
+      ink: "#e9fff2",
+      muted: "#79a38c",
+      bar: ["#ffd84d", "#b4ff4d", "#6dff6a", "#4dff8f", "#1fa87a"],
+      seg: ["#4dff8f", "#6dff6a", "#a8ff4d", "#e6ff4d", "#ffd84d"],
+    },
+    {
+      id: "laser",
+      label: "LASER MAGENTA",
+      accent: "#ff4fd8",
+      accent2: "#b06bff",
+      accent3: "#4de8ff",
+      bg: "#090412",
+      panel: "#0d0618",
+      border: "#44285e",
+      winBg: "#180b2b",
+      ink: "#f5edff",
+      muted: "#9580b3",
+      bar: ["#ff4fd8", "#b06bff", "#7a5cff", "#4de8ff", "#8affff"],
+      seg: ["#4de8ff", "#7f7bff", "#b06bff", "#ff4fd8", "#ff7a8a"],
+    },
+  ];
+
+  function hexToRgb(hex) {
+    var h = String(hex).replace("#", "");
+    if (h.length === 3) h = h[0] + h[0] + h[1] + h[1] + h[2] + h[2];
+    return [parseInt(h.slice(0, 2), 16), parseInt(h.slice(2, 4), 16), parseInt(h.slice(4, 6), 16)];
+  }
+
+  function rgbToHex(rgb) {
+    function part(v) {
+      var s = Math.max(0, Math.min(255, Math.round(v))).toString(16);
+      return s.length < 2 ? "0" + s : s;
+    }
+    return "#" + part(rgb[0]) + part(rgb[1]) + part(rgb[2]);
+  }
+
+  function mix(a, b, t) {
+    return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
+  }
+
+  function scale(rgb, k) {
+    return [rgb[0] * k, rgb[1] * k, rgb[2] * k];
+  }
+
+  function rgbStr(rgb) {
+    return rgb.join(", ");
+  }
+
+  function rgba(rgb, a) {
+    return "rgba(" + rgbStr(rgb) + ", " + a + ")";
+  }
+
+  function buildTheme(def) {
+    var accent = hexToRgb(def.accent);
+    var accent2 = hexToRgb(def.accent2);
+    var accent3 = hexToRgb(def.accent3);
+    var bg = hexToRgb(def.bg);
+    var panel = hexToRgb(def.panel);
+    var border = hexToRgb(def.border);
+    var ink = hexToRgb(def.ink);
+    var muted = hexToRgb(def.muted);
+    var bar = def.bar.map(hexToRgb);
+    var seg = def.seg.map(hexToRgb);
+    var label = mix(muted, ink, 0.18);
+    var peak = mix(accent, WHITE, 0.78);
+
+    var vars = {
+      /* base surfaces + text */
+      "--bg": def.bg,
+      "--bg-rgb": rgbStr(bg),
+      "--bg-deep": rgbToHex(scale(bg, 0.45)),
+      "--panel-bg": def.panel,
+      "--panel-rgb": rgbStr(panel),
+      "--panel-border": def.border,
+      "--win-bg": def.winBg,
+      "--ink": def.ink,
+      "--muted": def.muted,
+      "--label": rgbToHex(label),
+      "--stat-key": rgbToHex(label),
+      "--stat-val": def.ink,
+      "--dash": "rgba(255, 255, 255, 0.08)",
+
+      /* accents (keep --lime/--sky/--coral names used by the composition) */
+      "--lime": def.accent,
+      "--lime-rgb": rgbStr(accent),
+      "--sky": def.accent2,
+      "--sky-rgb": rgbStr(accent2),
+      "--coral": def.accent3,
+      "--coral-rgb": rgbStr(accent3),
+
+      /* time panel */
+      "--time-glow": rgba(accent, 0.55),
+      "--time-sub": rgbToHex(mix(muted, ink, 0.08)),
+      "--tick-off": rgbToHex(mix(panel, border, 0.5)),
+      "--tick-on": def.accent,
+      "--tick-on-glow": rgba(accent, 0.6),
+
+      /* level meters */
+      "--lvl-off": rgbToHex(mix(panel, border, 0.45)),
+      "--lvl-bass": def.accent,
+      "--lvl-bass-glow": rgba(accent, 0.55),
+      "--lvl-mid": def.accent2,
+      "--lvl-mid-glow": rgba(accent2, 0.55),
+      "--lvl-high": def.accent3,
+      "--lvl-high-glow": rgba(accent3, 0.55),
+
+      /* analyzer */
+      "--grid-a": "rgba(255, 255, 255, 0.05)",
+      "--grid-b": "rgba(255, 255, 255, 0.025)",
+      "--bar-gradient":
+        "linear-gradient(180deg, " +
+        def.bar[0] + " 0%, " + def.bar[1] + " 16%, " + def.bar[2] + " 38%, " +
+        def.bar[3] + " 62%, " + def.bar[4] + " 100%)",
+      "--bar-glow": rgba(accent, 0.22),
+      "--peak-bg": rgbToHex(peak),
+      "--peak-glow": rgba(accent, 0.9),
+      "--scope-bg": rgba(accent, 0.04),
+      "--scope-border": rgba(accent, 0.14),
+      "--scope-tag": rgba(accent, 0.65),
+      "--scope-grid": rgba(accent, 0.15),
+      "--scope-line": def.accent,
+      "--flash": def.accent,
+
+      /* header strip + controls */
+      "--marquee-bg": def.panel,
+      "--marquee-bg-rgb": rgbStr(panel),
+      "--marquee-border": rgbToHex(mix(border, panel, 0.08)),
+      "--marquee-ink": rgbToHex(mix(ink, muted, 0.32)),
+      "--marquee-dot": rgbToHex(mix(muted, panel, 0.25)),
+      "--btn-bg-1": rgbToHex(mix(panel, border, 0.55)),
+      "--btn-bg-2": rgbToHex(mix(panel, border, 0.15)),
+      "--btn-hover-border": rgbToHex(mix(border, ink, 0.2)),
+      "--btn-hover-ink": rgbToHex(mix(accent, WHITE, 0.45)),
+
+      /* offline caption (hidden in live, kept coherent) */
+      "--caption": rgbToHex(mix(muted, ink, 0.25)),
+      "--caption-2": rgbToHex(mix(muted, ink, 0.35)),
+    };
+
+    return {
+      id: def.id,
+      label: def.label,
+      vars: vars,
+      canvas: {
+        accent: accent,
+        accent2: accent2,
+        accent3: accent3,
+        bg: bg,
+        panel: panel,
+        border: border,
+        winBg: hexToRgb(def.winBg),
+        ink: ink,
+        muted: muted,
+        bar: bar,
+        seg: seg,
+        peak: peak,
+      },
+    };
+  }
+
+  var themes = DEFINITIONS.map(buildTheme);
+  var index = 0;
+
+  var api = {
+    list: themes,
+    index: 0,
+    storageKey: STORAGE_KEY,
+    current: function () {
+      return themes[index];
+    },
+    apply: function (i) {
+      if (!themes.length) return null;
+      index = ((i % themes.length) + themes.length) % themes.length;
+      var th = themes[index];
+      var rootStyle = document.documentElement.style;
+      for (var k in th.vars) {
+        if (Object.prototype.hasOwnProperty.call(th.vars, k)) rootStyle.setProperty(k, th.vars[k]);
+      }
+      document.documentElement.setAttribute("data-theme", th.id);
+      api.index = index;
+      return th;
+    },
+    indexOfId: function (id) {
+      for (var i = 0; i < themes.length; i++) {
+        if (themes[i].id === id) return i;
+      }
+      return -1;
+    },
+  };
+
+  // Apply the saved theme as early as possible (while <head> is parsed) so the webview
+  // does not flash the default palette before the runtime boots.
+  var saved = null;
+  try {
+    saved = window.localStorage.getItem(STORAGE_KEY);
+  } catch (err) {
+    saved = null;
+  }
+  var savedIndex = api.indexOfId(saved);
+  api.apply(savedIndex >= 0 ? savedIndex : 0);
+
+  window.__AMP_THEMES__ = api;
+})();

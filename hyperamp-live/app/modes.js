@@ -25,21 +25,66 @@
     return v < 0 ? 0 : v > 1 ? 1 : v;
   }
 
-  // lime → yellow → orange → coral, matching the composition's bar gradient
-  var STOPS = [
-    [198, 255, 61],
-    [236, 255, 80],
-    [255, 210, 63],
-    [255, 138, 61],
-    [255, 74, 58],
-  ];
+  // Theme palette (app/themes.js). Modes read the current theme every frame, so the
+  // theme selector recolors running canvas animations immediately.
+  var FALLBACK = {
+    accent: [198, 255, 61],
+    accent2: [90, 185, 255],
+    accent3: [255, 122, 92],
+    bg: [5, 7, 12],
+    panel: [5, 7, 11],
+    border: [44, 52, 72],
+    ink: [238, 241, 246],
+    muted: [124, 134, 156],
+    bar: [
+      [255, 59, 59],
+      [255, 106, 44],
+      [255, 210, 63],
+      [198, 255, 61],
+      [47, 224, 106],
+    ],
+    seg: [
+      [198, 255, 61],
+      [236, 255, 80],
+      [255, 210, 63],
+      [255, 138, 61],
+      [255, 74, 58],
+    ],
+    peak: [243, 255, 220],
+  };
 
-  function paletteColor(t) {
-    var x = clamp01(t) * (STOPS.length - 1);
-    var i = Math.min(STOPS.length - 2, Math.floor(x));
+  function currentCanvas() {
+    var api = window.__AMP_THEMES__;
+    var th = api && typeof api.current === "function" ? api.current() : null;
+    return (th && th.canvas) || FALLBACK;
+  }
+
+  function mixRgb(a, b, t) {
+    return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
+  }
+
+  function cssRgb(rgb) {
+    return "rgb(" + Math.round(rgb[0]) + "," + Math.round(rgb[1]) + "," + Math.round(rgb[2]) + ")";
+  }
+
+  function rgba(rgb, a) {
+    return (
+      "rgba(" +
+      Math.round(rgb[0]) + "," +
+      Math.round(rgb[1]) + "," +
+      Math.round(rgb[2]) + "," +
+      a +
+      ")"
+    );
+  }
+
+  // Five-stop palette sampled across [0..1] (inner→outer segments, sun stripes, etc.)
+  function paletteColor(t, stops) {
+    var x = clamp01(t) * (stops.length - 1);
+    var i = Math.min(stops.length - 2, Math.floor(x));
     var k = x - i;
-    var a = STOPS[i];
-    var b = STOPS[i + 1];
+    var a = stops[i];
+    var b = stops[i + 1];
     return (
       "rgb(" +
       Math.round(a[0] + (b[0] - a[0]) * k) +
@@ -96,9 +141,6 @@
       }
       spokes.push(list);
     }
-    var SEG_COLORS = [];
-    for (var j = 0; j < SEGS; j++) SEG_COLORS.push(paletteColor(j / (SEGS - 1)));
-
     // Precompute wave-ring direction vectors
     var waveDirs = [];
     for (var w = 0; w < BANDS; w++) {
@@ -122,6 +164,17 @@
       var litCount = [];
       var i;
 
+      // Read the live theme each frame (cheap; makes theme switches instant).
+      var th = currentCanvas();
+      var accent = th.accent;
+      var accent2 = th.accent2;
+      var peakColor = th.peak;
+      var coreTop = mixRgb(th.panel, th.border, 0.3);
+      var heartHot = mixRgb(accent, [255, 255, 255], 0.72);
+      var unlitColor = mixRgb(th.muted, [255, 255, 255], 0.25);
+      var segColors = [];
+      for (var sj = 0; sj < SEGS; sj++) segColors.push(paletteColor(sj / (SEGS - 1), th.seg));
+
       ctx.setTransform(1, 0, 0, 1, 0, 0);
       ctx.clearRect(0, 0, W, CH);
       // uniform contain-fit of the 1200×724 design into the actual bitmap, centred
@@ -131,15 +184,15 @@
 
       // Halo — bass warms the centre, highs tint the rim
       var halo = ctx.createRadialGradient(CX, CY, R0 * 0.35, CX, CY, 360);
-      halo.addColorStop(0, "rgba(198,255,61," + (0.05 + bass * 0.12).toFixed(3) + ")");
-      halo.addColorStop(0.55, "rgba(90,185,255," + (0.03 + high * 0.07).toFixed(3) + ")");
-      halo.addColorStop(1, "rgba(5,7,12,0)");
+      halo.addColorStop(0, rgba(accent, (0.05 + bass * 0.12).toFixed(3)));
+      halo.addColorStop(0.55, rgba(accent2, (0.03 + high * 0.07).toFixed(3)));
+      halo.addColorStop(1, rgba(th.bg, 0));
       ctx.fillStyle = halo;
       ctx.fillRect(0, 0, W, H);
 
       // Guide rings
       ctx.lineWidth = 1;
-      ctx.strokeStyle = "rgba(198,255,61,0.10)";
+      ctx.strokeStyle = rgba(accent, 0.1);
       for (i = 0; i < 3; i++) {
         var gr = R0 - 10 + i * ((LEN + 22) / 2);
         ctx.beginPath();
@@ -151,7 +204,7 @@
       ctx.beginPath();
       ctx.arc(CX, CY, R0 - 12 + bass * 22, 0, TAU);
       ctx.lineWidth = 11;
-      ctx.strokeStyle = "rgba(198,255,61," + (0.08 + bass * 0.22).toFixed(3) + ")";
+      ctx.strokeStyle = rgba(accent, (0.08 + bass * 0.22).toFixed(3));
       ctx.stroke();
 
       // Unlit LED segments
@@ -169,7 +222,7 @@
       }
       if (anyUnlit) {
         ctx.lineWidth = SEG_W;
-        ctx.strokeStyle = "rgba(150,170,205,0.10)";
+        ctx.strokeStyle = rgba(unlitColor, 0.1);
         ctx.stroke();
       }
 
@@ -186,12 +239,12 @@
           }
         }
         if (drew) {
-          ctx.strokeStyle = SEG_COLORS[j];
+          ctx.strokeStyle = segColors[j];
           ctx.stroke();
         }
       }
 
-      // Peak caps: soft lime underglow + bright white caps
+      // Peak caps: soft accent underglow + bright themed caps
       ctx.beginPath();
       var anyPeak = false;
       for (b = 0; b < n; b++) {
@@ -205,32 +258,32 @@
       }
       if (anyPeak) {
         ctx.lineWidth = 17;
-        ctx.strokeStyle = "rgba(198,255,61,0.22)";
+        ctx.strokeStyle = rgba(accent, 0.22);
         ctx.stroke();
         ctx.lineWidth = SEG_W;
-        ctx.strokeStyle = "#f3ffdc";
+        ctx.strokeStyle = cssRgb(peakColor);
         ctx.stroke();
       }
 
       // Core: dark disc + oscilloscope ring + bass-pulsing centre
       var coreR = 86;
       var core = ctx.createRadialGradient(CX, CY, 4, CX, CY, coreR);
-      core.addColorStop(0, "#111a26");
-      core.addColorStop(1, "#05080e");
+      core.addColorStop(0, cssRgb(coreTop));
+      core.addColorStop(1, cssRgb(th.bg));
       ctx.beginPath();
       ctx.arc(CX, CY, coreR, 0, TAU);
       ctx.fillStyle = core;
       ctx.fill();
 
-      // mid drives the core rim, high adds a thin sky ring outside it
+      // mid drives the core rim, high adds a thin secondary ring outside it
       ctx.lineWidth = 2.5;
-      ctx.strokeStyle = "rgba(198,255,61," + (0.22 + mid * 0.5).toFixed(3) + ")";
+      ctx.strokeStyle = rgba(accent, (0.22 + mid * 0.5).toFixed(3));
       ctx.beginPath();
       ctx.arc(CX, CY, coreR, 0, TAU);
       ctx.stroke();
 
       ctx.lineWidth = 2;
-      ctx.strokeStyle = "rgba(90,185,255," + (0.10 + high * 0.42).toFixed(3) + ")";
+      ctx.strokeStyle = rgba(accent2, (0.1 + high * 0.42).toFixed(3));
       ctx.beginPath();
       ctx.arc(CX, CY, coreR + 7 + high * 6, 0, TAU);
       ctx.stroke();
@@ -250,19 +303,19 @@
         }
         ctx.closePath();
         ctx.lineWidth = 9;
-        ctx.strokeStyle = "rgba(198,255,61,0.13)";
+        ctx.strokeStyle = rgba(accent, 0.13);
         ctx.stroke();
         ctx.lineWidth = 2.4;
-        ctx.strokeStyle = "#c6ff3d";
+        ctx.strokeStyle = cssRgb(accent);
         ctx.stroke();
       }
 
       // Bass-pulsing heart
       var pulse = 10 + bass * 15;
       var heart = ctx.createRadialGradient(CX, CY, 0, CX, CY, pulse + 14);
-      heart.addColorStop(0, "rgba(238,255,190," + (0.55 + bass * 0.45).toFixed(3) + ")");
-      heart.addColorStop(0.45, "rgba(198,255,61," + (0.28 + bass * 0.42).toFixed(3) + ")");
-      heart.addColorStop(1, "rgba(198,255,61,0)");
+      heart.addColorStop(0, rgba(heartHot, (0.55 + bass * 0.45).toFixed(3)));
+      heart.addColorStop(0.45, rgba(accent, (0.28 + bass * 0.42).toFixed(3)));
+      heart.addColorStop(1, rgba(accent, 0));
       ctx.beginPath();
       ctx.arc(CX, CY, pulse + 14, 0, TAU);
       ctx.fillStyle = heart;
@@ -323,6 +376,22 @@
       var t = timeSec || 0;
       var i;
 
+      // Read the live theme each frame so switching re-colors the skyline immediately.
+      var th = currentCanvas();
+      var accent = th.accent;
+      var accent2 = th.accent2;
+      var barStops = th.bar;
+      var segStops = th.seg;
+      var glowHot = barStops[1];
+      var glowMid = barStops[2];
+      var coolStar = mixRgb(accent2, [255, 255, 255], 0.55);
+      var warmStar = mixRgb(barStops[2], [255, 255, 255], 0.45);
+      var sunGlowColor = mixRgb(barStops[2], [255, 255, 255], 0.25);
+      var skyTop = th.bg;
+      var skyMid = mixRgb(th.panel, th.winBg, 0.5);
+      var skyLow = mixRgb(mixRgb(th.panel, th.border, 0.45), th.winBg, 0.3);
+      var floorTop = mixRgb(th.panel, th.border, 0.35);
+
       ctx.setTransform(1, 0, 0, 1, 0, 0);
       ctx.clearRect(0, 0, W, CH);
       var fit = Math.min(W / 1200, CH / H);
@@ -330,17 +399,17 @@
 
       // --- sky
       var sky = ctx.createLinearGradient(0, 0, 0, HZ);
-      sky.addColorStop(0, "#050812");
-      sky.addColorStop(0.55, "#0a1022");
-      sky.addColorStop(1, "#16132c");
+      sky.addColorStop(0, cssRgb(skyTop));
+      sky.addColorStop(0.55, cssRgb(skyMid));
+      sky.addColorStop(1, cssRgb(skyLow));
       ctx.fillStyle = sky;
       ctx.fillRect(0, 0, W, HZ);
 
       // warm horizon glow (bass-reactive)
       var glow = ctx.createRadialGradient(CX, HZ, 10, CX, HZ, 470);
-      glow.addColorStop(0, "rgba(255,110,70," + (0.24 + bass * 0.24).toFixed(3) + ")");
-      glow.addColorStop(0.42, "rgba(255,170,70," + (0.09 + mid * 0.10).toFixed(3) + ")");
-      glow.addColorStop(1, "rgba(90,185,255,0)");
+      glow.addColorStop(0, rgba(glowHot, (0.24 + bass * 0.24).toFixed(3)));
+      glow.addColorStop(0.42, rgba(glowMid, (0.09 + mid * 0.1).toFixed(3)));
+      glow.addColorStop(1, rgba(accent2, 0));
       ctx.fillStyle = glow;
       ctx.fillRect(0, 0, W, HZ);
 
@@ -349,7 +418,7 @@
         var st = stars[i];
         var tw = 0.22 + 0.78 * Math.abs(Math.sin(t * st.speed + st.phase));
         ctx.globalAlpha = clamp01(0.2 + tw * (0.35 + high * 0.55));
-        ctx.fillStyle = st.warm ? "#ffe9a8" : "#cfe6ff";
+        ctx.fillStyle = st.warm ? cssRgb(warmStar) : cssRgb(coolStar);
         ctx.fillRect(st.x, st.y, st.size, st.size);
       }
       ctx.globalAlpha = 1;
@@ -357,8 +426,8 @@
       // --- striped half-sun sitting on the horizon (bass swells its radius)
       var sunR = 132 + bass * 26;
       var sunGlow = ctx.createRadialGradient(CX, HZ, sunR * 0.25, CX, HZ, sunR * 2.1);
-      sunGlow.addColorStop(0, "rgba(255,190,80," + (0.24 + bass * 0.2).toFixed(3) + ")");
-      sunGlow.addColorStop(1, "rgba(255,90,70,0)");
+      sunGlow.addColorStop(0, rgba(sunGlowColor, (0.24 + bass * 0.2).toFixed(3)));
+      sunGlow.addColorStop(1, rgba(glowHot, 0));
       ctx.fillStyle = sunGlow;
       ctx.fillRect(CX - sunR * 2.2, HZ - sunR * 2.2, sunR * 4.4, sunR * 2.2);
 
@@ -369,7 +438,7 @@
         var up = HZ - sy;
         var half = Math.sqrt(Math.max(0, sunR * sunR - up * up));
         var frac = (sy - sunTop) / sunR;
-        ctx.fillStyle = paletteColor(0.46 + 0.54 * frac);
+        ctx.fillStyle = paletteColor(0.46 + 0.54 * frac, segStops);
         ctx.fillRect(CX - half, sy, half * 2, 3.8);
       }
 
@@ -377,11 +446,11 @@
       var slot = BAR_SPAN / N;
       var barW = slot * 0.6;
       var barGrad = ctx.createLinearGradient(0, HZ - MAX_H - 6, 0, HZ);
-      barGrad.addColorStop(0, "#ff3b3b");
-      barGrad.addColorStop(0.28, "#ff6a2c");
-      barGrad.addColorStop(0.55, "#ffd23f");
-      barGrad.addColorStop(0.8, "#c6ff3d");
-      barGrad.addColorStop(1, "#2fe06a");
+      barGrad.addColorStop(0, cssRgb(barStops[0]));
+      barGrad.addColorStop(0.28, cssRgb(barStops[1]));
+      barGrad.addColorStop(0.55, cssRgb(barStops[2]));
+      barGrad.addColorStop(0.8, cssRgb(barStops[3]));
+      barGrad.addColorStop(1, cssRgb(barStops[4]));
       ctx.fillStyle = barGrad;
       var heights = [];
       for (var b = 0; b < n; b++) {
@@ -391,8 +460,8 @@
         ctx.fillRect(x0, HZ - h, barW, h);
       }
 
-      // peak caps: lime underglow + bright white cap
-      ctx.fillStyle = "rgba(198,255,61,0.3)";
+      // peak caps: accent underglow + bright themed cap
+      ctx.fillStyle = rgba(accent, 0.3);
       for (b = 0; b < n; b++) {
         var p = clamp01((peak && peak[b]) || 0);
         if (p > 0.035) {
@@ -406,15 +475,15 @@
         if (pv > 0.035) {
           var cy2 = HZ - (pv * MAX_H + 14);
           var cx2 = BAR_X0 + b * slot + (slot - barW) / 2;
-          ctx.fillStyle = "#f3ffdc";
+          ctx.fillStyle = cssRgb(th.peak);
           ctx.fillRect(cx2, cy2, barW, 5);
         }
       }
 
       // --- floor base + mirrored bar reflections
       var floor = ctx.createLinearGradient(0, HZ, 0, H);
-      floor.addColorStop(0, "#100e20");
-      floor.addColorStop(1, "#070912");
+      floor.addColorStop(0, cssRgb(floorTop));
+      floor.addColorStop(1, cssRgb(th.bg));
       ctx.fillStyle = floor;
       ctx.fillRect(0, HZ, W, FLOOR);
 
@@ -434,15 +503,15 @@
 
       // depth fade over the reflections
       var fade = ctx.createLinearGradient(0, HZ, 0, H);
-      fade.addColorStop(0, "rgba(7,9,18,0)");
-      fade.addColorStop(1, "rgba(7,9,18,0.88)");
+      fade.addColorStop(0, rgba(th.bg, 0));
+      fade.addColorStop(1, rgba(th.bg, 0.88));
       ctx.fillStyle = fade;
       ctx.fillRect(0, HZ, W, FLOOR);
 
       // --- perspective grid floor
       var gridA = 0.13 + high * 0.3;
       ctx.lineWidth = 1.4;
-      ctx.strokeStyle = "rgba(90,185,255," + gridA.toFixed(3) + ")";
+      ctx.strokeStyle = rgba(accent2, gridA.toFixed(3));
       ctx.beginPath();
       for (i = 1; i <= 7; i++) {
         var gy = HZ + FLOOR * Math.pow(i / 7, 2.05);
@@ -458,9 +527,9 @@
 
       // --- neon horizon line (pulses with bass)
       var hline = ctx.createLinearGradient(0, 0, W, 0);
-      hline.addColorStop(0, "rgba(198,255,61,0)");
-      hline.addColorStop(0.5, "rgba(198,255,61," + (0.55 + bass * 0.4).toFixed(3) + ")");
-      hline.addColorStop(1, "rgba(198,255,61,0)");
+      hline.addColorStop(0, rgba(accent, 0));
+      hline.addColorStop(0.5, rgba(accent, (0.55 + bass * 0.4).toFixed(3)));
+      hline.addColorStop(1, rgba(accent, 0));
       ctx.strokeStyle = hline;
       ctx.lineWidth = 9;
       ctx.globalAlpha = 0.2 + bass * 0.25;
@@ -488,11 +557,11 @@
           else ctx.lineTo(wx, wy);
         }
         ctx.lineWidth = 9;
-        ctx.strokeStyle = "rgba(198,255,61,0.14)";
+        ctx.strokeStyle = rgba(accent, 0.14);
         ctx.lineJoin = "round";
         ctx.stroke();
         ctx.lineWidth = 2.4;
-        ctx.strokeStyle = "#c6ff3d";
+        ctx.strokeStyle = cssRgb(accent);
         ctx.stroke();
       }
     }

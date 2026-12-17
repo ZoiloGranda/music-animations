@@ -15,9 +15,10 @@ A Winamp-style, music-reactive visualizer with **one composition, two runtimes**
 ```
 index.html                 HyperFrames composition (single source of truth, deterministic)
 assets/                    fonts, local GSAP, demo music, baked FFT data (viz-data.js)
-app/live.css               live-only CSS: window-fit scaling, mode switcher + canvas stage, status line, cheap glow overrides
+app/live.css               live-only CSS: window-fit scaling, mode/theme switchers + canvas stage, status line, cheap glow overrides
+app/themes.js              live-only color themes (CSS variables for the app + canvas palettes for the animations)
 app/modes.js               live-only animation modes: registry + extra canvas modes (Radial Bloom, Neon Horizon)
-app/live-runtime.js        live runtime: Tauri bridge, rAF loop pushing tl.seek(t), mode switching, chrome
+app/live-runtime.js        live runtime: Tauri bridge, rAF loop pushing tl.seek(t), mode/theme switching, chrome
 scripts/sync-live.mjs      builds live/ (Tauri frontend) from index.html + app/
 scripts/setup-toolchain.sh one-time developer setup (Rust, WebKitGTK dev files, npm deps, .tools/tauri-env.sh)
 scripts/run-app.sh         build + launch helper (runs setup-toolchain.sh on first use)
@@ -72,6 +73,11 @@ Cargo build artifacts stay out of the repo.
 - Start music in any app on the computer — the animation reacts to the default audio output.
 - **Animation** button (in the top header strip) or **M** — next animation
   (`SPECTRUM BARS` → `RADIAL BLOOM` → `NEON HORIZON`); **1**…**9** — pick an animation directly.
+- **Theme** button (next to Animation) or **C** — next color theme
+  (`NEON LIME` → `CYBER ICE` → `SUNSET DRIVE` → `MATRIX EMERALD` → `LASER MAGENTA`),
+  **Shift+C** — previous theme. A theme recolors the whole app chrome, the spectrum bars,
+  levels, oscilloscope, peak caps and both canvas animations; the choice is remembered
+  (`localStorage`).
 - **F** or **F11** — toggle fullscreen; **Esc** — leave fullscreen
 - **T** — toggle always-on-top (overlay mode)
 - Window controls come from the native OS titlebar (minimize / maximize / close, drag to move).
@@ -157,8 +163,15 @@ system output.)
 
 ## Editing tips
 
-- Change the look/animation in `index.html` (HTML/CSS/GSAP). Both runtimes pick it up after
-  `npm run sync:live` (`npm run app:run` syncs automatically via Tauri's `beforeBuildCommand`).
+- Change the look/animation in `index.html` (HTML/CSS/GSAP). Colours in the composition use
+  CSS custom properties (`--lime`, `--bar-gradient`, `--scope-line`, …) declared with the
+  default neon-lime values in `:root`; the live app overrides them per theme from
+  `app/themes.js`. Both runtimes pick edits up after `npm run sync:live` (`npm run app:run`
+  syncs automatically via Tauri's `beforeBuildCommand`).
+- Add/change a live theme in `app/themes.js` (`DEFINITIONS`: accent colours, surfaces, `bar`
+  and `seg` gradient stops). The Theme button, `C`/`Shift+C`, the app chrome and the canvas
+  modes all pick it up automatically. Canvas animations read
+  `window.__AMP_THEMES__.current().canvas` every frame.
 - In live mode the runtime rewrites the static top-strip header and stats text for the desktop
   app (the bottom caption is hidden there); edit those strings in `app/live-runtime.js`.
 - Add an animation mode in `app/modes.js`: append `{ id, label, create(canvas) }` to

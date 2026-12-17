@@ -29,7 +29,7 @@ html.live,
 html.live body {
   width: 100vw;
   height: 100vh;
-  background: #020306;
+  background: var(--bg-deep);
 }
 html.live body {
   display: flex;
@@ -93,7 +93,7 @@ html.live #live-status {
   line-height: 24px;
   padding: 0 10px;
   border-radius: 4px;
-  background: rgba(5, 7, 11, 0.86);
+  background: rgba(var(--panel-rgb), 0.86);
   z-index: 40;
 }
 @keyframes live-in {
@@ -112,41 +112,54 @@ html.live .win-btn:hover {
 html.live .win-btn:active {
   color: #ffffff;
 }
-/* ---------- Animation mode switch (live only, inside the header strip) ---------- */
-html.live #mode-btn {
+/* ---------- Theme + animation mode switchers (live only, inside the header strip) ---------- */
+html.live #live-controls {
   position: absolute;
   top: 6px;
   right: 14px;
   z-index: 30;
   display: flex;
   align-items: center;
+  gap: 8px;
+}
+html.live #mode-btn,
+html.live #theme-btn {
+  position: static;
+  display: flex;
+  align-items: center;
   gap: 9px;
   height: 34px;
   padding: 0 10px 0 12px;
   border-radius: 6px;
-  border: 2px solid #2c3448;
-  background: linear-gradient(180deg, #1b2233 0%, #101521 100%);
-  box-shadow: 0 0 0 1px #05070c;
+  border: 2px solid var(--panel-border);
+  background: linear-gradient(180deg, var(--btn-bg-1) 0%, var(--btn-bg-2) 100%);
+  box-shadow: 0 0 0 1px var(--bg);
   font-family: var(--pixel);
   font-weight: 400;
   letter-spacing: 0.06em;
-  color: #8b95ad;
+  color: var(--label);
   cursor: pointer;
   -webkit-appearance: none;
   appearance: none;
   outline: none;
+  white-space: nowrap;
 }
-html.live #mode-btn:hover {
-  border-color: #55627f;
+html.live #mode-btn:hover,
+html.live #theme-btn:hover {
+  border-color: var(--btn-hover-border);
 }
 html.live #mode-btn:hover .mode-btn-v,
-html.live #mode-btn:hover .mode-btn-arrow {
-  color: #e6ff9e;
+html.live #mode-btn:hover .mode-btn-arrow,
+html.live #theme-btn:hover .theme-btn-v,
+html.live #theme-btn:hover .theme-btn-arrow {
+  color: var(--btn-hover-ink);
 }
-html.live #mode-btn:active {
+html.live #mode-btn:active,
+html.live #theme-btn:active {
   transform: translateY(1px);
 }
-html.live #mode-btn:focus-visible {
+html.live #mode-btn:focus-visible,
+html.live #theme-btn:focus-visible {
   border-color: var(--lime);
 }
 html.live .mode-btn-dot {
@@ -154,24 +167,34 @@ html.live .mode-btn-dot {
   height: 8px;
   border-radius: 2px;
   background: var(--lime);
-  box-shadow: 0 0 8px rgba(198, 255, 61, 0.7);
+  box-shadow: 0 0 8px rgba(var(--lime-rgb), 0.7);
 }
-html.live .mode-btn-k {
+html.live .theme-btn-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+  background: linear-gradient(135deg, var(--lime) 0%, var(--sky) 50%, var(--coral) 100%);
+  box-shadow: 0 0 8px rgba(var(--lime-rgb), 0.55);
+}
+html.live .mode-btn-k,
+html.live .theme-btn-k {
   font-size: 12px;
-  color: #8b95ad;
+  color: var(--label);
   white-space: nowrap;
 }
-html.live .mode-btn-v {
+html.live .mode-btn-v,
+html.live .theme-btn-v {
   font-weight: 700;
   font-size: 16px;
   color: var(--lime);
-  text-shadow: 0 0 12px rgba(198, 255, 61, 0.35);
+  text-shadow: 0 0 12px rgba(var(--lime-rgb), 0.35);
   white-space: nowrap;
 }
-html.live .mode-btn-arrow {
+html.live .mode-btn-arrow,
+html.live .theme-btn-arrow {
   font-size: 18px;
   line-height: 1;
-  color: #8b95ad;
+  color: var(--label);
   margin-top: -2px;
 }
 
