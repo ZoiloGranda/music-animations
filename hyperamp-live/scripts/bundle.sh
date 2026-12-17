@@ -4,17 +4,24 @@
 #   - .AppImage via linuxdeploy (Tauri prepares the AppDir; linuxdeploy is run with
 #               APPIMAGE_EXTRACT_AND_RUN=1 NO_STRIP=1 because FUSE execution of the bundled
 #               linuxdeploy AppImage fails in this environment)
-# Outputs land in $CARGO_TARGET_DIR/release/bundle/{deb,appimage}/ (i.e. <workspace>/.tools/tauri/...).
+# Outputs land in $TARGET_DIR/release/bundle/{deb,appimage}/ — <workspace>/.tools/tauri/target
+# when the workspace-local toolchain is set up, or hyperamp-live/src-tauri/target on a
+# system toolchain (e.g. CI runners with Rust + WebKitGTK -dev packages already installed).
 set -euo pipefail
 
 PROJ="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 WS="$(cd "$PROJ/.." && pwd)"
-if [ ! -f "$WS/.tools/tauri-env.sh" ]; then
+if [ -f "$WS/.tools/tauri-env.sh" ]; then
+  # shellcheck disable=SC1091
+  source "$WS/.tools/tauri-env.sh"
+elif ! command -v cargo >/dev/null 2>&1 || \
+     ! pkg-config --exists webkit2gtk-4.1 javascriptcoregtk-4.1 gtk+-3.0 libsoup-3.0 2>/dev/null; then
   echo "[bundle] Tauri toolchain not set up yet — running scripts/setup-toolchain.sh (one-time)…"
   bash "$PROJ/scripts/setup-toolchain.sh"
+  # shellcheck disable=SC1091
+  source "$WS/.tools/tauri-env.sh"
 fi
-# shellcheck disable=SC1091
-source "$WS/.tools/tauri-env.sh"
+TARGET_DIR="${CARGO_TARGET_DIR:-$PROJ/src-tauri/target}"
 
 if ! command -v node >/dev/null 2>&1; then
   for d in "$HOME/.config/nvm/versions/node"/*/bin "$HOME/.nvm/versions/node"/*/bin; do
@@ -36,7 +43,7 @@ npx tauri build --bundles deb
 echo "[bundle] preparing AppDir (Tauri's own linuxdeploy step is expected to fail here) …"
 npx tauri build --bundles appimage >/dev/null 2>&1 || true
 
-APPIMG_DIR="$CARGO_TARGET_DIR/release/bundle/appimage"
+APPIMG_DIR="$TARGET_DIR/release/bundle/appimage"
 shopt -s nullglob
 appdirs=("$APPIMG_DIR"/*.AppDir)
 linuxdeploys=("$APPIMG_DIR"/tools/linuxdeploy-[0-9]*.AppImage)
@@ -53,4 +60,4 @@ echo "[bundle] building .AppImage with $(basename "$LINUXDEPLOY") …"
 )
 
 echo "[bundle] artifacts:"
-ls -la "$CARGO_TARGET_DIR/release/bundle/deb/"*.deb "$APPIMG_DIR"/*.AppImage
+ls -la "$TARGET_DIR/release/bundle/deb/"*.deb "$APPIMG_DIR"/*.AppImage

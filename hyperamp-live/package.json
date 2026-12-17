@@ -1,5 +1,6 @@
 {
   "name": "hyperamp-live",
+  "version": "0.1.1",
   "private": true,
   "type": "module",
   "scripts": {
@@ -8,7 +9,10 @@
     "render": "npx --yes hyperframes@0.10.46 render",
     "share": "npx --yes hyperframes@0.10.46 share",
     "setup": "bash scripts/setup-toolchain.sh",
-    "test": "node scripts/check-js.mjs && node scripts/smoke-modes.mjs",
+    "version:sync": "node scripts/version.mjs sync",
+    "version:check": "node scripts/version.mjs check",
+    "version:set": "node scripts/version.mjs set",
+    "test": "node scripts/version.mjs check && node scripts/check-js.mjs && node scripts/smoke-modes.mjs",
     "test:js": "node scripts/check-js.mjs",
     "test:modes": "node scripts/smoke-modes.mjs",
     "sync:live": "node scripts/sync-live.mjs",

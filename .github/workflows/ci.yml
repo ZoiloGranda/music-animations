@@ -5,6 +5,7 @@ on:
     branches: [master, main]
   pull_request:
   workflow_dispatch:
+  workflow_call:
 
 permissions:
   contents: read
@@ -22,6 +23,9 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+
+      - name: Check app version sync
+        run: node scripts/version.mjs check
 
       - name: Syntax-check app/*.js and scripts/*.mjs (node --check)
         run: node scripts/check-js.mjs

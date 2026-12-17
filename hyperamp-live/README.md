@@ -24,6 +24,7 @@ scripts/check-js.mjs       node --check syntax validation for app/**/*.js and sc
 scripts/smoke-modes.mjs    headless-Chrome smoke test for every canvas mode × theme × frame variant
 tests/modes-smoke.html     browser harness page driven by scripts/smoke-modes.mjs
 scripts/setup-toolchain.sh one-time developer setup (Rust, WebKitGTK dev files, npm deps, .tools/tauri-env.sh)
+scripts/version.mjs        version sync/check (package.json is the single source of truth)
 scripts/run-app.sh         build + launch helper (runs setup-toolchain.sh on first use)
 scripts/bundle.sh          builds the .deb + .AppImage installers
 scripts/make-icon.mjs      generates src-tauri/icon-source.png
@@ -65,13 +66,18 @@ Both `run-app.sh` and `bundle.sh` also look for an nvm-installed Node when they 
 with a minimal `PATH` (e.g. by double-clicking the desktop launcher).
 Built installers (in the gitignored workspace toolchain dir):
 
-- `<workspace>/.tools/tauri/target/release/bundle/deb/HyperAmp Live_0.1.1_amd64.deb` (~2.7 MB;
-  depends on `libwebkit2gtk-4.1-0`, `libgtk-3-0`, `pipewire-bin`).
+- `<workspace>/.tools/tauri/target/release/bundle/deb/HyperAmp Live_<version>_amd64.deb`
+  (~2.7 MB; depends on `libwebkit2gtk-4.1-0`, `libgtk-3-0`, `pipewire-bin`).
 - `<workspace>/.tools/tauri/target/release/bundle/appimage/HyperAmp_Live-x86_64.AppImage`
   (~75 MB, bundles GTK/WebKitGTK). On systems without FUSE run it with
   `APPIMAGE_EXTRACT_AND_RUN=1`.
 - Published copies of both are attached to GitHub releases as
-  `hyperamp-live_0.1.1_amd64.deb` and `HyperAmp_Live-x86_64.AppImage`.
+  `hyperamp-live_<version>_amd64.deb` and `HyperAmp_Live-x86_64.AppImage`
+  (the `.github/workflows/release.yml` workflow builds them on `v*` tags).
+- Versioning: edit the version only in `package.json` (`npm run version:set -- <version>`
+  updates `package-lock.json`, `src-tauri/Cargo.toml` and `src-tauri/Cargo.lock`;
+  `src-tauri/tauri.conf.json` reads `../package.json` directly). `npm run version:check`
+  verifies they agree.
 - Note: Tauri's built-in AppImage step fails on this machine (`failed to run linuxdeploy`);
   `scripts/bundle.sh` therefore runs linuxdeploy itself with
   `APPIMAGE_EXTRACT_AND_RUN=1 NO_STRIP=1`. The `.deb` step works directly.

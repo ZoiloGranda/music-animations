@@ -24,7 +24,7 @@ Two Linux x86_64 packages are published:
 | Asset | Format | Best for |
 | --- | --- | --- |
 | `HyperAmp_Live-x86_64.AppImage` | Portable single file (~75 MB) | Any glibc distro (Fedora, Arch, Ubuntu, …) |
-| `hyperamp-live_0.1.1_amd64.deb` | Debian package (~2.7 MB) | Debian / Ubuntu (tiny download, uses system libraries) |
+| `hyperamp-live_<version>_amd64.deb` | Debian package (~2.7 MB) | Debian / Ubuntu (tiny download, uses system libraries) |
 
 **What it needs to run**
 
@@ -64,10 +64,11 @@ chmod +x HyperAmp_Live-x86_64.AppImage
 
 ### Option B — Debian / Ubuntu package
 
-Download `hyperamp-live_0.1.1_amd64.deb` from the latest release and install it:
+Download `hyperamp-live_<version>_amd64.deb` from the latest release and install it (replace
+`<version>` with the version shown on the release page):
 
 ```bash
-sudo apt install ./hyperamp-live_0.1.1_amd64.deb
+sudo apt install ./hyperamp-live_<version>_amd64.deb
 ```
 
 This installs `/usr/bin/hyperamp-live`, the **HyperAmp Live** app-menu entry (Audio & Video →
@@ -341,29 +342,41 @@ bash hyperamp-live/scripts/bundle.sh      # or: cd hyperamp-live && npm run app:
 
 Outputs (inside the gitignored `.tools/tauri/target/release/bundle/`):
 
-- `deb/HyperAmp Live_0.1.1_amd64.deb` — Debian package. `scripts/bundle.sh` runs Tauri's deb
+- `deb/HyperAmp Live_<version>_amd64.deb` — Debian package. `scripts/bundle.sh` runs Tauri's deb
   bundler directly.
 - `appimage/HyperAmp_Live-x86_64.AppImage` — portable AppImage. Tauri's built-in AppImage step
   fails on this machine (`failed to run linuxdeploy`), so `bundle.sh` prepares the AppDir with
   Tauri and then runs linuxdeploy itself with `APPIMAGE_EXTRACT_AND_RUN=1 NO_STRIP=1`.
 
-To publish the artifacts as a GitHub release (the `.deb` has a space in its Tauri-generated
-name; upload a copy with a URL-friendly name):
+### Publishing a release
+
+The version is single-sourced from `hyperamp-live/package.json`:
+`src-tauri/tauri.conf.json` reads it from `../package.json`, and `scripts/version.mjs` keeps
+`src-tauri/Cargo.toml`, `src-tauri/Cargo.lock` and `package-lock.json` in sync.
 
 ```bash
 cd hyperamp-live
-# bump "version" in src-tauri/tauri.conf.json and src-tauri/Cargo.toml if needed
-bash scripts/bundle.sh
-cp "../.tools/tauri/target/release/bundle/deb/HyperAmp Live_0.1.1_amd64.deb" /tmp/hyperamp-live_0.1.1_amd64.deb
-gh release create v0.1.1 --title "HyperAmp Live v0.1.1" --notes "Release notes…" \
-  /tmp/hyperamp-live_0.1.1_amd64.deb \
-  "../.tools/tauri/target/release/bundle/appimage/HyperAmp_Live-x86_64.AppImage"
+npm run version:set -- 0.2.0   # update package.json + all synced files
+npm run version:check          # verify everything matches
+cd ..
+git commit -am "Release v0.2.0"
+git tag v0.2.0
+git push origin master v0.2.0
 ```
+
+Pushing a `v*` tag triggers `.github/workflows/release.yml`, which re-runs the CI checks,
+verifies that the tag matches `package.json`, builds the `.deb` and `.AppImage`, and attaches
+them to the GitHub release as `hyperamp-live_<version>_amd64.deb` and
+`HyperAmp_Live-x86_64.AppImage`. Local builds with `bash hyperamp-live/scripts/bundle.sh`
+still work for testing before tagging.
 
 ### 7. Testing / smoke checklist
 
-Automated checks run in GitHub Actions (`.github/workflows/ci.yml`) on pushes and PRs:
+Automated checks run in GitHub Actions (`.github/workflows/ci.yml`) on pushes and PRs
+(and are re-run by the release workflow on version tags):
 
+- **Version sync** — `node scripts/version.mjs check` verifies `package.json`, `Cargo.toml`,
+  `Cargo.lock`, `package-lock.json` and `tauri.conf.json` all agree.
 - **Rust analyzer tests** — `cargo test --locked` in `hyperamp-live/src-tauri`.
 - **JS syntax + canvas mode smoke test** — `node --check` on `app/**/*.js` / `scripts/*.mjs`,
   then a headless-Chrome harness that creates every animation mode with synthetic frames
