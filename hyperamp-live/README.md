@@ -17,10 +17,10 @@ index.html                 HyperFrames composition (single source of truth, dete
 assets/                    fonts, local GSAP, demo music, baked FFT data (viz-data.js)
 app/live.css               live-only CSS: window-fit scaling, mode/theme switchers + canvas stage, status line, cheap glow overrides
 app/themes.js              live-only color themes (CSS variables for the app + canvas palettes for the animations)
-app/modes.js               live-only animation modes: registry + extra canvas modes (Radial Bloom, Neon Horizon, Wave Field, Rain Cascade, Bouncing Balls)
+app/modes/*.js             live-only animation modes split per mode: 00-core (shared stage/palette/wave helpers), radial, horizon, waves, cascade, bounce, 90-registry
 app/live-runtime.js        live runtime: Tauri bridge, rAF loop pushing tl.seek(t), mode/theme switching, chrome
-scripts/sync-live.mjs      builds live/ (Tauri frontend) from index.html + app/
-scripts/check-js.mjs       node --check syntax validation for app/*.js and scripts/*.mjs
+scripts/sync-live.mjs      builds live/ (Tauri frontend) from index.html + app/ (concatenates app/modes/*.js into live/modes.js)
+scripts/check-js.mjs       node --check syntax validation for app/**/*.js and scripts/*.mjs
 scripts/smoke-modes.mjs    headless-Chrome smoke test for every canvas mode × theme × frame variant
 tests/modes-smoke.html     browser harness page driven by scripts/smoke-modes.mjs
 scripts/setup-toolchain.sh one-time developer setup (Rust, WebKitGTK dev files, npm deps, .tools/tauri-env.sh)
@@ -44,8 +44,9 @@ npx --yes hyperframes@0.10.46 check        # offline composition lint/runtime/la
 
 `npm run test:modes` launches headless Chrome (set `CHROME_PATH` to override the browser),
 renders every canvas mode under every registered theme with synthetic loud, silent and
-scope-off frames, and fails on exceptions, wrong canvas sizing, or blank output. The same
-checks run in CI (`.github/workflows/ci.yml`).
+scope-off frames, and fails on exceptions, undersized backing canvases, or blank output. It
+loads `app/modes/*.js` through the same sorted concatenation `sync-live.mjs` writes to
+`live/modes.js`. The same checks run in CI (`.github/workflows/ci.yml`).
 
 ## Run the desktop app
 
@@ -125,9 +126,10 @@ crisp at any size including fullscreen.
 ## How the live path works
 
 1. `scripts/sync-live.mjs` copies the composition into `live/`, stripping the offline-only
-   `<audio>` clip and baked `assets/viz-data.js`, and injects `app/live.css`, `app/themes.js`,
-   `app/modes.js` + `app/live-runtime.js`. The runtime is loaded **before** the composition
-   script and defines `window.__AMP_LIVE__ = { duration, getFrame() }`.
+   `<audio>` clip and baked `assets/viz-data.js`, concatenates `app/modes/*.js` into
+   `live/modes.js`, and injects `app/live.css`, `app/themes.js`, `modes.js` +
+   `app/live-runtime.js`. The runtime is loaded **before** the composition script and defines
+   `window.__AMP_LIVE__ = { duration, getFrame() }`.
 2. `index.html` sees the hook: it takes frames from `LIVE_API.getFrame()` instead of
    interpolating the baked `__VIZ` rows, skips the offline intro tweens (the live entrance is
    a plain CSS animation, so the 16 s loop wraps seamlessly) and leaves the expensive
@@ -196,17 +198,24 @@ system output.)
   syncs automatically via Tauri's `beforeBuildCommand`).
 - Add/change a live theme in `app/themes.js` (`DEFINITIONS`: accent colours, surfaces, `bar`
   and `seg` gradient stops). The Theme button, `C`/`Shift+C`, the app chrome and the canvas
-  modes all pick it up automatically. Canvas animations read
-  `window.__AMP_THEMES__.current().canvas` every frame.
+  modes all pick it up automatically. Canvas modes use the shared palette cache in
+  `app/modes/00-core.js`, which re-derives theme colours/ramps only when the active theme
+  changes (`window.__AMP_THEMES__.current().canvas`), not every frame. Canvases use a
+  1200×724 logical design space rendered to an 1800-px-wide supersampled backing bitmap.
 - In live mode the runtime rewrites the static top-strip header and stats text for the desktop
   app (the bottom caption is hidden there); edit those strings in `app/live-runtime.js`.
-- Add an animation mode in `app/modes.js`: append `{ id, label, create(canvas) }` to
-  `window.__AMP_MODES__.list`. `create(canvas)` returns `{ render(frame, timeSec, opts), destroy?() }`
+- Add an animation mode as a new `app/modes/*.js` file (sorted after `00-core.js`, before
+  `90-registry.js`): wrap it in an IIFE, pull helpers from `window.__AMP_MODES_IMPL__`
+  (`createStage`, `canvasPalette`, `ramp`, `drawWaveLine`, `seededRandom`, …) and call
+  `M.define({ id, label, create(canvas) })`. `create(canvas)` returns
+  `{ render(frame, timeSec, opts), destroy?() }`
   where `frame = { data[28], peak[28], wave[64], bass, mid, high }` and `opts.scope === false`
   means the oscilloscope waveform is toggled off. The runtime places the canvas over the
   analyzer panel, hides the DOM bars/scope while it is active, calls `render()` every frame,
-  and the Animation button / `M` / `1..9` pick it up automatically.
-  A mode with `create: null` shows the composition's own DOM (the default Spectrum Bars).
+  and the Animation button / `M` / `1..9` pick it up automatically. A mode with
+  `create: null` shows the composition's own DOM (the default Spectrum Bars).
+  `scripts/sync-live.mjs` concatenates `app/modes/*.js` (sorted by filename) into
+  `live/modes.js`; the smoke test serves the same concatenation at `app/modes.bundle.js`.
 - Tuning the live feel: constants at the top of `src-tauri/src/analyzer.rs` (`RANGE_DB`,
   silence gate, ceiling attack/decay, smoothing rates, peak decay) and the `TICK_HZ` loop in
   `main.rs`.

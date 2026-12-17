@@ -9,7 +9,7 @@
  *      so all motion still comes from the HyperFrames composition;
  *   4. wires the desktop chrome: window-fit scaling, the theme selector (app/themes.js,
  *      button + C / Shift+C keys), the animation-mode switcher (M / 1..9 keys; modes live
- *      in app/modes.js), the oscilloscope-waveform toggle (button + W key, persisted in
+ *      modules in app/modes/*.js), the oscilloscope-waveform toggle (button + W key, persisted in
  *      localStorage) and keyboard shortcuts (F/F11 fullscreen, T always-on-top, Esc leave
  *      fullscreen). Window controls come from the native OS titlebar — the composition's
  *      Winamp titlebar is hidden in live.css.
@@ -112,7 +112,7 @@
   }
 
   // ------------------------------------------------------------------ animation modes
-  // Modes are registered in app/modes.js (window.__AMP_MODES__.list). Index 0 is the
+  // Modes are registered in app/modes/*.js (window.__AMP_MODES__.list). Index 0 is the
   // composition's own DOM bars; canvas modes render over the analyzer panel while the
   // runtime keeps seeking the GSAP timeline as usual.
   var MODE_STORAGE_KEY = "hyperamp-live-mode";
@@ -299,7 +299,8 @@
   // ------------------------------------------------------------------ color themes
   // Themes are defined in app/themes.js (window.__AMP_THEMES__). Applying a theme sets
   // CSS custom properties on <html> for the whole app chrome AND swaps the palette that
-  // app/modes.js reads every frame for the canvas animations. Saved in localStorage.
+  // the canvas modes' shared cache (app/modes/00-core.js) resolves for the animations.
+  // Saved in localStorage.
   var theme = { index: 0, button: null };
 
   function themeDefs() {

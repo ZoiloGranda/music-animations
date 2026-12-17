@@ -240,7 +240,7 @@ npx tauri build --no-bundle  # compile Rust + embed live/
 | I want to change… | Edit this |
 | --- | --- |
 | The look, layout, colours, animations, SVG scope, offline text | `hyperamp-live/index.html` (HTML/CSS + GSAP timeline) |
-| Live animation modes (Spectrum Bars is the composition; extra modes render on a canvas) and future modes | `hyperamp-live/app/modes.js` (register a `create(canvas)` factory in `window.__AMP_MODES__.list`) |
+| Live animation modes (Spectrum Bars is the composition; extra modes render on a canvas) and future modes | `hyperamp-live/app/modes/*.js` (`00-core.js` shared helpers + one file per mode; call `M.define({ id, label, create(canvas) })`) |
 | Live color themes for the app chrome and all animations | `hyperamp-live/app/themes.js` (`DEFINITIONS`: accents, surfaces, bar/segment palettes) |
 | Live-only text (header strip, stats panel), mode/theme buttons, status line, keyboard shortcuts, live loop | `hyperamp-live/app/live-runtime.js` |
 | Live-only CSS and WebKit performance overrides | `hyperamp-live/app/live.css` |
@@ -275,10 +275,12 @@ After any change to `index.html`, `app/` or `src-tauri/`, just run
   (see [Offline MP4](#5-offline-mp4-hyperframes)).
 - If you change the **number of bars**, update all four places together: the `.slot` elements
   in `index.html`, `NBARS` in `src-tauri/src/analyzer.rs`, the `N` constants in the canvas
-  modes in `app/modes.js`, and `--bars` when running `analyze-audio.mjs`.
+  modes in `app/modes/*.js`, and `--bars` when running `analyze-audio.mjs`.
 - Live-mode performance: WebKitGTK rasterizes large blurs, `drop-shadow` and animated
   box-shadows slowly. Keep those effects for the offline look and override them cheaply in
-  `app/live.css` (that is how the current 35–45 fps was reached).
+  `app/live.css` (that is how the current 35–45 fps was reached). Canvas modes share cached
+  theme-derived palettes/ramps and draw their 1200×724 logical design space onto an 1800-px
+  wide backing bitmap for the full-bleed 1080p analyzer panel.
 
 ### 5. Offline MP4 (HyperFrames)
 
@@ -354,10 +356,10 @@ gh release create v0.1.1 --title "HyperAmp Live v0.1.1" --notes "Release notes�
 Automated checks run in GitHub Actions (`.github/workflows/ci.yml`) on pushes and PRs:
 
 - **Rust analyzer tests** — `cargo test --locked` in `hyperamp-live/src-tauri`.
-- **JS syntax + canvas mode smoke test** — `node --check` on `app/*.js` / `scripts/*.mjs`,
+- **JS syntax + canvas mode smoke test** — `node --check` on `app/**/*.js` / `scripts/*.mjs`,
   then a headless-Chrome harness that creates every animation mode with synthetic frames
-  (loud, silent, scope off) under every theme and asserts no exceptions, correct canvas
-  sizing and visible output pixels.
+  (loud, silent, scope off) under every theme and asserts no exceptions, high-resolution
+  canvas sizing and visible output pixels.
 - **Composition check** — `npx --yes hyperframes@0.10.46 check` on `index.html`.
 
 Local equivalents from `hyperamp-live/`:
@@ -369,8 +371,8 @@ source ../.tools/env.sh && npm run check   # needs ffmpeg/ffprobe + Chrome env o
 ```
 
 `npm run test:modes` uses system Chrome; set `CHROME_PATH=/path/to/chrome` if it is not on
-`PATH`. It exercises every canvas mode × theme × variant, so new entries in `app/modes.js`
-and `app/themes.js` are covered automatically.
+`PATH`. It exercises every canvas mode × theme × variant, so new modules in `app/modes/`
+and entries in `app/themes.js` are covered automatically.
 
 Live path — run the app with diagnostics and play audio through the default sink:
 
@@ -420,7 +422,7 @@ index.html  ◄── injected app/live-runtime.js ──►  drives GSAP timeli
   and marquee-scroll tweens) is seeked every animation frame. Offline, the same `render()`
   interpolates the baked `assets/viz-data.js`.
 - `app/themes.js` defines the live color themes (CSS custom properties for the app chrome and
-  a palette for the canvas modes); `app/modes.js` adds the canvas animations (Radial Bloom,
+  a palette for the canvas modes); `app/modes/*.js` adds the canvas animations (Radial Bloom,
   Neon Horizon, Wave Field, Rain Cascade, Bouncing Balls) that replace the DOM bars/scope while active.
   Switching mode or theme takes effect immediately without restarting the live loop.
 - Deeper reference (architecture, env vars, tuning constants, performance measurements):
@@ -438,7 +440,7 @@ music-animations/
 ├── .opencode/skills/hyperframes/  # project-local HyperFrames skill (workflow, scripts, templates)
 ├── hyperamp-live/                 # the app + offline composition
 │   ├── index.html                 # HyperFrames composition (source of truth, deterministic)
-│   ├── app/                       # live runtime, color themes, animation modes + live-only CSS (injected into live/ at build)
+│   ├── app/                       # live runtime, color themes, modes/*.js animation modules + live-only CSS (injected into live/ at build)
 │   ├── assets/                    # fonts, local GSAP, demo music, baked viz-data.js
 │   ├── scripts/                   # setup-toolchain.sh, run-app.sh, bundle.sh, sync-live.mjs, make-icon.mjs, check-js.mjs, smoke-modes.mjs
 │   ├── tests/modes-smoke.html     # browser harness page for the headless Chrome mode smoke test

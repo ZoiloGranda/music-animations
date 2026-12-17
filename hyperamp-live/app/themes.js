@@ -4,9 +4,10 @@
  * (never loaded by the offline HyperFrames render, which keeps its default neon-lime look).
  *
  * Each theme defines the app chrome (CSS custom properties on <html>) AND the animation
- * palette (bar gradient, radial segments, oscilloscope, peeks, canvas modes). Modes read
- * window.__AMP_THEMES__.current().canvas every frame, so a theme switch re-colors the
- * running canvas animation immediately without restarting it.
+ * palette (bar gradient, radial segments, oscilloscope, peeks, canvas modes). The shared
+ * palette cache in app/modes/00-core.js keys off window.__AMP_THEMES__.current().canvas,
+ * so a theme switch re-derives colors once and recolors running canvas animations
+ * immediately without restarting them.
  *
  * To add a theme: append an entry to DEFINITIONS below. The theme selector button and the
  * C / Shift+C shortcuts pick it up automatically.

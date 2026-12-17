@@ -5,8 +5,8 @@
 // composition (rendered offline to MP4) that also exposes a small live hook
 // (`window.__AMP_LIVE__`). For the desktop build we:
 //   - strip the offline-only <audio> clip and the baked FFT data (assets/viz-data.js),
-//   - inject app/live.css, app/themes.js, app/modes.js and app/live-runtime.js (themes +
-//     real-time loop + Tauri bridge),
+//   - inject app/live.css, app/themes.js, the concatenated app/modes/*.js and
+//     app/live-runtime.js (themes + real-time loop + Tauri bridge),
 //   - copy fonts + local GSAP.
 // The live runtime is never referenced by the root composition, so `hyperframes check`
 // and `hyperframes render` only ever see deterministic code.
@@ -17,6 +17,7 @@ import { fileURLToPath } from "node:url";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const appDir = path.join(root, "app");
+const modesDir = path.join(appDir, "modes");
 const out = path.join(root, "live");
 
 fs.rmSync(out, { recursive: true, force: true });
@@ -47,13 +48,30 @@ html = html.replace("</head>", inject + "</head>");
 
 fs.writeFileSync(path.join(out, "index.html"), html);
 
+// Animation modes are split per mode in app/modes/*.js and concatenated (sorted by the
+// numeric filename prefix) into a single live/modes.js script.
+const modeFiles = fs
+  .readdirSync(modesDir)
+  .filter((name) => name.endsWith(".js"))
+  .sort();
+if (!modeFiles.length) {
+  console.error("[sync-live] app/modes/ has no .js files; aborting");
+  process.exit(1);
+}
+const modesBundle = modeFiles
+  .map((name) => {
+    const body = fs.readFileSync(path.join(modesDir, name), "utf8").trimEnd();
+    return `/* ---- app/modes/${name} ---- */\n${body}`;
+  })
+  .join("\n\n");
+
 fs.cpSync(path.join(root, "assets", "fonts"), path.join(out, "assets", "fonts"), { recursive: true });
 fs.cpSync(path.join(root, "assets", "vendor"), path.join(out, "assets", "vendor"), { recursive: true });
 fs.copyFileSync(path.join(appDir, "live.css"), path.join(out, "assets", "live.css"));
 fs.copyFileSync(path.join(appDir, "themes.js"), path.join(out, "themes.js"));
-fs.copyFileSync(path.join(appDir, "modes.js"), path.join(out, "modes.js"));
+fs.writeFileSync(path.join(out, "modes.js"), modesBundle + "\n");
 fs.copyFileSync(path.join(appDir, "live-runtime.js"), path.join(out, "live-runtime.js"));
 
 console.log(
-  `[sync-live] wrote ${path.relative(root, out)}/ (index.html ${(html.length / 1024).toFixed(1)} KB + live runtime/css + fonts + gsap)`
+  `[sync-live] wrote ${path.relative(root, out)}/ (index.html ${(html.length / 1024).toFixed(1)} KB + live runtime/css + ${modeFiles.length} mode module(s) + fonts + gsap)`
 );

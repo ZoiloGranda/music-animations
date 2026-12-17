@@ -43,7 +43,8 @@ project. Keep these rules when touching it:
   `performance.now()`, `setTimeout`, CSS transitions, etc. inside the composition. All live-only
   code (rAF loop, Tauri events, wall clock, status UI, perf CSS overrides, color themes, extra
   animation modes) lives in `app/live-runtime.js` + `app/live.css` + `app/themes.js` +
-  `app/modes.js` and is injected into the generated `live/` folder by `scripts/sync-live.mjs`;
+  `app/modes/*.js` (concatenated into `live/modes.js`) and is injected into the generated
+  `live/` folder by `scripts/sync-live.mjs`;
   `index.html` only exposes the hook `window.__AMP_LIVE__` (`{ duration, getFrame() }`) and
   themeable CSS custom properties (`--lime`, `--bar-gradient`, `--scope-line`, …). Re-run
   `hyperframes check` after every `index.html` edit.

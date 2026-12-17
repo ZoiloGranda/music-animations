@@ -2,11 +2,12 @@
 // Headless-Chrome smoke test for the live canvas animation modes.
 //
 // Serves tests/modes-smoke.html over loopback and drives it with headless Chrome. The page
-// loads app/themes.js + app/modes.js, creates every canvas mode, and renders every mode under
+// loads app/themes.js + a virtual app/modes.bundle.js (app/modes/*.js concatenated in the
+// same order as sync-live.mjs), creates every canvas mode, and renders every mode under
 // every theme with synthetic frames (loud, silent, scope off). This script then asserts:
 //   - no uncaught exceptions / console.error calls,
 //   - every mode × theme × variant was exercised,
-//   - every canvas is sized to the design space (not the 300x150 default),
+//   - every canvas uses the high-resolution backing bitmap (≥1600 px wide),
 //   - every render produced visible (non-transparent) pixels.
 //
 // Override the browser with CHROME_PATH (or HYPERFRAMES_BROWSER_PATH) if needed.
@@ -19,7 +20,8 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const MIN_WIDTH = 600;
+const modesDir = path.join(root, "app", "modes");
+const MIN_WIDTH = 1600;
 const MIN_HEIGHT = 300;
 const MIN_VISIBLE_PIXELS = 1000;
 const VARIANTS = ["loud", "silent", "scope-off"];
@@ -75,6 +77,21 @@ function fail(message) {
   process.exit(1);
 }
 
+function buildModesBundle() {
+  if (!fs.existsSync(modesDir)) return "";
+  return (
+    fs
+      .readdirSync(modesDir)
+      .filter((name) => name.endsWith(".js"))
+      .sort()
+      .map((name) => {
+        const body = fs.readFileSync(path.join(modesDir, name), "utf8").trimEnd();
+        return `/* ---- app/modes/${name} ---- */\n${body}`;
+      })
+      .join("\n\n") + "\n"
+  );
+}
+
 const chrome = findChrome();
 if (!chrome) {
   fail(
@@ -89,6 +106,14 @@ const server = http.createServer((req, res) => {
     if (rel === "/favicon.ico") {
       res.writeHead(204);
       res.end();
+      return;
+    }
+    if (rel === "/app/modes.bundle.js") {
+      res.writeHead(200, {
+        "content-type": MIME[".js"],
+        "cache-control": "no-store",
+      });
+      res.end(buildModesBundle());
       return;
     }
     const file = path.resolve(root, "." + rel);
@@ -277,5 +302,5 @@ console.log(
 console.log(`  modes:  ${modes.map((m) => m.id).join(", ")}`);
 console.log(`  themes: ${themes.map((t) => t.id).join(", ")}`);
 console.log(
-  `  every render returned no exception, resized the canvas (≥${MIN_WIDTH}×${MIN_HEIGHT}), and drew ≥${MIN_VISIBLE_PIXELS} visible pixels`
+  `  every render returned no exception, used the high-res backing canvas (≥${MIN_WIDTH}×${MIN_HEIGHT}), and drew ≥${MIN_VISIBLE_PIXELS} visible pixels`
 );
