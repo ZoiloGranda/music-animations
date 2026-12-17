@@ -89,8 +89,11 @@ hyperamp-live
    **Wave Field** (six glowing oscilloscope ribbons sweeping across the panel instead of
    bars, each driven by its slice of the frequency bands and tinted by the active theme) and
    **Rain Cascade** (28 segmented LED chains pouring down from a glowing top rail, with
-   droplet streaks racing top to bottom and the oscilloscope rippling in a basin below).
-   More modes slot into the same switcher.
+   droplet streaks racing top to bottom and the oscilloscope rippling in a basin below) and
+   **Bouncing Balls** (28 glossy rubber balls bouncing on a lit stage floor, heavy slow bass
+   boulders on the left to quick tiny treble hops on the right, with impact ripples, motion
+   trails and the oscilloscope rolling along a basin below). More modes slot into the same
+   switcher.
 3. Use the **Theme** button (or press `C` / `Shift+C`) to recolor the whole app and the
    animations: **Neon Lime**, **Cyber Ice**, **Sunset Drive**, **Matrix Emerald**,
    **Laser Magenta**, **Deep Forest**, **Sterling Silver** and **Solid Gold**. Your choice
@@ -99,7 +102,7 @@ hyperamp-live
 
 | Control | Action |
 | --- | --- |
-| Animation button (header, top right) or `M` | Switch to the next animation (Spectrum Bars → Radial Bloom → Neon Horizon → Wave Field → Rain Cascade) |
+| Animation button (header, top right) or `M` | Switch to the next animation (Spectrum Bars → Radial Bloom → Neon Horizon → Wave Field → Rain Cascade → Bouncing Balls) |
 | Theme button (header, top right) or `C` / `Shift+C` | Next / previous color theme |
 | `1` … `9` | Pick an animation directly |
 | `F` or `F11` | Toggle fullscreen |
@@ -397,7 +400,7 @@ index.html  ◄── injected app/live-runtime.js ──►  drives GSAP timeli
   interpolates the baked `assets/viz-data.js`.
 - `app/themes.js` defines the live color themes (CSS custom properties for the app chrome and
   a palette for the canvas modes); `app/modes.js` adds the canvas animations (Radial Bloom,
-  Neon Horizon, Wave Field, Rain Cascade) that replace the DOM bars/scope while active.
+  Neon Horizon, Wave Field, Rain Cascade, Bouncing Balls) that replace the DOM bars/scope while active.
   Switching mode or theme takes effect immediately without restarting the live loop.
 - Deeper reference (architecture, env vars, tuning constants, performance measurements):
   [`hyperamp-live/README.md`](hyperamp-live/README.md).
