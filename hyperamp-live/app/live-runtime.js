@@ -218,11 +218,10 @@
       return document.getElementById(id);
     };
 
-    // static live header for the top strip (the offline render keeps its scrolling marquee)
+    // static live header for the top strip (the offline render keeps its scrolling marquee);
+    // keep it short so the animation selector fits inside the strip on the right
     byId("marquee-text").innerHTML =
-      '<span class="note">♪</span> LIVE SYSTEM AUDIO <span class="dot">·</span> PIPEWIRE MONITOR <span class="dot">·</span> 28-BAND LIVE FFT <span class="dot">·</span> REAL-TIME GSAP TIMELINE <span class="dot">·</span> HYPERFRAMES COMPOSITION';
-    byId("page-caption").innerHTML =
-      "HYPERAMP LIVE <i>·</i> SYSTEM AUDIO REACTIVE <i>·</i> <b>28-BAND LIVE FFT</b> <i>·</i> 60 FPS";
+      '<span class="note">♪</span> LIVE SYSTEM AUDIO <span class="dot">·</span> PIPEWIRE MONITOR <span class="dot">·</span> 28-BAND LIVE FFT <span class="dot">·</span> 60 FPS';
     var statText = ["LIVE INPUT", "SYSTEM AUDIO", "28-BAND FFT", "HYPERFRAMES LIVE"];
     var statVals = document.querySelectorAll(".stat-row .v");
     for (var i = 0; i < statVals.length; i++) {

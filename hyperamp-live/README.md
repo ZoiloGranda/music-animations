@@ -70,7 +70,7 @@ Cargo build artifacts stay out of the repo.
 ### Using the app
 
 - Start music in any app on the computer — the animation reacts to the default audio output.
-- **Animation** button (top-right, above the player) or **M** — next animation
+- **Animation** button (in the top header strip) or **M** — next animation
   (`SPECTRUM BARS` → `RADIAL BLOOM`); **1**…**9** — pick an animation directly.
 - **F** or **F11** — toggle fullscreen; **Esc** — leave fullscreen
 - **T** — toggle always-on-top (overlay mode)
@@ -132,7 +132,8 @@ Tauri uses the system WebKitGTK webview instead of Chromium. Measured on this la
 1280×720: ~55–60 fps idle, **~33–45 fps while music is playing** (1880× solid-blur glows,
 140 px box-shadow halos, `drop-shadow` and `mask-image` are expensive in WebKitGTK's rasterizer).
 `app/live.css` therefore swaps the three blurred wallpaper glows for radial gradients, drops
-the bar `drop-shadow`/peak glow, uses a static window shadow and disables glow scaling in live
+the bar `drop-shadow`/peak glow, hides the outer wallpaper and uses a borderless full-bleed
+window with no shadow or blur, and disables glow scaling in live
 mode only — the offline HyperFrames render still uses the original effects and looks identical
 to the template (verified via snapshot/contact sheet). If you need more live FPS, the next
 steps would be a canvas/WebGL renderer for the live path or `webkit2gtk` compositing tuning.
@@ -158,8 +159,8 @@ system output.)
 
 - Change the look/animation in `index.html` (HTML/CSS/GSAP). Both runtimes pick it up after
   `npm run sync:live` (`npm run app:run` syncs automatically via Tauri's `beforeBuildCommand`).
-- In live mode the runtime rewrites the static top-strip header, caption and stats text for the
-  desktop app; edit those strings in `app/live-runtime.js`.
+- In live mode the runtime rewrites the static top-strip header and stats text for the desktop
+  app (the bottom caption is hidden there); edit those strings in `app/live-runtime.js`.
 - Add an animation mode in `app/modes.js`: append `{ id, label, create(canvas) }` to
   `window.__AMP_MODES__.list`. `create(canvas)` returns `{ render(frame, timeSec), destroy?() }`
   where `frame = { data[28], peak[28], wave[64], bass, mid, high }`. The runtime places the

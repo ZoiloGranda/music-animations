@@ -89,7 +89,7 @@ hyperamp-live
 
 | Control | Action |
 | --- | --- |
-| Animation button (top right) or `M` | Switch to the next animation (Spectrum Bars → Radial Bloom) |
+| Animation button (header, top right) or `M` | Switch to the next animation (Spectrum Bars → Radial Bloom) |
 | `1` … `9` | Pick an animation directly |
 | `F` or `F11` | Toggle fullscreen |
 | `Esc` | Leave fullscreen |
@@ -226,7 +226,7 @@ npx tauri build --no-bundle  # compile Rust + embed live/
 | --- | --- |
 | The look, layout, colours, animations, SVG scope, offline text | `hyperamp-live/index.html` (HTML/CSS + GSAP timeline) |
 | Live animation modes (Spectrum Bars is the composition; extra modes render on a canvas) and future modes | `hyperamp-live/app/modes.js` (register a `create(canvas)` factory in `window.__AMP_MODES__.list`) |
-| Live-only text (marquee, caption, stats panel), mode button, status line, keyboard shortcuts, live loop | `hyperamp-live/app/live-runtime.js` |
+| Live-only text (header strip, stats panel), mode button, status line, keyboard shortcuts, live loop | `hyperamp-live/app/live-runtime.js` |
 | Live-only CSS and WebKit performance overrides | `hyperamp-live/app/live.css` |
 | How the bars feel: band range, smoothing (attack/release), peak decay, auto-gain range, silence gate, FFT size | constants at the top of `hyperamp-live/src-tauri/src/analyzer.rs` |
 | Audio capture (PipeWire target, `pw-record` arguments, respawn/backoff), 60 Hz tick, window commands | `hyperamp-live/src-tauri/src/main.rs` |

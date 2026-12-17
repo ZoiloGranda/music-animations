@@ -55,10 +55,18 @@
   // 28 segmented spokes radiate from a pulsing core: bass swells the inner halo, the raw
   // oscilloscope wave wraps around the core as a ring, peaks stay capped in white.
   function createRadial(canvas) {
-    var W = 1200;
+    var W = 1200; // design space (matches the old analyzer-panel aspect)
     var H = 724;
     var CX = W / 2;
     var CY = H / 2;
+
+    // Match the canvas bitmap to the panel's actual aspect so circles stay circular
+    // (the full-bleed live layout makes the analyzer panel taller than the 1200×724 design).
+    var cssW = canvas.clientWidth || 1200;
+    var cssH = canvas.clientHeight || 724;
+    var CH = Math.max(360, Math.round(W * cssH / cssW));
+    canvas.width = W;
+    canvas.height = CH;
     var N = 28;
     var SEGS = 16;
     var R0 = 122;
@@ -69,7 +77,7 @@
     var BANDS = 64;
 
     canvas.width = W;
-    canvas.height = H;
+    canvas.height = CH;
     var ctx = canvas.getContext("2d");
 
     // Precompute spoke coordinates: spokes[b][j] = [x1, y1, x2, y2]
@@ -114,7 +122,11 @@
       var litCount = [];
       var i;
 
-      ctx.clearRect(0, 0, W, H);
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.clearRect(0, 0, W, CH);
+      // uniform contain-fit of the 1200×724 design into the actual bitmap, centred
+      var fit = Math.min(W / 1200, CH / H);
+      ctx.setTransform(fit, 0, 0, fit, (W - 1200 * fit) / 2, (CH - H * fit) / 2);
       ctx.lineCap = "round";
 
       // Halo — bass warms the centre, highs tint the rim
