@@ -351,6 +351,27 @@ gh release create v0.1.1 --title "HyperAmp Live v0.1.1" --notes "Release notes�
 
 ### 7. Testing / smoke checklist
 
+Automated checks run in GitHub Actions (`.github/workflows/ci.yml`) on pushes and PRs:
+
+- **Rust analyzer tests** — `cargo test --locked` in `hyperamp-live/src-tauri`.
+- **JS syntax + canvas mode smoke test** — `node --check` on `app/*.js` / `scripts/*.mjs`,
+  then a headless-Chrome harness that creates every animation mode with synthetic frames
+  (loud, silent, scope off) under every theme and asserts no exceptions, correct canvas
+  sizing and visible output pixels.
+- **Composition check** — `npx --yes hyperframes@0.10.46 check` on `index.html`.
+
+Local equivalents from `hyperamp-live/`:
+
+```bash
+npm test                                   # = npm run test:js + npm run test:modes
+cargo test --manifest-path src-tauri/Cargo.toml --locked
+source ../.tools/env.sh && npm run check   # needs ffmpeg/ffprobe + Chrome env once
+```
+
+`npm run test:modes` uses system Chrome; set `CHROME_PATH=/path/to/chrome` if it is not on
+`PATH`. It exercises every canvas mode × theme × variant, so new entries in `app/modes.js`
+and `app/themes.js` are covered automatically.
+
 Live path — run the app with diagnostics and play audio through the default sink:
 
 ```bash
@@ -413,12 +434,14 @@ music-animations/
 ├── docs/                          # README screenshots
 ├── opencode.jsonc                 # project-level OpenCode config (compaction buffer 40 %)
 ├── AGENTS.md                      # instructions for AI agents working in this workspace
+├── .github/workflows/ci.yml       # CI: Rust tests, JS syntax + headless Chrome smoke test, composition check
 ├── .opencode/skills/hyperframes/  # project-local HyperFrames skill (workflow, scripts, templates)
 ├── hyperamp-live/                 # the app + offline composition
 │   ├── index.html                 # HyperFrames composition (source of truth, deterministic)
 │   ├── app/                       # live runtime, color themes, animation modes + live-only CSS (injected into live/ at build)
 │   ├── assets/                    # fonts, local GSAP, demo music, baked viz-data.js
-│   ├── scripts/                   # setup-toolchain.sh, run-app.sh, bundle.sh, sync-live.mjs, make-icon.mjs
+│   ├── scripts/                   # setup-toolchain.sh, run-app.sh, bundle.sh, sync-live.mjs, make-icon.mjs, check-js.mjs, smoke-modes.mjs
+│   ├── tests/modes-smoke.html     # browser harness page for the headless Chrome mode smoke test
 │   ├── src-tauri/                 # Rust backend: capture, analyzer, commands, Tauri config, icons
 │   ├── renders/hyperamp-live.mp4  # offline render (1080p30, 16 s)
 │   ├── live/                      # GENERATED Tauri frontend (gitignored)

@@ -1,0 +1,261 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>HyperAmp Live — canvas mode smoke harness</title>
+    <style>
+      html,
+      body {
+        margin: 0;
+        background: #000;
+      }
+      #host {
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 1200px;
+        height: 724px;
+      }
+      #host canvas {
+        display: block;
+        width: 1200px;
+        height: 724px;
+      }
+      #results {
+        position: absolute;
+        left: 0;
+        top: 800px;
+        width: 1200px;
+        white-space: pre-wrap;
+        color: #fff;
+        font: 12px monospace;
+      }
+    </style>
+    <script>
+      // Collect uncaught errors before any app script loads so a broken themes.js/modes.js
+      // still produces a diagnosable failure instead of silently leaving "PENDING".
+      window.__SMOKE_ERRORS__ = [];
+      window.addEventListener("error", function (ev) {
+        var target = ev && ev.target;
+        var loaded = target && (target.src || target.href);
+        var msg = loaded
+          ? "failed to load " + loaded
+          : (ev && ev.message) || "unknown window error";
+        window.__SMOKE_ERRORS__.push(msg);
+      });
+      window.addEventListener("unhandledrejection", function (ev) {
+        var reason = ev && ev.reason;
+        window.__SMOKE_ERRORS__.push(
+          "unhandled rejection: " + ((reason && reason.stack) || String(reason))
+        );
+      });
+    </script>
+  </head>
+  <body>
+    <div id="host"></div>
+    <pre id="results">PENDING</pre>
+
+    <script src="../app/themes.js"></script>
+    <script src="../app/modes.js"></script>
+    <script>
+      (function () {
+        "use strict";
+
+        var resultsEl = document.getElementById("results");
+        var host = document.getElementById("host");
+        var errors = window.__SMOKE_ERRORS__;
+        var results = {
+          ok: false,
+          errors: errors,
+          themes: [],
+          modes: [],
+          cases: [],
+        };
+
+        function errorText(err) {
+          if (!err) return "unknown error";
+          return String((err && err.stack) || err);
+        }
+
+        function emit() {
+          results.ok = errors.length === 0;
+          resultsEl.textContent = encodeURIComponent(JSON.stringify(results));
+        }
+
+        // Synthetic analyzer frames matching the live viz://frame payload contract:
+        // data/peak[28] in 0..1 and wave[64] in -0.9..0.9, plus bass/mid/high envelopes.
+        function makeLoudFrame() {
+          var data = [];
+          var peak = [];
+          var wave = [];
+          var i;
+          for (i = 0; i < 28; i++) {
+            var v = 0.2 + 0.76 * Math.abs(Math.sin((i + 1) * 0.37));
+            data.push(Math.min(1, v));
+            peak.push(Math.min(1, v + 0.12 + (i % 3) * 0.03));
+          }
+          for (i = 0; i < 64; i++) {
+            wave.push(0.82 * Math.sin((i / 64) * Math.PI * 2 * 3) + 0.08 * Math.sin(i * 0.9));
+          }
+          return { data: data, peak: peak, wave: wave, bass: 0.82, mid: 0.66, high: 0.74 };
+        }
+
+        function makeSilentFrame() {
+          var data = [];
+          var peak = [];
+          var wave = [];
+          var i;
+          for (i = 0; i < 28; i++) {
+            data.push(0);
+            peak.push(0);
+          }
+          for (i = 0; i < 64; i++) wave.push(0);
+          return { data: data, peak: peak, wave: wave, bass: 0, mid: 0, high: 0 };
+        }
+
+        function visiblePixels(canvas) {
+          var ctx = canvas.getContext("2d");
+          if (!ctx) throw new Error("canvas has no 2d context");
+          var img = ctx.getImageData(0, 0, canvas.width, canvas.height).data;
+          var visible = 0;
+          for (var i = 3; i < img.length; i += 4) {
+            if (img[i] !== 0) visible++;
+          }
+          return visible;
+        }
+
+        try {
+          var themeApi = window.__AMP_THEMES__;
+          var modeApi = window.__AMP_MODES__;
+          if (!themeApi || !Array.isArray(themeApi.list) || !themeApi.list.length) {
+            throw new Error("window.__AMP_THEMES__.list is missing or empty");
+          }
+          if (!modeApi || !Array.isArray(modeApi.list) || !modeApi.list.length) {
+            throw new Error("window.__AMP_MODES__.list is missing or empty");
+          }
+
+          // Spy on console.error too: a mode catching its own drawing error would
+          // otherwise pass the exception check.
+          var nativeConsoleError = console.error;
+          console.error = function () {
+            var args = Array.prototype.slice.call(arguments);
+            errors.push("console.error: " + args.map(String).join(" "));
+            nativeConsoleError.apply(console, args);
+          };
+
+          results.themes = themeApi.list.map(function (th) {
+            return { id: th.id, label: th.label };
+          });
+          results.modes = modeApi.list.map(function (def) {
+            return {
+              id: def.id,
+              label: def.label,
+              canvas: typeof def.create === "function",
+            };
+          });
+
+          var frames = {
+            loud: makeLoudFrame(),
+            silent: makeSilentFrame(),
+          };
+          var variants = [
+            { name: "loud", frame: frames.loud, t: 1.25, opts: { scope: true } },
+            { name: "silent", frame: frames.silent, t: 7.5, opts: { scope: true } },
+            { name: "scope-off", frame: frames.loud, t: 1.25, opts: { scope: false } },
+          ];
+
+          for (var ti = 0; ti < themeApi.list.length; ti++) {
+            var applied = themeApi.apply(ti);
+            var current = themeApi.current();
+            var theme = current || applied || themeApi.list[ti];
+            if (!theme || !theme.id) throw new Error("theme apply(" + ti + ") returned nothing");
+
+            for (var mi = 0; mi < modeApi.list.length; mi++) {
+              var def = modeApi.list[mi];
+              if (typeof def.create !== "function") continue; // DOM spectrum mode has no canvas
+
+              var canvas = document.createElement("canvas");
+              host.appendChild(canvas);
+              var instance = null;
+              var setupError = null;
+              try {
+                instance = def.create(canvas);
+                if (!instance || typeof instance.render !== "function") {
+                  throw new Error("create() did not return an object with render()");
+                }
+              } catch (err) {
+                setupError = errorText(err);
+                errors.push(
+                  "create " + def.id + " [" + theme.id + "]: " + setupError
+                );
+              }
+
+              for (var vi = 0; vi < variants.length; vi++) {
+                var v = variants[vi];
+                var c = {
+                  mode: def.id,
+                  theme: theme.id,
+                  variant: v.name,
+                  error: setupError,
+                  width: canvas.width,
+                  height: canvas.height,
+                  visible: 0,
+                };
+                if (!setupError) {
+                  try {
+                    instance.render(v.frame, v.t, v.opts);
+                  } catch (err) {
+                    c.error = errorText(err);
+                    errors.push(
+                      "render " +
+                        def.id +
+                        " [" +
+                        theme.id +
+                        "/" +
+                        v.name +
+                        "]: " +
+                        c.error
+                    );
+                  }
+                  if (!c.error) {
+                    try {
+                      c.width = canvas.width;
+                      c.height = canvas.height;
+                      c.visible = visiblePixels(canvas);
+                    } catch (err) {
+                      c.error = errorText(err);
+                      errors.push(
+                        "pixels " +
+                          def.id +
+                          " [" +
+                          theme.id +
+                          "/" +
+                          v.name +
+                          "]: " +
+                          c.error
+                      );
+                    }
+                  }
+                }
+                results.cases.push(c);
+              }
+
+              if (instance && typeof instance.destroy === "function") {
+                try {
+                  instance.destroy();
+                } catch (err) {
+                  errors.push("destroy " + def.id + " [" + theme.id + "]: " + errorText(err));
+                }
+              }
+              if (canvas.parentNode) canvas.parentNode.removeChild(canvas);
+            }
+          }
+        } catch (err) {
+          errors.push("fatal: " + errorText(err));
+        }
+
+        emit();
+      })();
+    </script>
+  </body>
+</html>

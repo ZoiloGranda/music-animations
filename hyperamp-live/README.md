@@ -20,6 +20,9 @@ app/themes.js              live-only color themes (CSS variables for the app + c
 app/modes.js               live-only animation modes: registry + extra canvas modes (Radial Bloom, Neon Horizon, Wave Field, Rain Cascade, Bouncing Balls)
 app/live-runtime.js        live runtime: Tauri bridge, rAF loop pushing tl.seek(t), mode/theme switching, chrome
 scripts/sync-live.mjs      builds live/ (Tauri frontend) from index.html + app/
+scripts/check-js.mjs       node --check syntax validation for app/*.js and scripts/*.mjs
+scripts/smoke-modes.mjs    headless-Chrome smoke test for every canvas mode × theme × frame variant
+tests/modes-smoke.html     browser harness page driven by scripts/smoke-modes.mjs
 scripts/setup-toolchain.sh one-time developer setup (Rust, WebKitGTK dev files, npm deps, .tools/tauri-env.sh)
 scripts/run-app.sh         build + launch helper (runs setup-toolchain.sh on first use)
 scripts/bundle.sh          builds the .deb + .AppImage installers
@@ -28,6 +31,21 @@ src-tauri/                 Rust backend: PipeWire capture + live FFT + Tauri com
 live/                      GENERATED Tauri frontend — do not edit (gitignored)
 renders/hyperamp-live.mp4  offline HyperFrames render
 ```
+
+## Run the tests
+
+```bash
+npm test                                   # node --check + headless-Chrome canvas mode smoke test
+npm run test:js                            # syntax-check app/*.js and scripts/*.mjs
+npm run test:modes                         # every mode × theme × (loud / silent / scope off)
+cargo test --manifest-path src-tauri/Cargo.toml --locked   # Rust analyzer tests
+npx --yes hyperframes@0.10.46 check        # offline composition lint/runtime/layout/contrast
+```
+
+`npm run test:modes` launches headless Chrome (set `CHROME_PATH` to override the browser),
+renders every canvas mode under every registered theme with synthetic loud, silent and
+scope-off frames, and fails on exceptions, wrong canvas sizing, or blank output. The same
+checks run in CI (`.github/workflows/ci.yml`).
 
 ## Run the desktop app
 
