@@ -108,6 +108,21 @@
       bar: ["#e07a3f", "#d9a441", "#b7d957", "#7fce62", "#3c9f7a"],
       seg: ["#9be35a", "#b9dd68", "#e6c05c", "#e6a15c", "#d9774f"],
     },
+    {
+      id: "silver",
+      label: "STERLING SILVER",
+      accent: "#d5dbe5",
+      accent2: "#8f9bab",
+      accent3: "#f1f4f8",
+      bg: "#07080b",
+      panel: "#0a0c11",
+      border: "#3b4350",
+      winBg: "#191c24",
+      ink: "#f4f6fa",
+      muted: "#8b94a3",
+      bar: ["#f7f9fb", "#dde2ea", "#bcc5d1", "#95a0b0", "#6c7788"],
+      seg: ["#f6f8fb", "#e0e5ec", "#c4cbd6", "#a0aab8", "#7c8798"],
+    },
   ];
 
   function hexToRgb(hex) {
