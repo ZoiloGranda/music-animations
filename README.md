@@ -84,9 +84,11 @@ hyperamp-live
    oscilloscope and background glow — follows whatever is going to your **default audio
    output**. Use the **Animation** button above the player (or press `M`) to cycle through
    **Spectrum Bars**, **Radial Bloom** (28 segmented spokes around a bass-pulsing core with
-   the oscilloscope wrapped into a ring) and **Neon Horizon** (a synthwave skyline with a
-   striped sun, perspective grid floor, bar reflections and a horizon oscilloscope). More
-   modes slot into the same switcher.
+   the oscilloscope wrapped into a ring), **Neon Horizon** (a synthwave skyline with a
+   striped sun, perspective grid floor, bar reflections and a horizon oscilloscope) and
+   **Wave Field** (six glowing oscilloscope ribbons sweeping across the panel instead of
+   bars, each driven by its slice of the frequency bands and tinted by the active theme).
+   More modes slot into the same switcher.
 3. Use the **Theme** button (or press `C` / `Shift+C`) to recolor the whole app and the
    animations: **Neon Lime**, **Cyber Ice**, **Sunset Drive**, **Matrix Emerald** and
    **Laser Magenta**. Your choice is remembered between launches.
@@ -94,7 +96,7 @@ hyperamp-live
 
 | Control | Action |
 | --- | --- |
-| Animation button (header, top right) or `M` | Switch to the next animation (Spectrum Bars → Radial Bloom → Neon Horizon) |
+| Animation button (header, top right) or `M` | Switch to the next animation (Spectrum Bars → Radial Bloom → Neon Horizon → Wave Field) |
 | Theme button (header, top right) or `C` / `Shift+C` | Next / previous color theme |
 | `1` … `9` | Pick an animation directly |
 | `F` or `F11` | Toggle fullscreen |

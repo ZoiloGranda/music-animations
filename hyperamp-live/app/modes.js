@@ -569,11 +569,184 @@
     return { render: render };
   }
 
+  // ------------------------------------------------------------------ WAVE FIELD
+  // Luminous oscilloscope ribbons instead of bars: the 64-sample wave sweeps across the
+  // panel once per ribbon, each ribbon's amplitude driven by the average energy of its
+  // frequency slice (high bands on top → bass at the bottom) and colored across the
+  // active theme palette.
+  function createWaves(canvas) {
+    var W = 1200;
+    var H = 724;
+
+    var cssW = canvas.clientWidth || 1200;
+    var cssH = canvas.clientHeight || 724;
+    var CH = Math.max(360, Math.round(W * cssH / cssW));
+    canvas.width = W;
+    canvas.height = CH;
+    var ctx = canvas.getContext("2d");
+
+    var RIBBONS = 6;
+    var SAMPLES = 96;
+    var PAD_X = 54;
+    var TOP_Y = H * 0.22;
+    var BOTTOM_Y = H * 0.8;
+    var SPACING = (BOTTOM_Y - TOP_Y) / (RIBBONS - 1);
+
+    function waveAt(wave, u) {
+      var n = wave.length || 0;
+      if (!n) return 0;
+      if (n === 1) return Math.max(-1, Math.min(1, wave[0] || 0));
+      var x = u * (n - 1);
+      var i0 = Math.floor(x);
+      var i1 = Math.min(n - 1, i0 + 1);
+      var k = x - i0;
+      return Math.max(-1, Math.min(1, (wave[i0] || 0) * (1 - k) + (wave[i1] || 0) * k));
+    }
+
+    function sliceEnergy(data, r) {
+      var n = data.length || 0;
+      if (!n) return 0;
+      // r = 0 is the top ribbon (highest frequency slice), bottom ribbon = bass
+      var frac = r / (RIBBONS - 1);
+      var center = Math.round((1 - frac) * (n - 1));
+      var sum = 0;
+      var count = 0;
+      for (var d = -2; d <= 2; d++) {
+        var idx = center + d;
+        if (idx >= 0 && idx < n) {
+          sum += clamp01(data[idx] || 0);
+          count++;
+        }
+      }
+      return count ? sum / count : 0;
+    }
+
+    function colorAt(t, stops) {
+      var x = clamp01(t) * (stops.length - 1);
+      var i = Math.min(stops.length - 2, Math.floor(x));
+      var k = x - i;
+      var a = stops[i];
+      var b = stops[i + 1];
+      return [
+        a[0] + (b[0] - a[0]) * k,
+        a[1] + (b[1] - a[1]) * k,
+        a[2] + (b[2] - a[2]) * k,
+      ];
+    }
+
+    function traceRibbon(baseY, amp, r, energy, t, wave, phase) {
+      ctx.beginPath();
+      var prevX = 0;
+      var prevY = 0;
+      for (var i = 0; i <= SAMPLES; i++) {
+        var u = i / SAMPLES;
+        var edge = Math.pow(Math.sin(Math.PI * u), 0.6);
+        var wv = waveAt(wave, u);
+        // A per-ribbon travelling harmonic keeps the stacked traces from looking identical.
+        var harmonic =
+          Math.sin(u * Math.PI * (1.8 + r * 0.37) + t * (0.8 + r * 0.17) + phase);
+        var ripple =
+          Math.sin(u * Math.PI * (2.2 + r * 0.18) + t * (1.3 + r * 0.12) + phase) *
+          (1.2 + energy * 4.2);
+        var drift = Math.sin(t * (0.7 + r * 0.09) + r * 0.85) * (1.5 + energy * 3.5);
+        var x = PAD_X + u * (W - PAD_X * 2);
+        var y = baseY + (wv * amp + harmonic * (4 + energy * 11) + ripple) * edge + drift;
+        if (i === 0) {
+          ctx.moveTo(x, y);
+        } else {
+          var mx = (prevX + x) / 2;
+          var my = (prevY + y) / 2;
+          ctx.quadraticCurveTo(prevX, prevY, mx, my);
+        }
+        prevX = x;
+        prevY = y;
+      }
+      ctx.lineTo(prevX, prevY);
+    }
+
+    function render(frame, timeSec) {
+      var data = (frame && frame.data) || [];
+      var wave = (frame && frame.wave) || [];
+      var bass = clamp01((frame && frame.bass) || 0);
+      var mid = clamp01((frame && frame.mid) || 0);
+      var high = clamp01((frame && frame.high) || 0);
+      var t = timeSec || 0;
+
+      var th = currentCanvas();
+      var accent = th.accent;
+      var accent2 = th.accent2;
+      var stops = th.seg;
+
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.clearRect(0, 0, W, CH);
+      var fit = Math.min(W / 1200, CH / H);
+      ctx.setTransform(fit, 0, 0, fit, (W - 1200 * fit) / 2, (CH - H * fit) / 2);
+      ctx.lineCap = "round";
+      ctx.lineJoin = "round";
+
+      // soft breathing aura behind the field
+      var aura = ctx.createRadialGradient(W / 2, H * 0.48, 30, W / 2, H * 0.48, W * 0.58);
+      aura.addColorStop(0, rgba(accent, (0.05 + bass * 0.07).toFixed(3)));
+      aura.addColorStop(0.5, rgba(accent2, (0.025 + mid * 0.035).toFixed(3)));
+      aura.addColorStop(1, rgba(th.bg, 0));
+      ctx.fillStyle = aura;
+      ctx.fillRect(0, 0, W, H);
+
+      // bass pulse rising from the bottom edge (no shadow filters — cheap in WebKit)
+      var floorGlow = ctx.createLinearGradient(0, H * 0.58, 0, H);
+      floorGlow.addColorStop(0, rgba(accent, 0));
+      floorGlow.addColorStop(1, rgba(accent, (0.03 + bass * 0.08 + high * 0.02).toFixed(3)));
+      ctx.fillStyle = floorGlow;
+      ctx.fillRect(0, H * 0.58, W, H * 0.42);
+
+      var r;
+      // faint guide lanes
+      ctx.lineWidth = 1;
+      for (r = 0; r < RIBBONS; r++) {
+        var laneY = TOP_Y + r * SPACING;
+        var laneColor = colorAt(1 - r / (RIBBONS - 1), stops);
+        ctx.strokeStyle = rgba(laneColor, 0.1);
+        ctx.beginPath();
+        ctx.moveTo(PAD_X, laneY);
+        ctx.lineTo(W - PAD_X, laneY);
+        ctx.stroke();
+      }
+
+      // luminous ribbons: soft wide underglow, medium halo, crisp themed core
+      for (r = 0; r < RIBBONS; r++) {
+        var frac = r / (RIBBONS - 1);
+        var energy = sliceEnergy(data, r);
+        var baseY = TOP_Y + r * SPACING;
+        var amp = 12 + energy * 46 + (r === RIBBONS - 1 ? bass * 8 : 0);
+        var color = colorAt(1 - frac, stops);
+        var phase = r * 0.95;
+
+        ctx.strokeStyle = rgba(color, (0.05 + energy * 0.07).toFixed(3));
+        ctx.lineWidth = 18;
+        traceRibbon(baseY, amp, r, energy, t, wave, phase);
+        ctx.stroke();
+
+        ctx.strokeStyle = rgba(color, (0.15 + energy * 0.14).toFixed(3));
+        ctx.lineWidth = 7;
+        traceRibbon(baseY, amp, r, energy, t, wave, phase);
+        ctx.stroke();
+
+        ctx.strokeStyle = cssRgb(mixRgb(color, [255, 255, 255], 0.12));
+        ctx.lineWidth = 2.1 + energy * 1.1;
+        traceRibbon(baseY, amp, r, energy, t, wave, phase);
+        ctx.stroke();
+      }
+    }
+
+    return { render: render };
+  }
+
   window.__AMP_MODES__ = {
     list: [
       { id: "spectrum", label: "SPECTRUM BARS", create: null },
       { id: "radial", label: "RADIAL BLOOM", create: createRadial },
       { id: "horizon", label: "NEON HORIZON", create: createHorizon },
+      { id: "waves", label: "WAVE FIELD", create: createWaves },
     ],
   };
 })();

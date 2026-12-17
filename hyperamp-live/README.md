@@ -17,7 +17,7 @@ index.html                 HyperFrames composition (single source of truth, dete
 assets/                    fonts, local GSAP, demo music, baked FFT data (viz-data.js)
 app/live.css               live-only CSS: window-fit scaling, mode/theme switchers + canvas stage, status line, cheap glow overrides
 app/themes.js              live-only color themes (CSS variables for the app + canvas palettes for the animations)
-app/modes.js               live-only animation modes: registry + extra canvas modes (Radial Bloom, Neon Horizon)
+app/modes.js               live-only animation modes: registry + extra canvas modes (Radial Bloom, Neon Horizon, Wave Field)
 app/live-runtime.js        live runtime: Tauri bridge, rAF loop pushing tl.seek(t), mode/theme switching, chrome
 scripts/sync-live.mjs      builds live/ (Tauri frontend) from index.html + app/
 scripts/setup-toolchain.sh one-time developer setup (Rust, WebKitGTK dev files, npm deps, .tools/tauri-env.sh)
@@ -72,7 +72,7 @@ Cargo build artifacts stay out of the repo.
 
 - Start music in any app on the computer — the animation reacts to the default audio output.
 - **Animation** button (in the top header strip) or **M** — next animation
-  (`SPECTRUM BARS` → `RADIAL BLOOM` → `NEON HORIZON`); **1**…**9** — pick an animation directly.
+  (`SPECTRUM BARS` → `RADIAL BLOOM` → `NEON HORIZON` → `WAVE FIELD`); **1**…**9** — pick an animation directly.
 - **Theme** button (next to Animation) or **C** — next color theme
   (`NEON LIME` → `CYBER ICE` → `SUNSET DRIVE` → `MATRIX EMERALD` → `LASER MAGENTA`),
   **Shift+C** — previous theme. A theme recolors the whole app chrome, the spectrum bars,
