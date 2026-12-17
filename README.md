@@ -87,11 +87,15 @@ hyperamp-live
    the oscilloscope wrapped into a ring) and **Neon Horizon** (a synthwave skyline with a
    striped sun, perspective grid floor, bar reflections and a horizon oscilloscope). More
    modes slot into the same switcher.
-3. When nothing is playing the bars drop to zero within about a second.
+3. Use the **Theme** button (or press `C` / `Shift+C`) to recolor the whole app and the
+   animations: **Neon Lime**, **Cyber Ice**, **Sunset Drive**, **Matrix Emerald** and
+   **Laser Magenta**. Your choice is remembered between launches.
+4. When nothing is playing the bars drop to zero within about a second.
 
 | Control | Action |
 | --- | --- |
 | Animation button (header, top right) or `M` | Switch to the next animation (Spectrum Bars → Radial Bloom → Neon Horizon) |
+| Theme button (header, top right) or `C` / `Shift+C` | Next / previous color theme |
 | `1` … `9` | Pick an animation directly |
 | `F` or `F11` | Toggle fullscreen |
 | `Esc` | Leave fullscreen |
@@ -228,7 +232,8 @@ npx tauri build --no-bundle  # compile Rust + embed live/
 | --- | --- |
 | The look, layout, colours, animations, SVG scope, offline text | `hyperamp-live/index.html` (HTML/CSS + GSAP timeline) |
 | Live animation modes (Spectrum Bars is the composition; extra modes render on a canvas) and future modes | `hyperamp-live/app/modes.js` (register a `create(canvas)` factory in `window.__AMP_MODES__.list`) |
-| Live-only text (header strip, stats panel), mode button, status line, keyboard shortcuts, live loop | `hyperamp-live/app/live-runtime.js` |
+| Live color themes for the app chrome and all animations | `hyperamp-live/app/themes.js` (`DEFINITIONS`: accents, surfaces, bar/segment palettes) |
+| Live-only text (header strip, stats panel), mode/theme buttons, status line, keyboard shortcuts, live loop | `hyperamp-live/app/live-runtime.js` |
 | Live-only CSS and WebKit performance overrides | `hyperamp-live/app/live.css` |
 | How the bars feel: band range, smoothing (attack/release), peak decay, auto-gain range, silence gate, FFT size | constants at the top of `hyperamp-live/src-tauri/src/analyzer.rs` |
 | Audio capture (PipeWire target, `pw-record` arguments, respawn/backoff), 60 Hz tick, window commands | `hyperamp-live/src-tauri/src/main.rs` |
