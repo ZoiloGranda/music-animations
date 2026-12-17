@@ -114,10 +114,21 @@ fn spawn_capture(app: AppHandle, shared: Arc<Mutex<Ring>>, stop: Arc<AtomicBool>
                 Some(s) => s,
                 None => {
                     let _ = child.kill();
+                    let _ = child.wait();
                     sleep_unless_stopped(&stop, Duration::from_secs(2));
                     continue;
                 }
             };
+
+            // Drain stderr continuously: if the pipe fills (>64 KB of warnings) pw-record would
+            // block on write and stop producing stdout. Join it after the child exits for logs.
+            let stderr_handle = child.stderr.take().map(|mut se| {
+                std::thread::spawn(move || {
+                    let mut text = String::new();
+                    let _ = se.read_to_string(&mut text);
+                    text
+                })
+            });
 
             let mut buf = [0u8; 16384];
             let mut pending: Vec<u8> = Vec::with_capacity(32768);
@@ -169,15 +180,16 @@ fn spawn_capture(app: AppHandle, shared: Arc<Mutex<Ring>>, stop: Arc<AtomicBool>
                 }
             }
 
+            // Always reap the child, including after a stop-triggered kill above.
+            let exit = child.wait();
+            let stderr_text = stderr_handle
+                .and_then(|h| h.join().ok())
+                .unwrap_or_default();
+
             if stop.load(Ordering::Relaxed) {
                 break;
             }
 
-            let exit = child.wait();
-            let mut stderr_text = String::new();
-            if let Some(mut se) = child.stderr.take() {
-                let _ = se.read_to_string(&mut stderr_text);
-            }
             let err_line = stderr_text
                 .lines()
                 .rev()
@@ -265,22 +277,6 @@ fn start_capture(app: AppHandle, state: State<AppState>) -> Result<(), String> {
 }
 
 #[tauri::command]
-fn window_control(window: WebviewWindow, action: String) -> Result<(), String> {
-    match action.as_str() {
-        "minimize" => window.minimize().map_err(|e| e.to_string()),
-        "maximize" => {
-            if window.is_maximized().map_err(|e| e.to_string())? {
-                window.unmaximize().map_err(|e| e.to_string())
-            } else {
-                window.maximize().map_err(|e| e.to_string())
-            }
-        }
-        "close" => window.close().map_err(|e| e.to_string()),
-        other => Err(format!("unknown window action: {other}")),
-    }
-}
-
-#[tauri::command]
 fn toggle_fullscreen(window: WebviewWindow) -> Result<bool, String> {
     let on = !window.is_fullscreen().map_err(|e| e.to_string())?;
     window.set_fullscreen(on).map_err(|e| e.to_string())?;
@@ -324,7 +320,6 @@ fn main() {
         .manage(state)
         .invoke_handler(tauri::generate_handler![
             start_capture,
-            window_control,
             toggle_fullscreen,
             exit_fullscreen,
             toggle_always_on_top,

@@ -11,7 +11,7 @@
 //! uses an adaptive per-band ceiling (AGC) that follows the loudness of whatever is playing.
 
 use serde::Serialize;
-use std::time::Instant;
+use std::time::{Duration, Instant};
 
 pub const SR: usize = 44_100;
 pub const CHANNELS: usize = 2;
@@ -23,6 +23,9 @@ pub const TICK_HZ: f64 = 60.0;
 const FMIN: f64 = 45.0;
 const FMAX: f64 = 13_000.0;
 const RING_LEN: usize = SR * 2; // 2 s of mono samples
+// If the capture process stops writing (pw-record died/hung), the ring keeps its last samples;
+// treat the input as silent after this much time instead of freezing on a stale frame.
+const STALL_TIMEOUT: Duration = Duration::from_millis(200);
 
 // Smoothing constants (per-second rates). Deliberately slower than the offline 30 fps
 // baker so slow/quiet music produces flowing motion instead of 60 Hz flicker.
@@ -59,6 +62,7 @@ pub struct Ring {
     buf: Vec<f32>,
     pos: usize,
     written: u64,
+    last_write: Instant,
 }
 
 impl Ring {
@@ -67,17 +71,30 @@ impl Ring {
             buf: vec![0.0; RING_LEN],
             pos: 0,
             written: 0,
+            last_write: Instant::now(),
         }
     }
 
     #[inline]
     pub fn push_mono(&mut self, s: f32) {
+        self.push_mono_at(s, Instant::now());
+    }
+
+    /// Same as `push_mono`, with an explicit write timestamp (used by tests to simulate time).
+    pub fn push_mono_at(&mut self, s: f32, at: Instant) {
         self.buf[self.pos] = s;
         self.pos += 1;
         if self.pos == RING_LEN {
             self.pos = 0;
         }
         self.written = self.written.wrapping_add(1);
+        self.last_write = at;
+    }
+
+    /// True when no samples have been written for longer than `max_age` at `now`.
+    #[inline]
+    pub fn is_stale(&self, now: Instant, max_age: Duration) -> bool {
+        now.saturating_duration_since(self.last_write) > max_age
     }
 
     /// Copy the most recent `out.len()` samples (oldest first). Missing history is zero-filled.
@@ -241,8 +258,12 @@ impl LiveAnalyzer {
             .unwrap_or(1.0 / TICK_HZ as f32);
         self.last = Some(now);
 
-        // ---- FFT of the most recent 4096 mono samples
-        ring.latest(&mut self.samples);
+        // ---- FFT of the most recent 4096 mono samples (or silence if capture stalled)
+        if ring.is_stale(now, STALL_TIMEOUT) {
+            self.samples.fill(0.0);
+        } else {
+            ring.latest(&mut self.samples);
+        }
         for i in 0..FFT_N {
             self.re[i] = self.samples[i] * self.fft.hann[i];
             self.im[i] = 0.0;
@@ -385,7 +406,7 @@ mod tests {
         for tick in 1..=(secs * 60.0) as usize {
             let target = ((tick as f64 / 60.0) * SR as f64) as usize;
             while pos < target {
-                ring.push_mono(sample(pos));
+                ring.push_mono_at(sample(pos), now);
                 pos += 1;
             }
             now += Duration::from_secs_f64(1.0 / 60.0);
@@ -436,6 +457,48 @@ mod tests {
     }
 
     #[test]
+    fn stalled_input_settles_to_silence() {
+        let mut ring = Ring::new();
+        let mut an = LiveAnalyzer::new();
+        let mut now = Instant::now();
+        let mut pos = 0usize;
+        let mut f = an.tick(&ring, now);
+        for tick in 1..=120 {
+            let target = ((tick as f64 / 60.0) * SR as f64) as usize;
+            while pos < target {
+                ring.push_mono_at(
+                    0.6 * (TAU * 110.0 * pos as f32 / SR as f32).sin(),
+                    now,
+                );
+                pos += 1;
+            }
+            now += Duration::from_secs_f64(1.0 / 60.0);
+            f = an.tick(&ring, now);
+        }
+        let loud_bars = f.bars.iter().cloned().fold(0.0f32, f32::max);
+        assert!(loud_bars > 0.2, "tone did not register: {loud_bars}");
+
+        // Stop writing to the ring (capture died) while ticks continue.
+        // Just under the stall timeout the old samples are still used.
+        for _ in 0..6 {
+            now += Duration::from_secs_f64(1.0 / 60.0);
+            f = an.tick(&ring, now);
+        }
+        assert!(f.bars.iter().any(|v| *v > 0.1), "silenced too early");
+        assert!(f.wave.iter().any(|v| v.abs() > 0.05));
+
+        // After a few seconds of stalled input everything must have settled to zero.
+        for _ in 0..294 {
+            now += Duration::from_secs_f64(1.0 / 60.0);
+            f = an.tick(&ring, now);
+        }
+        assert!(f.bars.iter().all(|v| *v == 0.0), "bars stuck: {:?}", f.bars);
+        assert!(f.peak.iter().all(|v| *v == 0.0), "peaks stuck: {:?}", f.peak);
+        assert!(f.wave.iter().all(|v| *v == 0.0), "wave stuck: {:?}", f.wave);
+        assert_eq!((f.bass, f.mid, f.high), (0.0, 0.0, 0.0));
+    }
+
+    #[test]
     fn slow_tone_wave_is_phase_stable() {
         // A 110 Hz sine should render nearly the same trace across consecutive frames.
         let mut ring = Ring::new();
@@ -446,7 +509,10 @@ mod tests {
         for tick in 1..=120 {
             let target = ((tick as f64 / 60.0) * SR as f64) as usize;
             while pos < target {
-                ring.push_mono(0.3 * (TAU * 110.0 * pos as f32 / SR as f32).sin());
+                ring.push_mono_at(
+                    0.3 * (TAU * 110.0 * pos as f32 / SR as f32).sin(),
+                    now,
+                );
                 pos += 1;
             }
             now += Duration::from_secs_f64(1.0 / 60.0);

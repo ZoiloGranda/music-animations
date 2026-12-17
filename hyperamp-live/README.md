@@ -135,8 +135,8 @@ crisp at any size including fullscreen.
 5. The live runtime is never referenced by the root `index.html`, so `hyperframes check` only
    sees deterministic code and the offline render is unchanged.
 
-Window/keyboard actions are Tauri commands (`start_capture`, `window_control`,
-`toggle_fullscreen`, `exit_fullscreen`, `toggle_always_on_top`, `debug_report`); the webview
+Window/keyboard actions are Tauri commands (`start_capture`, `toggle_fullscreen`,
+`exit_fullscreen`, `toggle_always_on_top`, `debug_report`); the webview
 needs no extra Tauri permissions beyond `core:default` + drag region.
 
 ### Performance notes (WebKitGTK)
