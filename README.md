@@ -95,8 +95,12 @@ hyperamp-live
    droplet streaks racing top to bottom and the oscilloscope rippling in a basin below) and
    **Bouncing Balls** (28 glossy rubber balls bouncing on a lit stage floor, heavy slow bass
    boulders on the left to quick tiny treble hops on the right, with impact ripples, motion
-   trails and the oscilloscope rolling along a basin below). More modes slot into the same
-   switcher.
+   trails and the oscilloscope rolling along a basin below) and **Prism Rings** (a sparse
+   synthwave scene: three concentric spectrum rings around an empty core with a circular
+   oscilloscope, two dashed orbits, eight glass prism towers rising from a two-tone
+   perspective grid floor with mirrored reflections). More modes slot into the same
+   switcher. Tip: the **Laser Magenta** and **Cyber Ice** themes give Prism Rings the
+   magenta-and-cyan duotone look.
 3. Use the **Theme** button (or press `C` / `Shift+C`) to recolor the whole app and the
    animations: **Neon Lime**, **Cyber Ice**, **Sunset Drive**, **Matrix Emerald**,
    **Laser Magenta**, **Deep Forest**, **Sterling Silver** and **Solid Gold**. Your choice
@@ -108,7 +112,7 @@ hyperamp-live
 | Control | Action |
 | --- | --- |
 | Source button (header, top right) | Pick a PipeWire output device, or **Follow default output** (default sink changes restart capture automatically) |
-| Animation button (header, top right) or `M` | Switch to the next animation (Spectrum Bars → Radial Bloom → Neon Horizon → Wave Field → Rain Cascade → Bouncing Balls) |
+| Animation button (header, top right) or `M` | Switch to the next animation (Spectrum Bars → Radial Bloom → Neon Horizon → Wave Field → Rain Cascade → Bouncing Balls → Prism Rings) |
 | Theme button (header, top right) or `C` / `Shift+C` | Next / previous color theme |
 | `1` … `9` | Pick an animation directly |
 | `F` or `F11` | Toggle fullscreen |
@@ -450,7 +454,7 @@ index.html  ◄── injected app/live-runtime.js ──►  drives GSAP timeli
   interpolates the baked `assets/viz-data.js`.
 - `app/themes.js` defines the live color themes (CSS custom properties for the app chrome and
   a palette for the canvas modes); `app/modes/*.js` adds the canvas animations (Radial Bloom,
-  Neon Horizon, Wave Field, Rain Cascade, Bouncing Balls) that replace the DOM bars/scope while active.
+  Neon Horizon, Wave Field, Rain Cascade, Bouncing Balls, Prism Rings) that replace the DOM bars/scope while active.
   Switching mode or theme takes effect immediately without restarting the live loop.
 - Deeper reference (architecture, env vars, tuning constants, performance measurements):
   [`hyperamp-live/README.md`](hyperamp-live/README.md).
