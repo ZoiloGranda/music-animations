@@ -741,12 +741,276 @@
     return { render: render };
   }
 
+  // ------------------------------------------------------------------ RAIN CASCADE
+  // The spectrum falls from the ceiling: 28 segmented LED chains hang from a glowing top
+  // rail and pour downward as the energy rises, bright heads mark the current depth, peak
+  // caps sit below them, droplets race top→bottom along each lane, and the oscilloscope
+  // ripples in a basin at the bottom where the cascade lands.
+  function createCascade(canvas) {
+    var W = 1200;
+    var H = 724;
+    var N = 28;
+    var BAR_SPAN = 1084;
+    var BAR_X0 = (W - BAR_SPAN) / 2;
+    var TOP_Y = 78;
+    var MAX_LEN = 446;
+    var SEGS = 30;
+    var STEP = MAX_LEN / SEGS;
+    var SEG_H = 9.4;
+    var SLOT = BAR_SPAN / N;
+    var BAR_W = SLOT * 0.52;
+    var BASIN_Y = H - 68;
+
+    var cssW = canvas.clientWidth || 1200;
+    var cssH = canvas.clientHeight || 724;
+    var CH = Math.max(360, Math.round(W * cssH / cssW));
+    canvas.width = W;
+    canvas.height = CH;
+    var ctx = canvas.getContext("2d");
+
+    // Precompute column geometry and deterministic droplet phases (seeded LCG).
+    var colX = [];
+    var dropPhase = [];
+    var dropCycles = [];
+    for (var c = 0; c < N; c++) {
+      colX.push(BAR_X0 + c * SLOT + (SLOT - BAR_W) / 2);
+    }
+    var seed = 0xca5cade5;
+    function rnd() {
+      seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+      return seed / 4294967296;
+    }
+    for (c = 0; c < N; c++) {
+      dropPhase.push(rnd());
+      // whole number of falls per 16 s timeline loop so the motion wraps seamlessly
+      dropCycles.push(6 + Math.floor(rnd() * 4));
+    }
+
+    function render(frame, timeSec) {
+      var data = (frame && frame.data) || [];
+      var peak = (frame && frame.peak) || [];
+      var wave = (frame && frame.wave) || [];
+      var bass = clamp01((frame && frame.bass) || 0);
+      var mid = clamp01((frame && frame.mid) || 0);
+      var high = clamp01((frame && frame.high) || 0);
+      var n = Math.min(N, data.length || N);
+      var t = timeSec || 0;
+      var i;
+
+      // Theme is read every frame so switching recolors the cascade immediately.
+      var th = currentCanvas();
+      var accent = th.accent;
+      var accent2 = th.accent2;
+      var segStops = th.seg;
+      var white = [255, 255, 255];
+      var unlitColor = mixRgb(th.muted, [255, 255, 255], 0.25);
+      var segColors = [];
+      for (var sj = 0; sj < SEGS; sj++) {
+        segColors.push(colorAtStyle(sj / (SEGS - 1), segStops));
+      }
+
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.clearRect(0, 0, W, CH);
+      var fit = Math.min(W / 1200, CH / H);
+      ctx.setTransform(fit, 0, 0, fit, (W - 1200 * fit) / 2, (CH - H * fit) / 2);
+
+      // Light pouring in from the top edge (bass opens the curtain, highs brighten it)
+      var curtain = ctx.createLinearGradient(0, 0, 0, BASIN_Y);
+      curtain.addColorStop(0, rgba(accent, (0.07 + bass * 0.08 + high * 0.03).toFixed(3)));
+      curtain.addColorStop(0.45, rgba(accent2, (0.025 + mid * 0.04).toFixed(3)));
+      curtain.addColorStop(1, rgba(th.bg, 0));
+      ctx.fillStyle = curtain;
+      ctx.fillRect(0, 0, W, BASIN_Y);
+
+      // Pool glow at the bottom where the falling light collects
+      var pool = ctx.createLinearGradient(0, BASIN_Y - 96, 0, H);
+      pool.addColorStop(0, rgba(accent2, 0));
+      pool.addColorStop(0.62, rgba(accent2, (0.025 + mid * 0.04).toFixed(3)));
+      pool.addColorStop(1, rgba(accent, (0.04 + bass * 0.06).toFixed(3)));
+      ctx.fillStyle = pool;
+      ctx.fillRect(0, BASIN_Y - 96, W, H - BASIN_Y + 96);
+
+      // Unlit LED lanes: the full 30-segment drop is faintly visible in every column
+      ctx.fillStyle = rgba(unlitColor, 0.075);
+      ctx.beginPath();
+      for (var b = 0; b < n; b++) {
+        var ux = colX[b];
+        for (var j = 0; j < SEGS; j++) {
+          ctx.rect(ux, TOP_Y + j * STEP, BAR_W, SEG_H);
+        }
+      }
+      ctx.fill();
+
+      // Energy columns: level + lit segment counts
+      var litCount = [];
+      var litHeights = [];
+      for (b = 0; b < n; b++) {
+        var v = clamp01(data[b] || 0);
+        var lit = Math.round(v * SEGS);
+        litCount.push(lit);
+        litHeights.push(lit * STEP);
+      }
+
+      // Soft shaft of light behind each active chain
+      var shaft = ctx.createLinearGradient(0, TOP_Y, 0, TOP_Y + MAX_LEN);
+      shaft.addColorStop(0, rgba(accent, (0.12 + bass * 0.1).toFixed(3)));
+      shaft.addColorStop(0.5, rgba(accent2, (0.045 + mid * 0.03).toFixed(3)));
+      shaft.addColorStop(1, rgba(accent, 0));
+      ctx.fillStyle = shaft;
+      for (b = 0; b < n; b++) {
+        if (litCount[b] > 0) ctx.fillRect(colX[b] - 4, TOP_Y, BAR_W + 8, litHeights[b] + 6);
+      }
+
+      // Lit LED segments, batched by depth so each ring shares one palette colour
+      for (j = 0; j < SEGS; j++) {
+        ctx.beginPath();
+        var drew = false;
+        for (b = 0; b < n; b++) {
+          if (j < litCount[b]) {
+            ctx.rect(colX[b], TOP_Y + j * STEP, BAR_W, SEG_H);
+            drew = true;
+          }
+        }
+        if (drew) {
+          ctx.fillStyle = segColors[j];
+          ctx.fill();
+        }
+      }
+
+      // Bright leading segment at the bottom of each chain (the falling head)
+      for (b = 0; b < n; b++) {
+        if (!litCount[b]) continue;
+        var hj = litCount[b] - 1;
+        var hy = TOP_Y + hj * STEP;
+        var headRgb = colorAtRgb(hj / (SEGS - 1), segStops);
+        ctx.fillStyle = rgba(headRgb, 0.26);
+        ctx.fillRect(colX[b] - 3, hy - 2.5, BAR_W + 6, SEG_H + 5);
+        ctx.fillStyle = cssRgb(mixRgb(headRgb, white, 0.58));
+        ctx.fillRect(colX[b], hy, BAR_W, SEG_H);
+      }
+
+      // Peak caps clinging below the chains: accent underglow + bright themed cap
+      ctx.fillStyle = rgba(accent, 0.3);
+      for (b = 0; b < n; b++) {
+        var p = clamp01((peak && peak[b]) || 0);
+        if (p > 0.035) {
+          ctx.fillRect(colX[b] - 3, TOP_Y + p * MAX_LEN + 2, BAR_W + 6, 14);
+        }
+      }
+      ctx.fillStyle = cssRgb(th.peak);
+      for (b = 0; b < n; b++) {
+        var pv = clamp01((peak && peak[b]) || 0);
+        if (pv > 0.035) {
+          ctx.fillRect(colX[b], TOP_Y + pv * MAX_LEN + 7, BAR_W, 4.5);
+        }
+      }
+
+      // Falling droplets: one per lane, racing top→bottom, visible in proportion to energy
+      var dropW = Math.max(4, BAR_W * 0.3);
+      var travel = BASIN_Y - TOP_Y - 8;
+      for (b = 0; b < n; b++) {
+        var energy = clamp01(data[b] || 0);
+        var cyc = (t * dropCycles[b] / 16 + dropPhase[b]) % 1;
+        if (cyc < 0) cyc += 1;
+        var arc = Math.sin(Math.PI * cyc);
+        var alpha = (0.06 + energy * 0.66) * arc;
+        if (alpha < 0.015) continue;
+        var tail = 10 + energy * 34;
+        var dy = TOP_Y + 6 + cyc * travel;
+        var dx = colX[b] + (BAR_W - dropW) / 2;
+        var dropRgb = mixRgb(colorAtRgb(cyc, segStops), white, 0.55);
+        ctx.fillStyle = rgba(accent, (alpha * 0.16).toFixed(3));
+        ctx.fillRect(dx - 4, dy - tail, dropW + 8, tail);
+        ctx.fillStyle = rgba(dropRgb, alpha.toFixed(3));
+        ctx.fillRect(dx, dy - tail, dropW, tail);
+        ctx.fillStyle = rgba(mixRgb(dropRgb, white, 0.5), Math.min(1, alpha * 1.25).toFixed(3));
+        ctx.fillRect(dx - 1, dy - 5, dropW + 2, 6);
+      }
+
+      // Top rail + emitter nodes (the source the animation pours from)
+      var rail = ctx.createLinearGradient(0, 0, W, 0);
+      rail.addColorStop(0, rgba(accent, 0));
+      rail.addColorStop(0.22, rgba(accent, (0.35 + bass * 0.3).toFixed(3)));
+      rail.addColorStop(0.5, rgba(mixRgb(accent, white, 0.3), (0.65 + bass * 0.3).toFixed(3)));
+      rail.addColorStop(0.78, rgba(accent, (0.35 + bass * 0.3).toFixed(3)));
+      rail.addColorStop(1, rgba(accent, 0));
+      var railY = TOP_Y - 14;
+      ctx.strokeStyle = rail;
+      ctx.lineWidth = 10;
+      ctx.globalAlpha = 0.22 + bass * 0.24;
+      ctx.beginPath();
+      ctx.moveTo(0, railY);
+      ctx.lineTo(W, railY);
+      ctx.stroke();
+      ctx.globalAlpha = 1;
+      ctx.lineWidth = 2.4;
+      ctx.beginPath();
+      ctx.moveTo(0, railY);
+      ctx.lineTo(W, railY);
+      ctx.stroke();
+
+      for (b = 0; b < n; b++) {
+        var ev = clamp01(data[b] || 0);
+        ctx.fillStyle = rgba(accent, (0.3 + ev * 0.6).toFixed(3));
+        ctx.fillRect(colX[b] - 3, railY - 2, BAR_W + 6, 4);
+        ctx.fillStyle = rgba(mixRgb(accent, white, 0.55), (0.4 + ev * 0.6).toFixed(3));
+        ctx.fillRect(colX[b], railY - 3, BAR_W, 2.5);
+      }
+
+      // Basin at the bottom: guide line + oscilloscope ripples where the cascade lands
+      ctx.lineWidth = 1;
+      ctx.strokeStyle = rgba(accent2, 0.12);
+      ctx.beginPath();
+      ctx.moveTo(32, BASIN_Y);
+      ctx.lineTo(W - 32, BASIN_Y);
+      ctx.stroke();
+
+      var wn = wave.length || 64;
+      if (wn) {
+        var amp = 10 + bass * 17 + mid * 7;
+        ctx.lineJoin = "round";
+        ctx.lineCap = "round";
+        ctx.beginPath();
+        for (i = 0; i < wn; i++) {
+          var wv = Math.max(-1, Math.min(1, wave[i] || 0));
+          var wx = 32 + (i / (wn - 1)) * (W - 64);
+          var wy = BASIN_Y + wv * amp;
+          if (i === 0) ctx.moveTo(wx, wy);
+          else ctx.lineTo(wx, wy);
+        }
+        ctx.lineWidth = 10;
+        ctx.strokeStyle = rgba(accent2, (0.1 + high * 0.1).toFixed(3));
+        ctx.stroke();
+        ctx.lineWidth = 2.4;
+        ctx.strokeStyle = cssRgb(accent);
+        ctx.stroke();
+      }
+    }
+
+    return { render: render };
+  }
+
+  // RGB variant of paletteColor for per-column mixing (head / droplets).
+  function colorAtRgb(t, stops) {
+    var x = clamp01(t) * (stops.length - 1);
+    var i = Math.min(stops.length - 2, Math.floor(x));
+    var k = x - i;
+    var a = stops[i];
+    var b = stops[i + 1];
+    return [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k];
+  }
+
+  function colorAtStyle(t, stops) {
+    return cssRgb(colorAtRgb(t, stops));
+  }
+
   window.__AMP_MODES__ = {
     list: [
       { id: "spectrum", label: "SPECTRUM BARS", create: null },
       { id: "radial", label: "RADIAL BLOOM", create: createRadial },
       { id: "horizon", label: "NEON HORIZON", create: createHorizon },
       { id: "waves", label: "WAVE FIELD", create: createWaves },
+      { id: "cascade", label: "RAIN CASCADE", create: createCascade },
     ],
   };
 })();
