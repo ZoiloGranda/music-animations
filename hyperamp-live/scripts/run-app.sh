@@ -16,6 +16,21 @@ fi
 # shellcheck disable=SC1091
 source "$WS/.tools/tauri-env.sh"
 
+# Desktop double-clicks run without nvm's shell init, so node/npx may be missing
+# from PATH. Fall back to any nvm-installed Node before building.
+if ! command -v node >/dev/null 2>&1; then
+  for d in "$HOME/.config/nvm/versions/node"/*/bin "$HOME/.nvm/versions/node"/*/bin; do
+    if [ -x "$d/node" ]; then
+      export PATH="$d:$PATH"
+      break
+    fi
+  done
+fi
+if ! command -v node >/dev/null 2>&1; then
+  echo "[run-app] node not found on PATH (looked in ~/.config/nvm and ~/.nvm)" >&2
+  exit 127
+fi
+
 BUILD=1
 BUNDLE=0
 DEBUG=0

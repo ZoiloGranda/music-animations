@@ -16,6 +16,19 @@ fi
 # shellcheck disable=SC1091
 source "$WS/.tools/tauri-env.sh"
 
+if ! command -v node >/dev/null 2>&1; then
+  for d in "$HOME/.config/nvm/versions/node"/*/bin "$HOME/.nvm/versions/node"/*/bin; do
+    if [ -x "$d/node" ]; then
+      export PATH="$d:$PATH"
+      break
+    fi
+  done
+fi
+if ! command -v node >/dev/null 2>&1; then
+  echo "[bundle] node not found on PATH (looked in ~/.config/nvm and ~/.nvm)" >&2
+  exit 127
+fi
+
 cd "$PROJ"
 echo "[bundle] building .deb …"
 npx tauri build --bundles deb
