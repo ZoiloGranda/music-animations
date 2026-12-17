@@ -43,6 +43,16 @@ html.live #root {
 html.live #stage {
   animation: live-in 0.7s cubic-bezier(0.2, 0.8, 0.2, 1) both;
 }
+
+/* The desktop app already has the native OS titlebar (minimize / maximize / close).
+   Drop the composition's in-window Winamp titlebar so there is only one top bar,
+   and pull the layout up to the marquee strip that now sits at the top of the frame. */
+html.live .titlebar {
+  display: none;
+}
+html.live .main {
+  top: 46px;
+}
 @keyframes live-in {
   from {
     opacity: 0;
@@ -53,15 +63,13 @@ html.live #stage {
     transform: none;
   }
 }
-html.live .win-btn {
-  cursor: pointer;
-}
 html.live .win-btn:hover {
   color: var(--lime);
 }
 html.live .win-btn:active {
   color: #ffffff;
 }
+/* (in-window Winamp titlebar + buttons are hidden in live mode — see above) */
 
 /* ---------- live performance overrides (WebKitGTK rasterizes filters on the CPU) ----------
    Same look as the offline composition, without the per-frame cost of large blurs, drop-shadows

@@ -7,8 +7,9 @@
  *   2. listens to the Rust backend's "viz://frame" / "viz://status" events;
  *   3. drives the composition's own paused GSAP timeline in real time (tl.seek every rAF),
  *      so all motion still comes from the HyperFrames composition;
- *   4. wires the desktop chrome: window-fit scaling, titlebar drag region, Winamp buttons,
- *      keyboard shortcuts (F/F11 fullscreen, T always-on-top, Esc leave fullscreen).
+ *   4. wires the desktop chrome: window-fit scaling and keyboard shortcuts
+ *      (F/F11 fullscreen, T always-on-top, Esc leave fullscreen). Window controls come
+ *      from the native OS titlebar — the composition's Winamp titlebar is hidden in live.css.
  */
 (function () {
   "use strict";
@@ -141,20 +142,8 @@
     window.addEventListener("resize", fit);
     fit();
 
-    // window chrome: drag region on the titlebar + the three Winamp buttons
-    var drag = document.querySelectorAll(
-      ".titlebar, .titlebar .app-icon, .titlebar .title-text, .titlebar .title-spacer"
-    );
-    for (var d = 0; d < drag.length; d++) drag[d].setAttribute("data-tauri-drag-region", "");
-    var actions = ["minimize", "maximize", "close"];
-    var btns = document.querySelectorAll(".win-btn");
-    for (var b = 0; b < btns.length; b++) {
-      (function (btn, action) {
-        btn.addEventListener("click", function () {
-          invoke("window_control", { action: action }).catch(function () {});
-        });
-      })(btns[b], actions[b]);
-    }
+    // window controls come from the native OS titlebar (the in-window titlebar is hidden
+    // in live.css), so there are no fake Winamp buttons or drag regions to wire here
 
     // keyboard: F / F11 = fullscreen, Esc = leave fullscreen, T = always on top
     window.addEventListener("keydown", function (e) {
