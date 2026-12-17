@@ -115,6 +115,7 @@
   // Modes are registered in app/modes.js (window.__AMP_MODES__.list). Index 0 is the
   // composition's own DOM bars; canvas modes render over the analyzer panel while the
   // runtime keeps seeking the GSAP timeline as usual.
+  var MODE_STORAGE_KEY = "hyperamp-live-mode";
   var modeDefs =
     (window.__AMP_MODES__ && window.__AMP_MODES__.list) || [
       { id: "spectrum", label: "SPECTRUM BARS", create: null },
@@ -146,6 +147,11 @@
     var def = modeDefs[i];
     mode.index = i;
     mode.id = def.id;
+    try {
+      localStorage.setItem(MODE_STORAGE_KEY, def.id);
+    } catch (err) {
+      /* localStorage unavailable — mode still applies for this session */
+    }
 
     if (mode.instance && typeof mode.instance.destroy === "function") {
       try {
@@ -212,7 +218,21 @@
     });
     parentEl.appendChild(btn);
     mode.button = btn;
-    setMode(0);
+    var initial = 0;
+    try {
+      var saved = localStorage.getItem(MODE_STORAGE_KEY);
+      if (saved) {
+        for (var i = 0; i < modeDefs.length; i++) {
+          if (modeDefs[i].id === saved) {
+            initial = i;
+            break;
+          }
+        }
+      }
+    } catch (err) {
+      /* localStorage unavailable — start on the default mode */
+    }
+    setMode(initial);
   }
 
   // ------------------------------------------------------------------ oscilloscope toggle
@@ -386,6 +406,8 @@
     // M = next animation, 1..9 = pick an animation directly, W = toggle waveform,
     // C = next color theme, Shift+C = previous theme
     window.addEventListener("keydown", function (e) {
+      // leave modified shortcuts (Ctrl/Alt/Meta) to the OS/webview and ignore auto-repeat
+      if (e.ctrlKey || e.altKey || e.metaKey || e.repeat) return;
       if (e.key === "f" || e.key === "F" || e.key === "F11") {
         e.preventDefault();
         invoke("toggle_fullscreen").catch(function () {});
