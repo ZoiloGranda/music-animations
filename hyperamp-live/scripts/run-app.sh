@@ -51,6 +51,11 @@ cd "$PROJ"
 BIN="$CARGO_TARGET_DIR/release/hyperamp-live"
 
 if [ "$BUILD" = 1 ]; then
+  # Tauri embeds `live/` at compile time through the `generate_context!` macro. Cargo
+  # does not always notice when `sync-live.mjs` recreates those frontend files, so an
+  # incremental build can exit 0 while still bundling the previous UI. Touching main.rs
+  # forces the crate (and the asset embedding step) to rerun on every requested build.
+  touch src-tauri/src/main.rs
   npx tauri build --no-bundle
 fi
 if [ ! -x "$BIN" ]; then
