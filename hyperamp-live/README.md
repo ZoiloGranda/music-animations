@@ -103,7 +103,8 @@ Cargo build artifacts stay out of the repo.
   **Follow default output**. The choice switches capture live without restarting the app and
   is remembered (`localStorage`) unless `HYPERAMP_AUDIO_TARGET` was set at launch. Press `Esc`
   or click outside to close the menu.
-- **Animation** button (in the top header strip) — open the animation list and pick one
+- **Animation** button (in the top header strip) — click the left side to cycle to the next
+  animation; click the right arrow to open the animation list and pick one
   (`SPECTRUM BARS` → `RADIAL BLOOM` → `NEON HORIZON` → `WAVE FIELD` → `RAIN CASCADE` → `BOUNCING BALLS` → `PRISM RINGS`);
   **M** — next animation; **1**…**9** — pick an animation directly (shown next to each item in
   the list). Press `Esc` or click outside to close the list.
@@ -111,11 +112,12 @@ Cargo build artifacts stay out of the repo.
   on/off: hides the OSC scope panel in Spectrum Bars (bars expand into the space) and the
   oscilloscope trace/ring/ribbons inside the canvas animations. The choice is remembered
   (`localStorage`).
-- **Theme** button (next to Waveform) or **C** — next color theme
-  (`NEON LIME` → `CYBER ICE` → `SUNSET DRIVE` → `MATRIX EMERALD` → `LASER MAGENTA` → `DEEP FOREST` → `STERLING SILVER` → `SOLID GOLD` → `OBSIDIAN BLACK`),
-  **Shift+C** — previous theme. A theme recolors the whole app chrome, the spectrum bars,
-  levels, oscilloscope, peak caps and all canvas animations; the choice is remembered
-  (`localStorage`).
+- **Theme** button (next to Waveform) — click the left side or press **C** for the next color
+  theme
+  (`NEON LIME` → `CYBER ICE` → `SUNSET DRIVE` → `MATRIX EMERALD` → `LASER MAGENTA` → `DEEP FOREST` → `STERLING SILVER` → `SOLID GOLD` → `OBSIDIAN BLACK`);
+  click the right arrow to open the theme list and pick one directly; **Shift+C** — previous
+  theme. A theme recolors the whole app chrome, the spectrum bars, levels, oscilloscope, peak
+  caps and all canvas animations; the choice is remembered (`localStorage`).
 - **F** or **F11** — toggle fullscreen; **Esc** — leave fullscreen
 - **T** — toggle always-on-top (overlay mode)
 - Window controls come from the native OS titlebar (minimize / maximize / close, drag to move).

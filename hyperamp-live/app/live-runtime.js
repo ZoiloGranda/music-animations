@@ -7,9 +7,10 @@
  *   2. listens to the Rust backend's "viz://frame" / "viz://status" events;
  *   3. drives the composition's own paused GSAP timeline in real time (tl.seek every rAF),
  *      so all motion still comes from the HyperFrames composition;
- *   4. wires the desktop chrome: window-fit scaling, the theme selector (app/themes.js,
- *      button + C / Shift+C keys), the animation-mode picker (button opens a list; M cycles,
- *      1..9 picks directly; modes live in app/modes/*.js), the oscilloscope-waveform toggle (button + W key, persisted in
+ *   4. wires the desktop chrome: window-fit scaling, the theme selector (app/themes.js;
+ *      left side cycles, right side opens a list; C / Shift+C keys), the animation-mode picker
+ *      (left side cycles, right side opens a list; M cycles, 1..9 picks directly; modes live in
+ *      app/modes/*.js), the oscilloscope-waveform toggle (button + W key, persisted in
  *      localStorage) and keyboard shortcuts (F/F11 fullscreen, T always-on-top, Esc leave
  *      fullscreen). Window controls come from the native OS titlebar — the composition's
  *      Winamp titlebar is hidden in live.css.
@@ -96,6 +97,19 @@
         el.className = "";
       }, 700);
     }, 4500);
+  }
+
+  // Split selector buttons: left side cycles to the next option, right side (the arrow
+  // zone) opens the dropdown list. Keyboard activation (detail === 0) acts like the left
+  // side so Enter/Space still cycles, matching the original button behaviour.
+  function isArrowClick(btn, e) {
+    if (e.detail === 0) return false;
+    var arrow = btn.querySelector(".mode-btn-arrow, .theme-btn-arrow");
+    if (!arrow) return false;
+    var btnRect = btn.getBoundingClientRect();
+    var arrowRect = arrow.getBoundingClientRect();
+    var scale = btnRect.height / Math.max(1, btn.offsetHeight) || 1;
+    return e.clientX >= arrowRect.left - 4 * scale;
   }
 
   // ------------------------------------------------------------------ live audio bridge
@@ -253,6 +267,7 @@
   function openSourceMenu() {
     if (!audioSource.menu) return;
     closeModeMenu();
+    closeThemeMenu();
     audioSource.open = true;
     audioSource.menu.classList.add("open");
     if (audioSource.button) audioSource.button.setAttribute("aria-expanded", "true");
@@ -433,8 +448,11 @@
     mode.button.querySelector(".mode-btn-k").textContent =
       "ANIMATION " + (mode.index + 1) + "/" + modeDefs.length;
     mode.button.querySelector(".mode-btn-v").textContent = def.label;
-    mode.button.title = "Choose animation (M = next, 1–9 = pick)";
-    mode.button.setAttribute("aria-label", "Choose animation, current " + def.label);
+    mode.button.title = "Click to cycle animation · click arrow for list (M = next, 1–9 = pick)";
+    mode.button.setAttribute(
+      "aria-label",
+      "Cycle animation, current " + def.label + "; open animation list from the right side"
+    );
   }
 
   function renderModeMenu() {
@@ -493,6 +511,7 @@
   function openModeMenu() {
     if (!mode.menu) return;
     closeSourceMenu();
+    closeThemeMenu();
     mode.open = true;
     renderModeMenu();
     positionModeMenu();
@@ -580,10 +599,14 @@
     btn.addEventListener("click", function (e) {
       e.preventDefault();
       e.stopPropagation();
-      if (mode.open) {
-        closeModeMenu();
+      if (isArrowClick(btn, e)) {
+        if (mode.open) {
+          closeModeMenu();
+        } else {
+          openModeMenu();
+        }
       } else {
-        openModeMenu();
+        cycleMode(1);
       }
     });
     parentEl.appendChild(btn);
@@ -683,7 +706,7 @@
   // CSS custom properties on <html> for the whole app chrome AND swaps the palette that
   // the canvas modes' shared cache (app/modes/00-core.js) resolves for the animations.
   // Saved in localStorage.
-  var theme = { index: 0, button: null };
+  var theme = { index: 0, button: null, menu: null, open: false };
 
   function themeDefs() {
     return (window.__AMP_THEMES__ && window.__AMP_THEMES__.list) || [];
@@ -697,8 +720,94 @@
     theme.button.querySelector(".theme-btn-k").textContent =
       "THEME " + (theme.index + 1) + "/" + defs.length;
     theme.button.querySelector(".theme-btn-v").textContent = def.label;
-    theme.button.title = "Change color theme (C)";
-    theme.button.setAttribute("aria-label", "Change color theme, current " + def.label);
+    theme.button.title = "Click to cycle theme · click arrow for list (C / Shift+C)";
+    theme.button.setAttribute(
+      "aria-label",
+      "Cycle color theme, current " + def.label + "; open theme list from the right side"
+    );
+  }
+
+  function themeSwatchStyle(def) {
+    var c = def.canvas || {};
+    var rgb = function (v) {
+      return "rgb(" + v[0] + ", " + v[1] + ", " + v[2] + ")";
+    };
+    if (!c.accent || !c.accent2 || !c.accent3) return "";
+    return (
+      "linear-gradient(135deg, " +
+      rgb(c.accent) +
+      " 0%, " +
+      rgb(c.accent2) +
+      " 50%, " +
+      rgb(c.accent3) +
+      " 100%)"
+    );
+  }
+
+  function renderThemeMenu() {
+    var menu = theme.menu;
+    if (!menu) return;
+    var defs = themeDefs();
+    while (menu.firstChild) menu.removeChild(menu.firstChild);
+
+    var title = document.createElement("div");
+    title.className = "theme-menu-title";
+    title.textContent = "COLOR THEME · C / SHIFT+C";
+    menu.appendChild(title);
+
+    for (var i = 0; i < defs.length; i++) {
+      (function (index) {
+        var def = defs[index];
+        var active = index === theme.index;
+        var item = document.createElement("button");
+        item.type = "button";
+        item.className = "theme-item" + (active ? " active" : "");
+        item.setAttribute("role", "menuitemradio");
+        item.setAttribute("aria-checked", active ? "true" : "false");
+        item.title = def.label;
+        var swatch = document.createElement("span");
+        swatch.className = "theme-item-swatch";
+        var bg = themeSwatchStyle(def);
+        if (bg) swatch.style.background = bg;
+        item.appendChild(swatch);
+        var label = document.createElement("span");
+        label.className = "theme-item-label";
+        label.textContent = def.label;
+        item.appendChild(label);
+        item.addEventListener("click", function (e) {
+          e.preventDefault();
+          e.stopPropagation();
+          closeThemeMenu();
+          if (index !== theme.index) setTheme(index);
+        });
+        menu.appendChild(item);
+      })(i);
+    }
+  }
+
+  function positionThemeMenu() {
+    if (!theme.menu || !theme.button || !theme.button.parentNode) return;
+    var parent = theme.button.parentNode;
+    var right = parent.offsetWidth - (theme.button.offsetLeft + theme.button.offsetWidth);
+    theme.menu.style.right = Math.max(0, right) + "px";
+  }
+
+  function closeThemeMenu() {
+    if (!theme.menu) return;
+    theme.open = false;
+    theme.menu.classList.remove("open");
+    if (theme.button) theme.button.setAttribute("aria-expanded", "false");
+  }
+
+  function openThemeMenu() {
+    if (!theme.menu) return;
+    closeSourceMenu();
+    closeModeMenu();
+    theme.open = true;
+    renderThemeMenu();
+    positionThemeMenu();
+    theme.menu.classList.add("open");
+    if (theme.button) theme.button.setAttribute("aria-expanded", "true");
   }
 
   function setTheme(index) {
@@ -714,6 +823,10 @@
       /* localStorage unavailable — theme still applies for this session */
     }
     renderThemeLabel();
+    if (theme.open) {
+      renderThemeMenu();
+      positionThemeMenu();
+    }
   }
 
   function cycleTheme(step) {
@@ -729,6 +842,8 @@
     var btn = document.createElement("button");
     btn.id = "theme-btn";
     btn.type = "button";
+    btn.setAttribute("aria-haspopup", "true");
+    btn.setAttribute("aria-expanded", "false");
     btn.innerHTML =
       '<span class="theme-btn-dot"></span>' +
       '<span class="theme-btn-k"></span>' +
@@ -736,11 +851,32 @@
       '<span class="theme-btn-arrow">›</span>';
     btn.addEventListener("click", function (e) {
       e.preventDefault();
-      cycleTheme(1);
+      e.stopPropagation();
+      if (isArrowClick(btn, e)) {
+        if (theme.open) {
+          closeThemeMenu();
+        } else {
+          openThemeMenu();
+        }
+      } else {
+        cycleTheme(1);
+      }
     });
     parentEl.appendChild(btn);
+    var menu = document.createElement("div");
+    menu.id = "theme-menu";
+    menu.className = "theme-menu";
+    menu.setAttribute("role", "menu");
+    parentEl.appendChild(menu);
     theme.button = btn;
+    theme.menu = menu;
     renderThemeLabel();
+    renderThemeMenu();
+    document.addEventListener("mousedown", function (e) {
+      if (!theme.open) return;
+      if (btn.contains(e.target) || menu.contains(e.target)) return;
+      closeThemeMenu();
+    });
   }
 
   // ------------------------------------------------------------------ desktop chrome
@@ -802,6 +938,9 @@
         } else if (mode.open) {
           e.preventDefault();
           closeModeMenu();
+        } else if (theme.open) {
+          e.preventDefault();
+          closeThemeMenu();
         } else {
           invoke("exit_fullscreen").catch(function () {});
         }

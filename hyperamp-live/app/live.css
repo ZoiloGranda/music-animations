@@ -246,6 +246,17 @@ html.live .theme-btn-arrow {
   color: var(--label);
   margin-top: -2px;
 }
+/* Split click zones on the animation and theme buttons: left cycles, arrow opens the list */
+html.live .mode-btn-arrow,
+html.live .theme-btn-arrow {
+  padding-left: 8px;
+  margin-left: -2px;
+  border-left: 1px solid var(--panel-border);
+}
+html.live #mode-btn:hover .mode-btn-arrow,
+html.live #theme-btn:hover .theme-btn-arrow {
+  border-left-color: var(--btn-hover-border);
+}
 
 /* Audio-source picker dropdown (anchored under the header controls) */
 html.live #source-menu {
@@ -347,8 +358,9 @@ html.live .source-menu-empty {
   padding: 8px 10px;
 }
 
-/* Animation-mode picker dropdown (anchored under the Animation button) */
-html.live #mode-menu {
+/* Animation-mode + theme picker dropdowns (anchored under their header buttons) */
+html.live #mode-menu,
+html.live #theme-menu {
   display: none;
   position: absolute;
   top: 42px;
@@ -363,17 +375,20 @@ html.live #mode-menu {
   box-shadow: 0 12px 34px rgba(0, 0, 0, 0.55);
   z-index: 60;
 }
-html.live #mode-menu.open {
+html.live #mode-menu.open,
+html.live #theme-menu.open {
   display: block;
 }
-html.live .mode-menu-title {
+html.live .mode-menu-title,
+html.live .theme-menu-title {
   font-family: var(--pixel);
   font-size: 13px;
   letter-spacing: 0.1em;
   color: var(--label);
   padding: 4px 8px 8px;
 }
-html.live .mode-item {
+html.live .mode-item,
+html.live .theme-item {
   display: flex;
   align-items: center;
   gap: 10px;
@@ -391,11 +406,14 @@ html.live .mode-item {
   outline: none;
 }
 html.live .mode-item:hover,
-html.live .mode-item:focus-visible {
+html.live .mode-item:focus-visible,
+html.live .theme-item:hover,
+html.live .theme-item:focus-visible {
   background: rgba(var(--lime-rgb), 0.08);
   border-color: var(--btn-hover-border);
 }
-html.live .mode-item.active {
+html.live .mode-item.active,
+html.live .theme-item.active {
   border-color: var(--lime);
   background: rgba(var(--lime-rgb), 0.12);
 }
@@ -420,7 +438,8 @@ html.live .mode-item.active .mode-item-key {
   border-color: var(--lime);
   color: var(--lime);
 }
-html.live .mode-item-label {
+html.live .mode-item-label,
+html.live .theme-item-label {
   flex: 1;
   min-width: 0;
   overflow: hidden;
@@ -431,8 +450,20 @@ html.live .mode-item-label {
   letter-spacing: 0.04em;
   color: var(--ink);
 }
-html.live .mode-item.active .mode-item-label {
+html.live .mode-item.active .mode-item-label,
+html.live .theme-item.active .theme-item-label {
   color: var(--lime);
+}
+html.live .theme-item-swatch {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  box-sizing: border-box;
+  border: 2px solid var(--panel-border);
+  border-radius: 4px;
+}
+html.live .theme-item.active .theme-item-swatch {
+  border-color: var(--lime);
 }
 
 /* Alternate (canvas) animation modes replace the DOM bars/scope inside the analyzer panel */
