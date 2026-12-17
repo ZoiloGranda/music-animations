@@ -46,13 +46,13 @@ Both `run-app.sh` and `bundle.sh` also look for an nvm-installed Node when they 
 with a minimal `PATH` (e.g. by double-clicking the desktop launcher).
 Built installers (in the gitignored workspace toolchain dir):
 
-- `<workspace>/.tools/tauri/target/release/bundle/deb/HyperAmp Live_0.1.0_amd64.deb` (~2.7 MB;
+- `<workspace>/.tools/tauri/target/release/bundle/deb/HyperAmp Live_0.1.1_amd64.deb` (~2.7 MB;
   depends on `libwebkit2gtk-4.1-0`, `libgtk-3-0`, `pipewire-bin`).
 - `<workspace>/.tools/tauri/target/release/bundle/appimage/HyperAmp_Live-x86_64.AppImage`
   (~75 MB, bundles GTK/WebKitGTK). On systems without FUSE run it with
   `APPIMAGE_EXTRACT_AND_RUN=1`.
 - Published copies of both are attached to GitHub releases as
-  `hyperamp-live_0.1.0_amd64.deb` and `HyperAmp_Live-x86_64.AppImage`.
+  `hyperamp-live_0.1.1_amd64.deb` and `HyperAmp_Live-x86_64.AppImage`.
 - Note: Tauri's built-in AppImage step fails on this machine (`failed to run linuxdeploy`);
   `scripts/bundle.sh` therefore runs linuxdeploy itself with
   `APPIMAGE_EXTRACT_AND_RUN=1 NO_STRIP=1`. The `.deb` step works directly.

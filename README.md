@@ -24,7 +24,7 @@ Two Linux x86_64 packages are published:
 | Asset | Format | Best for |
 | --- | --- | --- |
 | `HyperAmp_Live-x86_64.AppImage` | Portable single file (~75 MB) | Any glibc distro (Fedora, Arch, Ubuntu, …) |
-| `hyperamp-live_0.1.0_amd64.deb` | Debian package (~2.7 MB) | Debian / Ubuntu (tiny download, uses system libraries) |
+| `hyperamp-live_0.1.1_amd64.deb` | Debian package (~2.7 MB) | Debian / Ubuntu (tiny download, uses system libraries) |
 
 **What it needs to run**
 
@@ -64,10 +64,10 @@ chmod +x HyperAmp_Live-x86_64.AppImage
 
 ### Option B — Debian / Ubuntu package
 
-Download `hyperamp-live_0.1.0_amd64.deb` from the latest release and install it:
+Download `hyperamp-live_0.1.1_amd64.deb` from the latest release and install it:
 
 ```bash
-sudo apt install ./hyperamp-live_0.1.0_amd64.deb
+sudo apt install ./hyperamp-live_0.1.1_amd64.deb
 ```
 
 This installs `/usr/bin/hyperamp-live`, the **HyperAmp Live** app-menu entry (Audio & Video →
@@ -324,7 +324,7 @@ bash hyperamp-live/scripts/bundle.sh      # or: cd hyperamp-live && npm run app:
 
 Outputs (inside the gitignored `.tools/tauri/target/release/bundle/`):
 
-- `deb/HyperAmp Live_0.1.0_amd64.deb` — Debian package. `scripts/bundle.sh` runs Tauri's deb
+- `deb/HyperAmp Live_0.1.1_amd64.deb` — Debian package. `scripts/bundle.sh` runs Tauri's deb
   bundler directly.
 - `appimage/HyperAmp_Live-x86_64.AppImage` — portable AppImage. Tauri's built-in AppImage step
   fails on this machine (`failed to run linuxdeploy`), so `bundle.sh` prepares the AppDir with
@@ -337,9 +337,9 @@ name; upload a copy with a URL-friendly name):
 cd hyperamp-live
 # bump "version" in src-tauri/tauri.conf.json and src-tauri/Cargo.toml if needed
 bash scripts/bundle.sh
-cp "../.tools/tauri/target/release/bundle/deb/HyperAmp Live_0.1.0_amd64.deb" /tmp/hyperamp-live_0.1.0_amd64.deb
-gh release create v0.1.0 --title "HyperAmp Live v0.1.0" --notes "Release notes…" \
-  /tmp/hyperamp-live_0.1.0_amd64.deb \
+cp "../.tools/tauri/target/release/bundle/deb/HyperAmp Live_0.1.1_amd64.deb" /tmp/hyperamp-live_0.1.1_amd64.deb
+gh release create v0.1.1 --title "HyperAmp Live v0.1.1" --notes "Release notes…" \
+  /tmp/hyperamp-live_0.1.1_amd64.deb \
   "../.tools/tauri/target/release/bundle/appimage/HyperAmp_Live-x86_64.AppImage"
 ```
 
