@@ -24,19 +24,35 @@ const FMIN: f64 = 45.0;
 const FMAX: f64 = 13_000.0;
 const RING_LEN: usize = SR * 2; // 2 s of mono samples
 
-// Smoothing constants, converted from the offline 30 fps baker to per-second rates.
-const ATTACK_PER_SEC: f32 = 34.18; // offline: 0.68 per 1/30 s frame
-const RELEASE_PER_SEC: f32 = 5.232; // offline: 0.16 per 1/30 s frame
-const PEAK_DECAY_PER_SEC: f32 = 0.48; // offline: 0.016 per 1/30 s frame
-const ENV_PER_SEC: f32 = 20.79; // offline: 0.5 per 1/30 s frame
+// Smoothing constants (per-second rates). Deliberately slower than the offline 30 fps
+// baker so slow/quiet music produces flowing motion instead of 60 Hz flicker.
+const ATTACK_PER_SEC: f32 = 6.5; // ~150 ms rise
+const RELEASE_PER_SEC: f32 = 2.0; // ~500 ms fall
+const PEAK_DECAY_PER_SEC: f32 = 0.35;
+const ENV_PER_SEC: f32 = 4.5; // ~220 ms envelope smoothing
 
 // Adaptive normalisation (per band, in dB).
 const RANGE_DB: f32 = 42.0; // dynamic range mapped onto 0..1 below the adaptive ceiling
 const SILENCE_GATE_DB: f32 = -84.0; // digital silence sits at 10*log10(1e-9) = -90 dB → always 0
-const CEIL_INIT_DB: f32 = -20.0;
-const CEIL_MIN_DB: f32 = -72.0;
-const CEIL_DECAY_DB_PER_SEC: f32 = 1.2; // lets quiet passages rise slowly
-const CEIL_ATTACK_PER_SEC: f32 = 12.0; // how fast the ceiling follows louder peaks
+// Raw dB includes the FFT's N-scaled power: typical mastered music sits ~15..50 dB per
+// band, while hiss/leakage sits ~-35 dB and below. Keeping the ceiling floor around 35 dB
+// preserves loudness (quiet tracks stay small, noise stays at the bottom) while loud peaks
+// above it still raise the ceiling and use the full scale.
+const CEIL_MIN_DB: f32 = 35.0;
+const CEIL_INIT_DB: f32 = CEIL_MIN_DB;
+const CEIL_DECAY_DB_PER_SEC: f32 = 0.55; // lets quiet passages rise slowly
+const CEIL_ATTACK_PER_SEC: f32 = 8.0; // how fast the ceiling follows louder peaks
+const SOFT_KNEE: f32 = 1.2; // >1 shape: tame mid-level bars for a calmer look
+const LEVEL_SCALE: f32 = 0.85; // visual headroom: even peaks leave a gap at the top
+
+// Oscilloscope trace: a rising-edge-triggered ~32 ms span, box-filtered to 64 points.
+// Gain is capped so quiet audio stays visually small.
+const WAVE_WIN: usize = 2800; // ~63 ms of recent samples (fits inside FFT_N)
+const WAVE_SPAN: usize = 1400; // ~32 ms displayed after the trigger point
+const WAVE_PEAK_ATTACK_PER_SEC: f32 = 5.0;
+const WAVE_PEAK_RELEASE_PER_SEC: f32 = 1.2;
+const WAVE_TARGET_PEAK: f32 = 0.62;
+const WAVE_MAX_GAIN: f32 = 3.0; // quiet passages get at most 3× gain, not full-scale
 
 /// Mono sample ring buffer shared by the capture thread (writer) and the analysis thread (reader).
 pub struct Ring {
@@ -64,11 +80,6 @@ impl Ring {
         self.written = self.written.wrapping_add(1);
     }
 
-    #[inline]
-    pub fn written(&self) -> u64 {
-        self.written
-    }
-
     /// Copy the most recent `out.len()` samples (oldest first). Missing history is zero-filled.
     pub fn latest(&self, out: &mut [f32]) {
         let n = out.len() as u64;
@@ -91,11 +102,6 @@ impl Ring {
         }
         let idx = ((self.pos + RING_LEN - ((self.written - abs) as usize % RING_LEN)) % RING_LEN) as usize;
         self.buf[idx]
-    }
-
-    #[inline]
-    pub fn sample(&self, abs: u64) -> f32 {
-        self.sample_at(abs)
     }
 }
 
@@ -206,6 +212,7 @@ pub struct LiveAnalyzer {
     bass: f32,
     mid: f32,
     high: f32,
+    wave_peak: f32,
     last: Option<Instant>,
 }
 
@@ -222,6 +229,7 @@ impl LiveAnalyzer {
             bass: 0.0,
             mid: 0.0,
             high: 0.0,
+            wave_peak: 0.0,
             last: None,
         }
     }
@@ -264,11 +272,12 @@ impl LiveAnalyzer {
             } else {
                 self.hi[b] = (self.hi[b] - CEIL_DECAY_DB_PER_SEC * dt).max(CEIL_MIN_DB);
             }
-            let lo = self.hi[b] - RANGE_DB;
+            let lo = (self.hi[b] - RANGE_DB).max(SILENCE_GATE_DB);
+            let span = (self.hi[b] - lo).max(1.0);
             let x = if db < SILENCE_GATE_DB {
                 0.0
             } else {
-                ((db - lo) / RANGE_DB).clamp(0.0, 1.0)
+                (((db - lo) / span).clamp(0.0, 1.0)).powf(SOFT_KNEE) * LEVEL_SCALE
             };
             let cur = self.level[b];
             let next = if x > cur { cur + a * (x - cur) } else { cur + r * (x - cur) };
@@ -293,37 +302,60 @@ impl LiveAnalyzer {
             self.level[lo..hi].iter().sum::<f32>() / (hi - lo) as f32
         };
         let k_env = 1.0 - (-ENV_PER_SEC * dt).exp();
-        let bass_t = (avg(0, (b_mid + 2).min(6)) * 1.3).min(1.0);
+        let bass_t = (avg(0, (b_mid + 2).min(6)) * 1.1).min(1.0);
         let mid_t = avg(b_high.saturating_sub(1).min(6), b_high);
         let high_t = avg(b_high, NBARS);
         self.bass = (self.bass + k_env * (bass_t - self.bass)).clamp(0.0, 1.0);
         self.mid = (self.mid + k_env * (mid_t - self.mid)).clamp(0.0, 1.0);
         self.high = (self.high + k_env * (high_t - self.high)).clamp(0.0, 1.0);
 
-        // ---- oscilloscope trace: 64 points across the most recent 1400 samples
-        let win = 1400u64;
-        let w = ring.written();
+        // ---- oscilloscope trace: rising-edge-triggered, box-filtered to 64 points
         let mut vals = [0f32; WAVE_PTS];
-        let mut max_abs = 1e-6f32;
-        if w >= win {
-            let start = w - win;
+        let mut max_abs = 0f32;
+        {
+            let region = &self.samples[FFT_N - WAVE_WIN..];
+            // Find the last rising zero crossing that still leaves a full display span, so
+            // the trace is recent AND keeps a steady phase instead of being a random slice
+            // every frame.
+            let mut start = 0usize;
+            for i in (1..=WAVE_SPAN).rev() {
+                if region[i - 1] <= 0.0 && region[i] > 0.0 {
+                    start = i;
+                    break;
+                }
+            }
+            let step = WAVE_SPAN as f32 / (WAVE_PTS - 1) as f32;
             for i in 0..WAVE_PTS {
-                let off = ((i as f32 / (WAVE_PTS - 1) as f32) * win as f32).round() as u64;
-                let v = ring.sample((start + off).min(w - 1));
+                let c = (start + (i as f32 * step).round() as usize)
+                    .clamp(2, region.len() - 3);
+                // Light 5-sample moving average removes pixel-level aliasing without
+                // flattening normal music like a full box filter would.
+                let v = (region[c - 2] + region[c - 1] + region[c] + region[c + 1] + region[c + 2])
+                    * 0.2;
                 vals[i] = v;
                 let av = v.abs();
                 if av > max_abs {
                     max_abs = av;
                 }
             }
-            if max_abs < 1e-4 {
-                vals = [0f32; WAVE_PTS]; // silence: flat line instead of amplified noise
-            } else {
-                let g = 0.9 / max_abs;
-                for v in vals.iter_mut() {
-                    *v = (*v * g).clamp(-1.0, 1.0);
-                }
-            }
+        }
+
+        // Smoothed peak + capped gain: loud tracks fill the trace, quiet tracks stay small.
+        let kp_a = 1.0 - (-WAVE_PEAK_ATTACK_PER_SEC * dt).exp();
+        let kp_r = 1.0 - (-WAVE_PEAK_RELEASE_PER_SEC * dt).exp();
+        let pk = self.wave_peak;
+        self.wave_peak = if max_abs > pk {
+            pk + kp_a * (max_abs - pk)
+        } else {
+            pk + kp_r * (max_abs - pk)
+        };
+        let gain = if self.wave_peak < 1e-4 {
+            0.0
+        } else {
+            (WAVE_TARGET_PEAK / self.wave_peak).min(WAVE_MAX_GAIN)
+        };
+        for v in vals.iter_mut() {
+            *v = (*v * gain).clamp(-1.0, 1.0);
         }
 
         let r3 = |v: f32| -> f32 { (v * 1000.0).round() / 1000.0 };
@@ -334,6 +366,104 @@ impl LiveAnalyzer {
             bass: r3(self.bass),
             mid: r3(self.mid),
             high: r3(self.high),
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::f32::consts::TAU;
+    use std::time::{Duration, Instant};
+
+    fn simulate(mut sample: impl FnMut(usize) -> f32, secs: f32) -> VizFrame {
+        let mut ring = Ring::new();
+        let mut an = LiveAnalyzer::new();
+        let mut now = Instant::now();
+        let mut pos = 0usize;
+        let mut frame = an.tick(&ring, now);
+        for tick in 1..=(secs * 60.0) as usize {
+            let target = ((tick as f64 / 60.0) * SR as f64) as usize;
+            while pos < target {
+                ring.push_mono(sample(pos));
+                pos += 1;
+            }
+            now += Duration::from_secs_f64(1.0 / 60.0);
+            frame = an.tick(&ring, now);
+        }
+        frame
+    }
+
+    #[test]
+    fn silence_and_hiss_stay_flat() {
+        let f = simulate(|_| 0.0, 1.0);
+        assert!(f.bars.iter().all(|v| *v == 0.0));
+        assert!(f.wave.iter().all(|v| *v == 0.0));
+        assert_eq!(f.bass, 0.0);
+
+        // Very quiet broadband hiss (≈ -65 dBFS RMS) must not light up the bars.
+        let mut seed = 0x12345678u32;
+        let f = simulate(
+            |_| {
+                seed = seed.wrapping_mul(1664525).wrapping_add(1013904223);
+                ((seed >> 8) as f32 / 16777216.0 - 0.5) * 0.002
+            },
+            2.0,
+        );
+        let bars_max = f.bars.iter().cloned().fold(0.0f32, f32::max);
+        let wave_max = f.wave.iter().map(|v| v.abs()).fold(0.0f32, f32::max);
+        assert!(bars_max < 0.05, "quiet hiss bars={bars_max}");
+        assert!(wave_max < 0.02, "quiet hiss wave={wave_max}");
+    }
+
+    #[test]
+    fn levels_and_wave_stay_bounded() {
+        let loud = simulate(
+            |n| 0.6 * (TAU * 110.0 * n as f32 / SR as f32).sin(),
+            3.0,
+        );
+        let quiet = simulate(
+            |n| 0.04 * (TAU * 110.0 * n as f32 / SR as f32).sin(),
+            3.0,
+        );
+        let loud_bars = loud.bars.iter().cloned().fold(0.0f32, f32::max);
+        let loud_wave = loud.wave.iter().map(|v| v.abs()).fold(0.0f32, f32::max);
+        let quiet_wave = quiet.wave.iter().map(|v| v.abs()).fold(0.0f32, f32::max);
+        assert!(loud_bars <= LEVEL_SCALE + 0.01, "bars peak={loud_bars}");
+        assert!(loud_wave <= WAVE_TARGET_PEAK + 0.05, "wave peak={loud_wave}");
+        assert!(quiet_wave < loud_wave * 0.5, "quiet wave={quiet_wave}");
+        assert!(loud.bass <= 1.0 && loud.mid <= 1.0 && loud.high <= 1.0);
+    }
+
+    #[test]
+    fn slow_tone_wave_is_phase_stable() {
+        // A 110 Hz sine should render nearly the same trace across consecutive frames.
+        let mut ring = Ring::new();
+        let mut an = LiveAnalyzer::new();
+        let mut now = Instant::now();
+        let mut pos = 0usize;
+        let mut prev: Option<Vec<f32>> = None;
+        for tick in 1..=120 {
+            let target = ((tick as f64 / 60.0) * SR as f64) as usize;
+            while pos < target {
+                ring.push_mono(0.3 * (TAU * 110.0 * pos as f32 / SR as f32).sin());
+                pos += 1;
+            }
+            now += Duration::from_secs_f64(1.0 / 60.0);
+            let f = an.tick(&ring, now);
+            if tick > 60 {
+                if let Some(p) = &prev {
+                    let diff: f32 = f
+                        .wave
+                        .iter()
+                        .zip(p.iter())
+                        .map(|(a, b)| (a - b).abs())
+                        .sum::<f32>()
+                        / WAVE_PTS as f32;
+                    assert!(diff < 0.25, "wave jumped between frames: {diff}");
+                }
+                prev = Some(f.wave);
+            }
         }
     }
 }

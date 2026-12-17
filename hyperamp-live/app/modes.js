@@ -416,7 +416,7 @@
       // stars
       for (i = 0; i < stars.length; i++) {
         var st = stars[i];
-        var tw = 0.22 + 0.78 * Math.abs(Math.sin(t * st.speed + st.phase));
+        var tw = 0.22 + 0.78 * Math.abs(Math.sin(t * st.speed * 0.55 + st.phase));
         ctx.globalAlpha = clamp01(0.2 + tw * (0.35 + high * 0.55));
         ctx.fillStyle = st.warm ? cssRgb(warmStar) : cssRgb(coolStar);
         ctx.fillRect(st.x, st.y, st.size, st.size);
@@ -642,15 +642,16 @@
         var u = i / SAMPLES;
         var edge = Math.pow(Math.sin(Math.PI * u), 0.6);
         var wv = waveAt(wave, u);
-        // A per-ribbon travelling harmonic keeps the stacked traces from looking identical.
+        // A per-ribbon travelling harmonic keeps the stacked traces from looking identical;
+        // kept slow and low-amplitude so calm music stays calm.
         var harmonic =
-          Math.sin(u * Math.PI * (1.8 + r * 0.37) + t * (0.8 + r * 0.17) + phase);
+          Math.sin(u * Math.PI * (1.8 + r * 0.37) + t * (0.4 + r * 0.08) + phase);
         var ripple =
-          Math.sin(u * Math.PI * (2.2 + r * 0.18) + t * (1.3 + r * 0.12) + phase) *
-          (1.2 + energy * 4.2);
-        var drift = Math.sin(t * (0.7 + r * 0.09) + r * 0.85) * (1.5 + energy * 3.5);
+          Math.sin(u * Math.PI * (2.2 + r * 0.18) + t * (0.65 + r * 0.06) + phase) *
+          (0.5 + energy * 2.2);
+        var drift = Math.sin(t * (0.35 + r * 0.045) + r * 0.85) * (0.7 + energy * 1.8);
         var x = PAD_X + u * (W - PAD_X * 2);
-        var y = baseY + (wv * amp + harmonic * (4 + energy * 11) + ripple) * edge + drift;
+        var y = baseY + (wv * amp + harmonic * (2 + energy * 6) + ripple) * edge + drift;
         if (i === 0) {
           ctx.moveTo(x, y);
         } else {
@@ -717,7 +718,7 @@
         var frac = r / (RIBBONS - 1);
         var energy = sliceEnergy(data, r);
         var baseY = TOP_Y + r * SPACING;
-        var amp = 12 + energy * 46 + (r === RIBBONS - 1 ? bass * 8 : 0);
+        var amp = 8 + energy * 34 + (r === RIBBONS - 1 ? bass * 5 : 0);
         var color = colorAt(1 - frac, stops);
         var phase = r * 0.95;
 
@@ -782,8 +783,9 @@
     }
     for (c = 0; c < N; c++) {
       dropPhase.push(rnd());
-      // whole number of falls per 16 s timeline loop so the motion wraps seamlessly
-      dropCycles.push(6 + Math.floor(rnd() * 4));
+      // whole number of falls per 16 s timeline loop so the motion wraps seamlessly;
+      // 2–4 falls per loop keeps the cascade gentle on slow music
+      dropCycles.push(2 + Math.floor(rnd() * 3));
     }
 
     function render(frame, timeSec) {
