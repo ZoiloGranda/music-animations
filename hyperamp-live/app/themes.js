@@ -139,6 +139,21 @@
       bar: ["#fff3c4", "#ffe08a", "#f7c948", "#d9a441", "#a06b1f"],
       seg: ["#fff1b8", "#f7d469", "#f7c948", "#d9a441", "#a87424"],
     },
+    {
+      id: "obsidian",
+      label: "OBSIDIAN BLACK",
+      accent: "#d0d0d0",
+      accent2: "#8a8a8a",
+      accent3: "#5e5e5e",
+      bg: "#000000",
+      panel: "#060606",
+      border: "#242424",
+      winBg: "#121212",
+      ink: "#f2f2f2",
+      muted: "#7d7d7d",
+      bar: ["#e2e2e2", "#ababab", "#737373", "#3d3d3d", "#151515"],
+      seg: ["#151515", "#2b2b2b", "#4b4b4b", "#7b7b7b", "#cfcfcf"],
+    },
   ];
 
   function hexToRgb(hex) {

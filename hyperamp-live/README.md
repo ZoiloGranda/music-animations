@@ -112,7 +112,7 @@ Cargo build artifacts stay out of the repo.
   oscilloscope trace/ring/ribbons inside the canvas animations. The choice is remembered
   (`localStorage`).
 - **Theme** button (next to Waveform) or **C** — next color theme
-  (`NEON LIME` → `CYBER ICE` → `SUNSET DRIVE` → `MATRIX EMERALD` → `LASER MAGENTA` → `DEEP FOREST` → `STERLING SILVER` → `SOLID GOLD`),
+  (`NEON LIME` → `CYBER ICE` → `SUNSET DRIVE` → `MATRIX EMERALD` → `LASER MAGENTA` → `DEEP FOREST` → `STERLING SILVER` → `SOLID GOLD` → `OBSIDIAN BLACK`),
   **Shift+C** — previous theme. A theme recolors the whole app chrome, the spectrum bars,
   levels, oscilloscope, peak caps and all canvas animations; the choice is remembered
   (`localStorage`).
