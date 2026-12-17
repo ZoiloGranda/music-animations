@@ -123,6 +123,21 @@
       bar: ["#f7f9fb", "#dde2ea", "#bcc5d1", "#95a0b0", "#6c7788"],
       seg: ["#f6f8fb", "#e0e5ec", "#c4cbd6", "#a0aab8", "#7c8798"],
     },
+    {
+      id: "gold",
+      label: "SOLID GOLD",
+      accent: "#f7c948",
+      accent2: "#d9a441",
+      accent3: "#fff1b8",
+      bg: "#0a0703",
+      panel: "#0f0b05",
+      border: "#4a3a20",
+      winBg: "#1f180d",
+      ink: "#fff4d9",
+      muted: "#a8977a",
+      bar: ["#fff3c4", "#ffe08a", "#f7c948", "#d9a441", "#a06b1f"],
+      seg: ["#fff1b8", "#f7d469", "#f7c948", "#d9a441", "#a87424"],
+    },
   ];
 
   function hexToRgb(hex) {

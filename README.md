@@ -93,8 +93,8 @@ hyperamp-live
    More modes slot into the same switcher.
 3. Use the **Theme** button (or press `C` / `Shift+C`) to recolor the whole app and the
    animations: **Neon Lime**, **Cyber Ice**, **Sunset Drive**, **Matrix Emerald**,
-   **Laser Magenta**, **Deep Forest** and **Sterling Silver**. Your choice is remembered
-   between launches.
+   **Laser Magenta**, **Deep Forest**, **Sterling Silver** and **Solid Gold**. Your choice
+   is remembered between launches.
 4. When nothing is playing the visualizer settles to zero within about a second.
 
 | Control | Action |

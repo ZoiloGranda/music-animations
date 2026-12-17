@@ -76,7 +76,7 @@ Cargo build artifacts stay out of the repo.
 - **Animation** button (in the top header strip) or **M** — next animation
   (`SPECTRUM BARS` → `RADIAL BLOOM` → `NEON HORIZON` → `WAVE FIELD` → `RAIN CASCADE`); **1**…**9** — pick an animation directly.
 - **Theme** button (next to Animation) or **C** — next color theme
-  (`NEON LIME` → `CYBER ICE` → `SUNSET DRIVE` → `MATRIX EMERALD` → `LASER MAGENTA` → `DEEP FOREST` → `STERLING SILVER`),
+  (`NEON LIME` → `CYBER ICE` → `SUNSET DRIVE` → `MATRIX EMERALD` → `LASER MAGENTA` → `DEEP FOREST` → `STERLING SILVER` → `SOLID GOLD`),
   **Shift+C** — previous theme. A theme recolors the whole app chrome, the spectrum bars,
   levels, oscilloscope, peak caps and all canvas animations; the choice is remembered
   (`localStorage`).
