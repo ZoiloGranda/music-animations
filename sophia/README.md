@@ -105,9 +105,10 @@ Cargo build artifacts stay out of the repo.
   or click outside to close the menu.
 - **Animation** button (in the top header strip) — click the left side to cycle to the next
   animation; click the right arrow to open the animation list and pick one
-  (`SPECTRUM BARS` → `RADIAL BLOOM` → `NEON HORIZON` → `WAVE FIELD` → `RAIN CASCADE` → `BOUNCING BALLS` → `PRISM RINGS` → `SIGNAL SWEEP`);
-  **M** — next animation; **1**…**9** — pick an animation directly (shown next to each item in
-  the list). Press `Esc` or click outside to close the list.
+  (`SPECTRUM BARS` → `RADIAL BLOOM` → `NEON HORIZON` → `WAVE FIELD` → `RAIN CASCADE` → `BOUNCING BALLS` → `PRISM RINGS` → `SIGNAL SWEEP` → `ECHO WATERFALL` → `PHASE ORBIT` → `SPECTRUM TUNNEL` → `VINYL TURNTABLE` → `CONSTELLATION` → `DNA HELIX` → `LIQUID BLOB`);
+  **M** — next animation; **1**…**9** — quick-pick one of the first nine animations (shown
+  next to those items in the list; use the arrow for the rest). Press `Esc` or click outside
+  to close the list.
 - **Waveform** button (next to Animation) or **W** — toggle the oscilloscope waveform
   on/off: hides the OSC scope panel in Spectrum Bars (bars expand into the space) and the
   oscilloscope trace/ring/ribbons inside the canvas animations. The choice is remembered
@@ -244,7 +245,7 @@ system output.)
   where `frame = { data[28], peak[28], wave[64], bass, mid, high }` and `opts.scope === false`
   means the oscilloscope waveform is toggled off. The runtime places the canvas over the
   analyzer panel, hides the DOM bars/scope while it is active, calls `render()` every frame,
-  and the Animation button / `M` / `1..9` pick it up automatically. A mode with
+  and the Animation button / `M` / `1..9` quick-pick it up automatically. A mode with
   `create: null` shows the composition's own DOM (the default Spectrum Bars).
   `scripts/sync-live.mjs` concatenates `app/modes/*.js` (sorted by filename) into
   `live/modes.js`; the smoke test serves the same concatenation at `app/modes.bundle.js`.

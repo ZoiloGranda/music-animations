@@ -9,7 +9,7 @@
  *      so all motion still comes from the HyperFrames composition;
  *   4. wires the desktop chrome: window-fit scaling, the theme selector (app/themes.js;
  *      left side cycles, right side opens a list; C / Shift+C keys), the animation-mode picker
- *      (left side cycles, right side opens a list; M cycles, 1..9 picks directly; modes live in
+ *      (left side cycles, right side opens a list; M cycles, 1..9 quick-picks the first nine; modes live in
  *      app/modes/*.js), the oscilloscope-waveform toggle (button + W key, persisted in
  *      localStorage) and keyboard shortcuts (F/F11 fullscreen, T always-on-top, Esc leave
  *      fullscreen). Window controls come from the native OS titlebar — the composition's

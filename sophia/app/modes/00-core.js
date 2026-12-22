@@ -16,7 +16,7 @@
  *
  * To add a mode: create a new app/modes/*.js file (sorted after 00-core.js and before
  * 90-registry.js), wrap it in an IIFE and call M.define({ id, label, create }). The mode
- * button and the M / 1..9 shortcuts pick it up automatically.
+ * button, M cycle and 1..9 quick-pick shortcuts pick it up automatically.
  */
 (function () {
   "use strict";

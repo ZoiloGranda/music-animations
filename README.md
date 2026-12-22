@@ -86,21 +86,24 @@ sophia
    output**. It follows default-output changes automatically while running, and the **Source**
    button in the header strip lets you pick another PipeWire output device without restarting
    the app. Use the **Animation** button in the header strip (or press `M`) to cycle through
-   **Spectrum Bars**, **Radial Bloom** (28 segmented spokes around a bass-pulsing core with
-   the oscilloscope wrapped into a ring), **Neon Horizon** (a synthwave skyline with a
-   striped sun, perspective grid floor, bar reflections and a horizon oscilloscope) and
-   **Wave Field** (six glowing oscilloscope ribbons sweeping across the panel instead of
-   bars, each driven by its slice of the frequency bands and tinted by the active theme) and
-   **Rain Cascade** (28 segmented LED chains pouring down from a glowing top rail, with
-   droplet streaks racing top to bottom and the oscilloscope rippling in a basin below) and
-   **Bouncing Balls** (28 glossy rubber balls bouncing on a lit stage floor, heavy slow bass
-   boulders on the left to quick tiny treble hops on the right, with impact ripples, motion
-   trails and the oscilloscope rolling along a basin below) and **Prism Rings** (a sparse
-   synthwave scene: three concentric spectrum rings around an empty core with a circular
-   oscilloscope, two dashed orbits, eight glass prism towers rising from a two-tone
-   perspective grid floor with mirrored reflections). More modes slot into the same
-   switcher. Tip: the **Laser Magenta** and **Cyber Ice** themes give Prism Rings the
-   magenta-and-cyan duotone look.
+   **Spectrum Bars** (28 LED bars with peak caps, meters and a scope),
+   **Radial Bloom** (28 segmented spokes around a bass-pulsing core with the oscilloscope
+   wrapped into a ring), **Neon Horizon** (a synthwave skyline with a striped sun, grid
+   floor, reflections and a horizon oscilloscope), **Wave Field** (six glowing oscilloscope
+   ribbons across the panel), **Rain Cascade** (28 LED chains pouring from a top rail into a
+   scope basin), **Bouncing Balls** (28 glossy rubber balls bouncing on a lit stage floor),
+   **Prism Rings** (concentric spectrum rings, dashed orbits and eight glass prism towers),
+   **Signal Sweep** (horizontal LED lanes swept left-to-right by a scan head),
+   **Echo Waterfall** (a scrolling spectrogram waterfall with drifting mist and a scope
+   basin), **Phase Orbit** (a Lissajous phase portrait inside rotating gyro rings with 28
+   orbiting band satellites), **Spectrum Tunnel** (28 chamfered neon frames flying outward
+   through a perspective tunnel), **Vinyl Turntable** (a spinning 30 rpm record with colored
+   groove arcs, rotating label and tonearm), **Constellation** (28 band stars linked by
+   energy pulses with meteors and an aurora scope), **DNA Helix** (two twisting strands
+   joined by 28 glowing base-pair rungs) and **Liquid Blob** (a glossy metaball whose rim
+   bulges into 28 liquid lobes with peak droplets). More modes slot into the same switcher.
+   Tip: the **Laser Magenta** and **Cyber Ice** themes give Prism Rings the magenta-and-cyan
+   duotone look.
 3. Use the **Theme** button (or press `C` / `Shift+C`) to recolor the whole app and the
    animations: **Neon Lime**, **Cyber Ice**, **Sunset Drive**, **Matrix Emerald**,
    **Laser Magenta**, **Deep Forest**, **Sterling Silver** and **Solid Gold**. Your choice
@@ -112,9 +115,9 @@ sophia
 | Control | Action |
 | --- | --- |
 | Source button (header, top right) | Pick a PipeWire output device, or **Follow default output** (default sink changes restart capture automatically) |
-| Animation button (header, top right) or `M` | Switch to the next animation (Spectrum Bars → Radial Bloom → Neon Horizon → Wave Field → Rain Cascade → Bouncing Balls → Prism Rings) |
+| Animation button (header, top right) or `M` | Switch to the next animation (Spectrum Bars → Radial Bloom → Neon Horizon → Wave Field → Rain Cascade → Bouncing Balls → Prism Rings → Signal Sweep → Echo Waterfall → Phase Orbit → Spectrum Tunnel → Vinyl Turntable → Constellation → DNA Helix → Liquid Blob); click the arrow for the full list |
 | Theme button (header, top right) or `C` / `Shift+C` | Next / previous color theme |
-| `1` … `9` | Pick an animation directly |
+| `1` … `9` | Quick-pick one of the first nine animations (use the Animation arrow for the rest) |
 | `F` or `F11` | Toggle fullscreen |
 | `Esc` | Leave fullscreen (or close the Source menu) |
 | `T` | Toggle always-on-top (overlay mode) |
@@ -454,7 +457,9 @@ index.html  ◄── injected app/live-runtime.js ──►  drives GSAP timeli
   interpolates the baked `assets/viz-data.js`.
 - `app/themes.js` defines the live color themes (CSS custom properties for the app chrome and
   a palette for the canvas modes); `app/modes/*.js` adds the canvas animations (Radial Bloom,
-  Neon Horizon, Wave Field, Rain Cascade, Bouncing Balls, Prism Rings) that replace the DOM bars/scope while active.
+  Neon Horizon, Wave Field, Rain Cascade, Bouncing Balls, Prism Rings, Signal Sweep,
+  Echo Waterfall, Phase Orbit, Spectrum Tunnel, Vinyl Turntable, Constellation, DNA Helix
+  and Liquid Blob) that replace the DOM bars/scope while active.
   Switching mode or theme takes effect immediately without restarting the live loop.
 - Deeper reference (architecture, env vars, tuning constants, performance measurements):
   [`sophia/README.md`](sophia/README.md).
