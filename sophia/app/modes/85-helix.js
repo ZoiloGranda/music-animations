@@ -79,6 +79,7 @@
           accent2: p.accent2,
           accentCss: p.accentCss,
           accent2Css: p.accent2Css,
+          peak: p.peak,
           peakCss: p.peakCss,
           bg: p.bg,
           bgCss: p.bgCss,
@@ -259,7 +260,7 @@
           ctx.beginPath();
           ctx.arc(x, midY + off, 1.6 + v * 2.3, 0, TAU);
           ctx.fill();
-          ctx.fillStyle = rgba(cc.peakCss, 0.4 + v * 0.5);
+          ctx.fillStyle = rgba(cc.peak, 0.4 + v * 0.5);
           ctx.beginPath();
           ctx.arc(x, midY, 1.2 + v * 2 + pk * 1.2, 0, TAU);
           ctx.fill();
@@ -274,7 +275,7 @@
           ctx.beginPath();
           ctx.arc(x, ryB, 7 + pk * 5, 0, TAU);
           ctx.fill();
-          ctx.fillStyle = rgba(cc.peakCss, (0.35 + pk * 0.62).toFixed(3));
+          ctx.fillStyle = rgba(cc.peak, (0.35 + pk * 0.62).toFixed(3));
           ctx.beginPath();
           ctx.arc(x, ryA, 1.5 + pk * 1.9, 0, TAU);
           ctx.fill();

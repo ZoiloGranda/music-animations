@@ -76,6 +76,7 @@
           accent2: p.accent2,
           accentCss: p.accentCss,
           accent2Css: p.accent2Css,
+          peak: p.peak,
           peakCss: p.peakCss,
           bg: p.bg,
           bgEnd: rgba(p.bg, 0),
@@ -184,7 +185,7 @@
 
       // Sheen wedge sliding slowly over the disc.
       var sweepA = -0.8 + spin * 0.5;
-      ctx.fillStyle = rgba(cc.peakCss, 0.025 + high * 0.025);
+      ctx.fillStyle = rgba(cc.peak, 0.025 + high * 0.025);
       ctx.beginPath();
       ctx.moveTo(CX, CY);
       ctx.arc(CX, CY, R_RIM, sweepA, sweepA + 0.26);
@@ -215,7 +216,7 @@
       ctx.stroke();
 
       // Rotating surface specks / scuffs.
-      ctx.strokeStyle = rgba(cc.peakCss, 0.14);
+      ctx.strokeStyle = rgba(cc.peak, 0.14);
       ctx.lineWidth = 1;
       for (i = 0; i < SPECKS; i++) {
         var sa = speckA[i] + spin;
@@ -275,7 +276,7 @@
           ctx.beginPath();
           ctx.arc(px, py, 6.5 + pk * 2, 0, TAU);
           ctx.fill();
-          ctx.fillStyle = rgba(cc.peakCss, 0.48 + pk * 0.5);
+          ctx.fillStyle = rgba(cc.peak, 0.48 + pk * 0.5);
           ctx.beginPath();
           ctx.arc(px, py, 1.5 + pk * 1.8, 0, TAU);
           ctx.fill();
@@ -354,7 +355,7 @@
       ctx.beginPath();
       ctx.arc(CX, CY, 4, 0, TAU);
       ctx.fill();
-      ctx.strokeStyle = rgba(cc.peakCss, 0.34 + bass * 0.4);
+      ctx.strokeStyle = rgba(cc.peak, 0.34 + bass * 0.4);
       ctx.lineWidth = 1.2;
       ctx.beginPath();
       ctx.arc(CX, CY, 10.8, 0, TAU);
@@ -429,7 +430,7 @@
       ctx.beginPath();
       ctx.arc(PIVOT_X, PIVOT_Y, 17, 0, TAU);
       ctx.fill();
-      ctx.strokeStyle = rgba(cc.peakCss, 0.45);
+      ctx.strokeStyle = rgba(cc.peak, 0.45);
       ctx.lineWidth = 1.8;
       ctx.beginPath();
       ctx.arc(PIVOT_X, PIVOT_Y, 17, 0, TAU);

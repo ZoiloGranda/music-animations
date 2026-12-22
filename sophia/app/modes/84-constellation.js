@@ -108,6 +108,7 @@
           accent2: p.accent2,
           accentCss: p.accentCss,
           accent2Css: p.accent2Css,
+          peak: p.peak,
           peakCss: p.peakCss,
           bg: p.bg,
           bgCss: p.bgCss,
@@ -201,7 +202,7 @@
           ctx.moveTo(tx, ty);
           ctx.lineTo(hx, hy);
           ctx.stroke();
-          ctx.fillStyle = rgba(cc.peakCss, Math.min(1, ma * 1.25).toFixed(3));
+          ctx.fillStyle = rgba(cc.peak, Math.min(1, ma * 1.25).toFixed(3));
           ctx.beginPath();
           ctx.arc(hx, hy, 2.2, 0, TAU);
           ctx.fill();
@@ -254,7 +255,7 @@
             ctx.moveTo(tailX, tailY);
             ctx.lineTo(qx, qy);
             ctx.stroke();
-            ctx.fillStyle = rgba(cc.peakCss, dotA.toFixed(3));
+            ctx.fillStyle = rgba(cc.peak, dotA.toFixed(3));
             ctx.beginPath();
             ctx.arc(qx, qy, 1.5 + eAvg * 1.4, 0, TAU);
             ctx.fill();
@@ -298,14 +299,14 @@
 
         // Peak ring around the star.
         if (pk > 0.04) {
-          ctx.strokeStyle = rgba(cc.peakCss, (0.1 + pk * 0.36).toFixed(3));
+          ctx.strokeStyle = rgba(cc.peak, (0.1 + pk * 0.36).toFixed(3));
           ctx.lineWidth = 1.1;
           ctx.beginPath();
           ctx.arc(x, y, 7 + pk * 13, 0, TAU);
           ctx.stroke();
         }
 
-        ctx.fillStyle = rgba(cc.peakCss, ((0.62 + v * 0.38) * twk).toFixed(3));
+        ctx.fillStyle = rgba(cc.peak, ((0.62 + v * 0.38) * twk).toFixed(3));
         ctx.beginPath();
         ctx.arc(x, y, coreR, 0, TAU);
         ctx.fill();
