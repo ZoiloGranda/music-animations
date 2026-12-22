@@ -448,7 +448,7 @@
     mode.button.querySelector(".mode-btn-k").textContent =
       "ANIMATION " + (mode.index + 1) + "/" + modeDefs.length;
     mode.button.querySelector(".mode-btn-v").textContent = def.label;
-    mode.button.title = "Click to cycle animation · click arrow for list (M = next, 1–9 = pick)";
+    mode.button.title = "Click to cycle animation · click arrow for list (M = next, 1–9 = quick pick)";
     mode.button.setAttribute(
       "aria-label",
       "Cycle animation, current " + def.label + "; open animation list from the right side"
@@ -462,7 +462,7 @@
 
     var title = document.createElement("div");
     title.className = "mode-menu-title";
-    title.textContent = "ANIMATION MODE · 1–9";
+    title.textContent = "ANIMATION MODE";
     menu.appendChild(title);
 
     for (var i = 0; i < modeDefs.length; i++) {
