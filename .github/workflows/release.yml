@@ -20,7 +20,7 @@ jobs:
           node-version: 22
 
       - name: Tag matches package.json version (and all synced files)
-        run: node hyperamp-live/scripts/version.mjs check --tag "$GITHUB_REF_NAME"
+        run: node sophia/scripts/version.mjs check --tag "$GITHUB_REF_NAME"
 
   checks:
     name: CI checks
@@ -46,37 +46,37 @@ jobs:
         with:
           node-version: 22
           cache: npm
-          cache-dependency-path: hyperamp-live/package-lock.json
+          cache-dependency-path: sophia/package-lock.json
 
       - uses: dtolnay/rust-toolchain@stable
 
       - uses: Swatinem/rust-cache@v2
         with:
-          workspaces: hyperamp-live/src-tauri -> target
+          workspaces: sophia/src-tauri -> target
 
       - name: Install npm dependencies
-        working-directory: hyperamp-live
+        working-directory: sophia
         run: npm ci
 
       - name: Build .deb and .AppImage
-        working-directory: hyperamp-live
+        working-directory: sophia
         run: bash scripts/bundle.sh
 
       - name: Stage release assets
-        working-directory: hyperamp-live
+        working-directory: sophia
         run: |
           set -euo pipefail
           VERSION="${GITHUB_REF_NAME#v}"
           TARGET_DIR="${CARGO_TARGET_DIR:-src-tauri/target}"
-          DEB="$(find "$TARGET_DIR/release/bundle/deb" -maxdepth 1 -name "HyperAmp Live_${VERSION}_*.deb" -print -quit)"
+          DEB="$(find "$TARGET_DIR/release/bundle/deb" -maxdepth 1 -name "Sophia_${VERSION}_*.deb" -print -quit)"
           APPIMAGE="$(find "$TARGET_DIR/release/bundle/appimage" -maxdepth 1 -name '*.AppImage' -print -quit)"
           if [ -z "$DEB" ] || [ -z "$APPIMAGE" ]; then
             echo "Missing installer artifacts under $TARGET_DIR/release/bundle" >&2
             exit 1
           fi
           mkdir -p "$RUNNER_TEMP/release-assets"
-          cp "$DEB" "$RUNNER_TEMP/release-assets/hyperamp-live_${VERSION}_amd64.deb"
-          cp "$APPIMAGE" "$RUNNER_TEMP/release-assets/HyperAmp_Live-x86_64.AppImage"
+          cp "$DEB" "$RUNNER_TEMP/release-assets/sophia_${VERSION}_amd64.deb"
+          cp "$APPIMAGE" "$RUNNER_TEMP/release-assets/Sophia-x86_64.AppImage"
           ls -lh "$RUNNER_TEMP/release-assets"
 
       - uses: actions/upload-artifact@v4
@@ -109,6 +109,6 @@ jobs:
           else
             gh release create "$TAG" release-assets/* \
               --repo "$GITHUB_REPOSITORY" \
-              --title "HyperAmp Live v${VERSION}" \
+              --title "Sophia v${VERSION}" \
               --generate-notes
           fi

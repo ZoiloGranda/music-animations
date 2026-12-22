@@ -182,7 +182,7 @@ function runChrome(args) {
   });
 }
 
-const profile = fs.mkdtempSync(path.join(os.tmpdir(), "hyperamp-smoke-"));
+const profile = fs.mkdtempSync(path.join(os.tmpdir(), "sophia-smoke-"));
 let run;
 try {
   run = await runChrome([

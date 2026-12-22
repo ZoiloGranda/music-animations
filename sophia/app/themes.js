@@ -1,4 +1,4 @@
-/* HyperAmp Live — live-only color themes.
+/* Sophia — live-only color themes.
  *
  * Injected into live/index.html by scripts/sync-live.mjs before modes.js and live-runtime.js
  * (never loaded by the offline HyperFrames render, which keeps its default neon-lime look).
@@ -15,7 +15,7 @@
 (function () {
   "use strict";
 
-  var STORAGE_KEY = "hyperamp-live-theme";
+  var STORAGE_KEY = "sophia-theme";
   var WHITE = [255, 255, 255];
 
   var DEFINITIONS = [

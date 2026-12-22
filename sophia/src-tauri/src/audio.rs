@@ -52,7 +52,7 @@ pub struct AudioSourcesPayload {
     pub target: String,
     pub default_sink: String,
     pub default_label: String,
-    /// `HYPERAMP_AUDIO_TARGET` if set at launch (the env override stays visible to the UI).
+    /// `SOPHIA_AUDIO_TARGET` if set at launch (the env override stays visible to the UI).
     pub env_target: Option<String>,
     pub sources: Vec<AudioSource>,
 }
@@ -162,9 +162,9 @@ pub enum DefaultSinkChange {
     Unchanged,
 }
 
-/// `HYPERAMP_AUDIO_TARGET` at launch, if set and non-empty.
+/// `SOPHIA_AUDIO_TARGET` at launch, if set and non-empty.
 pub fn env_audio_target() -> Option<String> {
-    std::env::var("HYPERAMP_AUDIO_TARGET")
+    std::env::var("SOPHIA_AUDIO_TARGET")
         .ok()
         .map(|v| v.trim().to_string())
         .filter(|v| !v.is_empty())
@@ -234,7 +234,7 @@ pub fn refresh_sources(audio: &AudioState) -> Result<AudioSourcesPayload, String
 }
 
 fn run_pw_dump() -> Result<String, String> {
-    let bin = std::env::var("HYPERAMP_PWDUMP").unwrap_or_else(|_| "pw-dump".to_string());
+    let bin = std::env::var("SOPHIA_PWDUMP").unwrap_or_else(|_| "pw-dump".to_string());
     let output = Command::new(&bin)
         .arg("--no-colors")
         .stdin(Stdio::null())
@@ -361,7 +361,7 @@ pub fn parse_default_sink_update(line: &str) -> Option<String> {
 /// Watch `default.audio.sink` changes and restart capture when following the default sink.
 pub fn spawn_default_sink_watcher(audio: Arc<AudioState>, stop: Arc<AtomicBool>) {
     std::thread::spawn(move || {
-        let bin = std::env::var("HYPERAMP_PWMETADATA").unwrap_or_else(|_| "pw-metadata".to_string());
+        let bin = std::env::var("SOPHIA_PWMETADATA").unwrap_or_else(|_| "pw-metadata".to_string());
         let mut backoff_secs: u64 = 1;
 
         while !stop.load(Ordering::Relaxed) {

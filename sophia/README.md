@@ -1,4 +1,4 @@
-# HyperAmp Live — technical deep dive
+# Sophia — technical deep dive
 
 > User install instructions and the developer quick start live in the
 > [root README](../README.md). This file documents how the live app works and how to tune it.
@@ -10,7 +10,7 @@ A Winamp-style, music-reactive visualizer with **one composition, two runtimes**
   through PipeWire, runs a 60 Hz 28-band FFT and streams analysis frames to the webview, which
   drives the GSAP timeline live.
 - **Offline video (HyperFrames)** — the same `index.html` renders frame-by-frame to an MP4
-  with the demo track (`renders/hyperamp-live.mp4`), synced from baked per-frame FFT data.
+  with the demo track (`renders/sophia.mp4`), synced from baked per-frame FFT data.
 
 ```
 index.html                 HyperFrames composition (single source of truth, deterministic)
@@ -30,7 +30,7 @@ scripts/bundle.sh          builds the .deb + .AppImage installers
 scripts/make-icon.mjs      generates src-tauri/icon-source.png
 src-tauri/                 Rust backend: PipeWire capture + sink discovery/default-sink watcher + live FFT + Tauri commands
 live/                      GENERATED Tauri frontend — do not edit (gitignored)
-renders/hyperamp-live.mp4  offline HyperFrames render
+renders/sophia.mp4  offline HyperFrames render
 ```
 
 ## Run the tests
@@ -66,13 +66,13 @@ Both `run-app.sh` and `bundle.sh` also look for an nvm-installed Node when they 
 with a minimal `PATH` (e.g. by double-clicking the desktop launcher).
 Built installers (in the gitignored workspace toolchain dir):
 
-- `<workspace>/.tools/tauri/target/release/bundle/deb/HyperAmp Live_<version>_amd64.deb`
+- `<workspace>/.tools/tauri/target/release/bundle/deb/Sophia_<version>_amd64.deb`
   (~2.7 MB; depends on `libwebkit2gtk-4.1-0`, `libgtk-3-0`, `pipewire-bin`).
-- `<workspace>/.tools/tauri/target/release/bundle/appimage/HyperAmp_Live-x86_64.AppImage`
+- `<workspace>/.tools/tauri/target/release/bundle/appimage/Sophia-x86_64.AppImage`
   (~75 MB, bundles GTK/WebKitGTK). On systems without FUSE run it with
   `APPIMAGE_EXTRACT_AND_RUN=1`.
 - Published copies of both are attached to GitHub releases as
-  `hyperamp-live_<version>_amd64.deb` and `HyperAmp_Live-x86_64.AppImage`
+  `sophia_<version>_amd64.deb` and `Sophia-x86_64.AppImage`
   (the `.github/workflows/release.yml` workflow builds them on `v*` tags).
 - Versioning: edit the version only in `package.json` (`npm run version:set -- <version>`
   updates `package-lock.json`, `src-tauri/Cargo.toml` and `src-tauri/Cargo.lock`;
@@ -87,9 +87,9 @@ Manual equivalent:
 ```bash
 source ../.tools/tauri-env.sh
 npm run sync:live
-npm run app:build          # binary: $CARGO_TARGET_DIR/release/hyperamp-live
-                           #         = <workspace>/.tools/tauri/target/release/hyperamp-live
-"$CARGO_TARGET_DIR/release/hyperamp-live"
+npm run app:build          # binary: $CARGO_TARGET_DIR/release/sophia
+                           #         = <workspace>/.tools/tauri/target/release/sophia
+"$CARGO_TARGET_DIR/release/sophia"
 ```
 
 `$CARGO_TARGET_DIR` is set to `<workspace>/.tools/tauri/target` by `.tools/tauri-env.sh` so
@@ -101,7 +101,7 @@ Cargo build artifacts stay out of the repo.
   Default-sink changes are followed automatically (capture restarts on the new output).
 - **Source** button (leftmost in the top header strip) — pick a PipeWire output sink, or
   **Follow default output**. The choice switches capture live without restarting the app and
-  is remembered (`localStorage`) unless `HYPERAMP_AUDIO_TARGET` was set at launch. Press `Esc`
+  is remembered (`localStorage`) unless `SOPHIA_AUDIO_TARGET` was set at launch. Press `Esc`
   or click outside to close the menu.
 - **Animation** button (in the top header strip) — click the left side to cycle to the next
   animation; click the right arrow to open the animation list and pick one
@@ -134,12 +134,12 @@ crisp at any size including fullscreen.
 
 | Variable | Purpose |
 | --- | --- |
-| `HYPERAMP_AUDIO_TARGET` | Optional initial capture target: a PipeWire sink node name, or `@DEFAULT_SINK@` (default: follow the default output device). The in-app Source picker switches targets at runtime and remembers the selection; when this env var is set it takes precedence at launch. |
-| `HYPERAMP_PWRECORD` | Path to `pw-record` (default: found on `PATH`). |
-| `HYPERAMP_PWMETADATA` | Path to `pw-metadata` (default: found on `PATH`), used to watch default-sink changes. |
-| `HYPERAMP_PWDUMP` | Path to `pw-dump` (default: found on `PATH`), used to list output sinks for the picker. |
-| `HYPERAMP_DEBUG_FRAMES=1` | Print analyzer stats every 30 frames to stdout. |
-| `HYPERAMP_DEBUG_RENDER=1` | Print renderer diagnostics (frame count, FPS, bar heights, levels, status) every 30 animation frames. |
+| `SOPHIA_AUDIO_TARGET` | Optional initial capture target: a PipeWire sink node name, or `@DEFAULT_SINK@` (default: follow the default output device). The in-app Source picker switches targets at runtime and remembers the selection; when this env var is set it takes precedence at launch. |
+| `SOPHIA_PWRECORD` | Path to `pw-record` (default: found on `PATH`). |
+| `SOPHIA_PWMETADATA` | Path to `pw-metadata` (default: found on `PATH`), used to watch default-sink changes. |
+| `SOPHIA_PWDUMP` | Path to `pw-dump` (default: found on `PATH`), used to list output sinks for the picker. |
+| `SOPHIA_DEBUG_FRAMES=1` | Print analyzer stats every 30 frames to stdout. |
+| `SOPHIA_DEBUG_RENDER=1` | Print renderer diagnostics (frame count, FPS, bar heights, levels, status) every 30 animation frames. |
 | `WEBKIT_DISABLE_DMABUF_RENDERER=1` | Optional workaround if the window is blank (some Nvidia-only setups). Leave unset normally: on this hybrid-GPU laptop DMA-BUF is ~4× faster (40 fps vs 9 fps). |
 
 ## How the live path works
@@ -188,7 +188,7 @@ Window/keyboard actions are Tauri commands (`start_capture`, `list_audio_sources
 `set_audio_target`, `toggle_fullscreen`, `exit_fullscreen`, `toggle_always_on_top`,
 `render_debug_enabled`, `debug_report`); the webview needs no extra Tauri permissions beyond
 `core:default` + drag region. `debug_report` sends diagnostics only when
-`HYPERAMP_DEBUG_RENDER=1`; the runtime queries `render_debug_enabled` once at boot so normal
+`SOPHIA_DEBUG_RENDER=1`; the runtime queries `render_debug_enabled` once at boot so normal
 runs skip the periodic JSON/IPC work entirely.
 
 ### Performance notes (WebKitGTK)
@@ -210,7 +210,7 @@ steps would be a canvas/WebGL renderer for the live path or `webkit2gtk` composi
 source ../.tools/env.sh
 npx --yes hyperframes@0.10.46 check
 npx --yes hyperframes@0.10.46 snapshot --at 1,4,8,12 --no-end -o .hyperframes/snaps
-npx --yes hyperframes@0.10.46 render --output renders/hyperamp-live.mp4
+npx --yes hyperframes@0.10.46 render --output renders/sophia.mp4
 ```
 
 The demo track is the 16 s "Neon Circuit" synthwave loop (`assets/music/neon-circuit.wav`),
@@ -270,7 +270,7 @@ handles both without requiring sudo, and reuses system packages when present:
   `.tools/tauri/sysroot/`, and repoints the dangling unversioned `.so` symlinks
   (`libgdk-3.so -> libgdk-3.so.0`) at the system runtime libraries. Builds use it through
   `PKG_CONFIG_SYSROOT_DIR`, `PKG_CONFIG_PATH` and `LIBRARY_PATH`.
-- **npm dev dependency** — runs `npm install` in `hyperamp-live/` if the Tauri CLI is missing.
+- **npm dev dependency** — runs `npm install` in `sophia/` if the Tauri CLI is missing.
 - **Env file** — writes `.tools/tauri-env.sh` (`TAURI_TOOLS_DIR`, `CARGO_TARGET_DIR`,
   `RUSTUP_HOME`/`CARGO_HOME`/`PATH` for local Rust, `PKG_CONFIG_*`/`LIBRARY_PATH` for the local
   sysroot).

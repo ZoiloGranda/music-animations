@@ -1,4 +1,4 @@
-/* HyperAmp Live — live-only animation modes: shared toolkit.
+/* Sophia — live-only animation modes: shared toolkit.
  *
  * Modes live in app/modes/*.js and are concatenated by scripts/sync-live.mjs into
  * live/modes.js (never loaded by the offline HyperFrames renderer, which keeps the

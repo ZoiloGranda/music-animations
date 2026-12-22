@@ -1,4 +1,4 @@
-/* HyperAmp Live — live runtime for the Tauri desktop build.
+/* Sophia — live runtime for the Tauri desktop build.
  *
  * Injected into live/index.html by scripts/sync-live.mjs (never loaded by the HyperFrames
  * renderer, which keeps the composition deterministic). It:
@@ -20,7 +20,7 @@
 
   var TAURI = window.__TAURI__ || null;
   if (!TAURI || !TAURI.event || !TAURI.core) {
-    console.error("[hyperamp-live] Tauri API not available — running without live audio");
+    console.error("[sophia] Tauri API not available — running without live audio");
     return;
   }
   var invoke = TAURI.core.invoke;
@@ -71,7 +71,7 @@
     get: compositionDuration,
   });
 
-  // Renderer diagnostics (the debug_report IPC) stay off unless HYPERAMP_DEBUG_RENDER=1.
+  // Renderer diagnostics (the debug_report IPC) stay off unless SOPHIA_DEBUG_RENDER=1.
   var debug = { render: false };
   function initDebug() {
     return invoke("render_debug_enabled")
@@ -155,8 +155,8 @@
   // The Rust backend lists PipeWire output sinks (`list_audio_sources`) and switches the
   // capture target live (`set_audio_target`). "@DEFAULT_SINK@" follows the default output;
   // the backend watches default-sink changes and restarts pw-record automatically. The
-  // choice is remembered in localStorage unless HYPERAMP_AUDIO_TARGET was set at launch.
-  var SOURCE_STORAGE_KEY = "hyperamp-live-source";
+  // choice is remembered in localStorage unless SOPHIA_AUDIO_TARGET was set at launch.
+  var SOURCE_STORAGE_KEY = "sophia-source";
   var audioSource = {
     target: "@DEFAULT_SINK@",
     defaultSink: "",
@@ -252,7 +252,7 @@
       menu.appendChild(empty);
     }
     if (!foundActive) {
-      // Configured via HYPERAMP_AUDIO_TARGET (or a disconnected device): keep it visible.
+      // Configured via SOPHIA_AUDIO_TARGET (or a disconnected device): keep it visible.
       addItem(audioSource.target, audioSource.target, "selected at launch", true);
     }
   }
@@ -355,7 +355,7 @@
         renderSourceMenu();
       })
       .catch(function (err) {
-        console.error("[hyperamp-live] could not list audio sources", err);
+        console.error("[sophia] could not list audio sources", err);
         renderSourceButton();
         renderSourceMenu();
       });
@@ -423,7 +423,7 @@
   // Modes are registered in app/modes/*.js (window.__AMP_MODES__.list). Index 0 is the
   // composition's own DOM bars; canvas modes render over the analyzer panel while the
   // runtime keeps seeking the GSAP timeline as usual.
-  var MODE_STORAGE_KEY = "hyperamp-live-mode";
+  var MODE_STORAGE_KEY = "sophia-mode";
   var modeDefs =
     (window.__AMP_MODES__ && window.__AMP_MODES__.list) || [
       { id: "spectrum", label: "SPECTRUM BARS", create: null },
@@ -535,7 +535,7 @@
       try {
         mode.instance.destroy();
       } catch (err) {
-        console.error("[hyperamp-live] mode destroy failed", err);
+        console.error("[sophia] mode destroy failed", err);
       }
     }
     mode.instance = null;
@@ -552,7 +552,7 @@
       try {
         mode.instance = def.create(mode.canvas);
       } catch (err) {
-        console.error("[hyperamp-live] failed to start mode " + def.id, err);
+        console.error("[sophia] failed to start mode " + def.id, err);
         mode.instance = null;
       }
     } else if (mode.canvas) {
@@ -643,7 +643,7 @@
   // ------------------------------------------------------------------ oscilloscope toggle
   // Hides the oscilloscope waveform everywhere: the default OSC panel and the wave trace
   // drawn inside the canvas modes. The choice is remembered in localStorage.
-  var SCOPE_STORAGE_KEY = "hyperamp-live-scope";
+  var SCOPE_STORAGE_KEY = "sophia-scope";
   var scope = { enabled: true, button: null };
 
   function renderScopeLabel() {
@@ -897,7 +897,7 @@
     }
     var sub = document.querySelector(".time-sub");
     if (sub) sub.textContent = "PIPEWIRE MONITOR · 44.1 KHZ · LIVE";
-    document.title = "HyperAmp Live";
+    document.title = "Sophia";
 
     var statusEl = byId("live-status");
     if (statusEl) statusEl.style.transition = "opacity 0.6s ease";
@@ -970,12 +970,12 @@
     var timelines = window.__timelines || {};
     var tl = timelines.main;
     if (!tl) {
-      console.error("[hyperamp-live] composition timeline (window.__timelines.main) not found");
+      console.error("[sophia] composition timeline (window.__timelines.main) not found");
       return;
     }
     var DUR = compositionDuration();
     if (!DUR) {
-      console.error("[hyperamp-live] #root is missing a valid data-duration");
+      console.error("[sophia] #root is missing a valid data-duration");
     }
     var bars = document.querySelectorAll(".bar");
     var poly = document.getElementById("scope-line");

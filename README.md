@@ -1,4 +1,4 @@
-# HyperAmp Live
+# Sophia
 
 A Winamp-style music visualizer for the Linux desktop that reacts **in real time** to whatever
 is playing on your computer — Spotify, a browser tab, VLC, a game, anything routed to your
@@ -11,7 +11,7 @@ The **same composition** also renders offline, frame by frame, to an MP4 with Hy
 see [Offline MP4](#5-offline-mp4-hyperframes) — so one `index.html` gives both the live desktop
 app and a perfectly synced music video.
 
-![HyperAmp Live reacting to system audio](docs/screenshot-live.png)
+![Sophia reacting to system audio](docs/screenshot-live.png)
 
 ---
 
@@ -23,8 +23,8 @@ Two Linux x86_64 packages are published:
 
 | Asset | Format | Best for |
 | --- | --- | --- |
-| `HyperAmp_Live-x86_64.AppImage` | Portable single file (~75 MB) | Any glibc distro (Fedora, Arch, Ubuntu, …) |
-| `hyperamp-live_<version>_amd64.deb` | Debian package (~2.7 MB) | Debian / Ubuntu (tiny download, uses system libraries) |
+| `Sophia-x86_64.AppImage` | Portable single file (~75 MB) | Any glibc distro (Fedora, Arch, Ubuntu, …) |
+| `sophia_<version>_amd64.deb` | Debian package (~2.7 MB) | Debian / Ubuntu (tiny download, uses system libraries) |
 
 **What it needs to run**
 
@@ -40,47 +40,47 @@ Two Linux x86_64 packages are published:
 
 ```bash
 # 1. Download the AppImage from the latest release page, then:
-chmod +x HyperAmp_Live-x86_64.AppImage
-./HyperAmp_Live-x86_64.AppImage
+chmod +x Sophia-x86_64.AppImage
+./Sophia-x86_64.AppImage
 ```
 
 - **No FUSE?** (`dlopen(): error loading libfuse.so.2` or nothing happens on older/newer
   setups) run it extracted instead:
   ```bash
-  APPIMAGE_EXTRACT_AND_RUN=1 ./HyperAmp_Live-x86_64.AppImage
+  APPIMAGE_EXTRACT_AND_RUN=1 ./Sophia-x86_64.AppImage
   ```
 - **Optional:** to get it in your app launcher, move it to `~/Applications/` and use a desktop
-  entry (e.g. `~/.local/share/applications/hyperamp-live.desktop`):
+  entry (e.g. `~/.local/share/applications/sophia.desktop`):
   ```ini
   [Desktop Entry]
   Type=Application
-  Name=HyperAmp Live
+  Name=Sophia
   Comment=Live music-reactive visualizer
-  Exec=/home/YOUR_USER/Applications/HyperAmp_Live-x86_64.AppImage
-  Icon=hyperamp-live
+  Exec=/home/YOUR_USER/Applications/Sophia-x86_64.AppImage
+  Icon=sophia
   Categories=AudioVideo;Audio;Music;
   Terminal=false
   ```
 
 ### Option B — Debian / Ubuntu package
 
-Download `hyperamp-live_<version>_amd64.deb` from the latest release and install it (replace
+Download `sophia_<version>_amd64.deb` from the latest release and install it (replace
 `<version>` with the version shown on the release page):
 
 ```bash
-sudo apt install ./hyperamp-live_<version>_amd64.deb
+sudo apt install ./sophia_<version>_amd64.deb
 ```
 
-This installs `/usr/bin/hyperamp-live`, the **HyperAmp Live** app-menu entry (Audio & Video →
+This installs `/usr/bin/sophia`, the **Sophia** app-menu entry (Audio & Video →
 Music), and the icons. Launch it from your app menu or run:
 
 ```bash
-hyperamp-live
+sophia
 ```
 
 ### Using the app
 
-1. Launch HyperAmp Live and start playing music in any app on the computer.
+1. Launch Sophia and start playing music in any app on the computer.
 2. The default **Spectrum Bars** animation — 28 LED bars, peak caps, BASS/MID/HIGH meters,
    oscilloscope and background glow — follows whatever is going to your **default audio
    output**. It follows default-output changes automatically while running, and the **Source**
@@ -137,10 +137,10 @@ A small status line in the bottom-right corner tells you what capture is doing:
 
 | Variable | Default | Purpose |
 | --- | --- | --- |
-| `HYPERAMP_AUDIO_TARGET` | `@DEFAULT_SINK@` | Optional launch-time audio source: a PipeWire sink node name (or `@DEFAULT_SINK@`). The in-app **Source** picker can switch devices live and remembers the choice; when this env var is set it takes precedence at launch. |
+| `SOPHIA_AUDIO_TARGET` | `@DEFAULT_SINK@` | Optional launch-time audio source: a PipeWire sink node name (or `@DEFAULT_SINK@`). The in-app **Source** picker can switch devices live and remembers the choice; when this env var is set it takes precedence at launch. |
 | `WEBKIT_DISABLE_DMABUF_RENDERER` | unset | Set to `1` only if the window is blank/black (some Nvidia-only setups). Leaving it unset is faster (~40 fps vs ~9 fps on this laptop). |
-| `HYPERAMP_DEBUG_FRAMES=1` | unset | Developer diagnostics: print analyzer stats to stdout. |
-| `HYPERAMP_DEBUG_RENDER=1` | unset | Developer diagnostics: print renderer FPS/bar heights/status to stdout. |
+| `SOPHIA_DEBUG_FRAMES=1` | unset | Developer diagnostics: print analyzer stats to stdout. |
+| `SOPHIA_DEBUG_RENDER=1` | unset | Developer diagnostics: print renderer FPS/bar heights/status to stdout. |
 
 You normally do not need any env var: click **SOURCE** in the header strip to choose
 **Follow default output** or a specific PipeWire sink. The env var is still handy for launch
@@ -148,7 +148,7 @@ scripts / desktop launchers:
 
 ```bash
 wpctl status            # find the sink you want, e.g. "SteelSeries Arctis 1 Wireless Analog Stereo"
-HYPERAMP_AUDIO_TARGET=alsa_output.usb-SteelSeries_SteelSeries_Arctis_1_Wireless-00.analog-stereo hyperamp-live
+SOPHIA_AUDIO_TARGET=alsa_output.usb-SteelSeries_SteelSeries_Arctis_1_Wireless-00.analog-stereo sophia
 ```
 
 ### Troubleshooting
@@ -160,18 +160,18 @@ HYPERAMP_AUDIO_TARGET=alsa_output.usb-SteelSeries_SteelSeries_Arctis_1_Wireless-
   (`command -v pw-record`; Debian/Ubuntu: `sudo apt install pipewire-bin`). Following the
   default output automatically follows default-sink changes while the app is running; an
   explicitly selected device stays fixed.
-- **Window is blank / black** — launch with `WEBKIT_DISABLE_DMABUF_RENDERER=1 hyperamp-live`
-  (or `WEBKIT_DISABLE_DMABUF_RENDERER=1 ./HyperAmp_Live-x86_64.AppImage`). This is a WebKitGTK
+- **Window is blank / black** — launch with `WEBKIT_DISABLE_DMABUF_RENDERER=1 sophia`
+  (or `WEBKIT_DISABLE_DMABUF_RENDERER=1 ./Sophia-x86_64.AppImage`). This is a WebKitGTK
   renderer workaround for some Nvidia-only systems.
 - **AppImage does not start** — make sure it is executable (`chmod +x`) and try
-  `APPIMAGE_EXTRACT_AND_RUN=1 ./HyperAmp_Live-x86_64.AppImage` if FUSE is missing.
+  `APPIMAGE_EXTRACT_AND_RUN=1 ./Sophia-x86_64.AppImage` if FUSE is missing.
 - **Capture restarts in a loop** — look at the red status message; usually PipeWire is not
   running (`systemctl --user status pipewire`) or `pw-record` is missing. Launching the app
   from a terminal shows the same messages on stderr.
 - **Performance** — the live visual runs in the system WebKitGTK webview (Tauri does not ship
   Chromium); at 1280×720 expect ~60 fps when idle and ~35–45 fps for Spectrum Bars while music
   is playing (the lighter canvas modes such as Wave Field measure ~50–56 fps). See
-  [Performance notes](hyperamp-live/README.md#performance-notes-webkitgtk).
+  [Performance notes](sophia/README.md#performance-notes-webkitgtk).
 
 ---
 
@@ -207,7 +207,7 @@ HYPERAMP_AUDIO_TARGET=alsa_output.usb-SteelSeries_SteelSeries_Arctis_1_Wireless-
 ```bash
 git clone https://github.com/ZoiloGranda/music-animations.git
 cd music-animations
-bash hyperamp-live/scripts/setup-toolchain.sh
+bash sophia/scripts/setup-toolchain.sh
 ```
 
 `setup-toolchain.sh` is idempotent (~45 s from scratch, instant afterwards). It:
@@ -215,7 +215,7 @@ bash hyperamp-live/scripts/setup-toolchain.sh
 1. ensures Rust is available (system `cargo`, or rustup into `.tools/tauri/rust/`),
 2. ensures WebKitGTK 4.1 / GTK 3 dev files are available (system pkg-config, or a local
    sysroot in `.tools/tauri/sysroot/`),
-3. installs the npm dev dependencies (`@tauri-apps/cli`) in `hyperamp-live/`,
+3. installs the npm dev dependencies (`@tauri-apps/cli`) in `sophia/`,
 4. writes `.tools/tauri-env.sh` — exports `CARGO_TARGET_DIR=.tools/tauri/target` and the
    toolchain/`PKG_CONFIG_*` variables so the build is self-contained and reproducible.
 
@@ -225,48 +225,48 @@ over.
 ### 2. Run the app in development
 
 ```bash
-bash hyperamp-live/scripts/run-app.sh
+bash sophia/scripts/run-app.sh
 ```
 
 That script builds the generated live frontend (`scripts/sync-live.mjs`), compiles the Tauri
 app in release mode (`tauri build --no-bundle`; first build ~3 min, incremental ~30–45 s) and
-launches the binary from `.tools/tauri/target/release/hyperamp-live`. If the toolchain is not
+launches the binary from `.tools/tauri/target/release/sophia`. If the toolchain is not
 set up yet it runs `setup-toolchain.sh` automatically.
 
 ```bash
-bash hyperamp-live/scripts/run-app.sh --debug      # + [frame] analyzer and [render] FPS diagnostics on stdout
-bash hyperamp-live/scripts/run-app.sh --no-build   # launch the existing binary
-bash hyperamp-live/scripts/run-app.sh --bundle     # build .deb + .AppImage installers (see below)
+bash sophia/scripts/run-app.sh --debug      # + [frame] analyzer and [render] FPS diagnostics on stdout
+bash sophia/scripts/run-app.sh --no-build   # launch the existing binary
+bash sophia/scripts/run-app.sh --bundle     # build .deb + .AppImage installers (see below)
 ```
 
 Manual equivalent, if you want the individual steps:
 
 ```bash
 source .tools/tauri-env.sh
-cd hyperamp-live
+cd sophia
 npm run sync:live            # regenerate live/ from index.html + app/
 npx tauri build --no-bundle  # compile Rust + embed live/
-"$CARGO_TARGET_DIR/release/hyperamp-live"
+"$CARGO_TARGET_DIR/release/sophia"
 ```
 
 ### 3. Where to change what
 
 | I want to change… | Edit this |
 | --- | --- |
-| The look, layout, colours, animations, SVG scope, offline text | `hyperamp-live/index.html` (HTML/CSS + GSAP timeline) |
-| Live animation modes (Spectrum Bars is the composition; extra modes render on a canvas) and future modes | `hyperamp-live/app/modes/*.js` (`00-core.js` shared helpers + one file per mode; call `M.define({ id, label, create(canvas) })`) |
-| Live color themes for the app chrome and all animations | `hyperamp-live/app/themes.js` (`DEFINITIONS`: accents, surfaces, bar/segment palettes) |
-| Live-only text (header strip, stats panel), mode/theme buttons, status line, keyboard shortcuts, live loop | `hyperamp-live/app/live-runtime.js` |
-| Live-only CSS and WebKit performance overrides | `hyperamp-live/app/live.css` |
-| How the bars feel: band range, smoothing (attack/release), peak decay, auto-gain range, silence gate, FFT size | constants at the top of `hyperamp-live/src-tauri/src/analyzer.rs` |
-| Audio capture (PipeWire target, `pw-record` arguments, respawn/backoff), 60 Hz tick, window commands | `hyperamp-live/src-tauri/src/main.rs` |
-| Window title/size, app identifier, bundle metadata, `.deb` dependencies | `hyperamp-live/src-tauri/tauri.conf.json` |
-| App icon artwork | `hyperamp-live/scripts/make-icon.mjs` → `cd hyperamp-live && npm run app:icon` |
-| The offline demo song | Replace `hyperamp-live/assets/music/neon-circuit.wav`, re-bake `assets/viz-data.js` with the skill's `analyze-audio.mjs`, update `data-duration`/marquee duration text in `index.html` if the length changes |
-| Building the live frontend from the composition | `hyperamp-live/scripts/sync-live.mjs` |
+| The look, layout, colours, animations, SVG scope, offline text | `sophia/index.html` (HTML/CSS + GSAP timeline) |
+| Live animation modes (Spectrum Bars is the composition; extra modes render on a canvas) and future modes | `sophia/app/modes/*.js` (`00-core.js` shared helpers + one file per mode; call `M.define({ id, label, create(canvas) })`) |
+| Live color themes for the app chrome and all animations | `sophia/app/themes.js` (`DEFINITIONS`: accents, surfaces, bar/segment palettes) |
+| Live-only text (header strip, stats panel), mode/theme buttons, status line, keyboard shortcuts, live loop | `sophia/app/live-runtime.js` |
+| Live-only CSS and WebKit performance overrides | `sophia/app/live.css` |
+| How the bars feel: band range, smoothing (attack/release), peak decay, auto-gain range, silence gate, FFT size | constants at the top of `sophia/src-tauri/src/analyzer.rs` |
+| Audio capture (PipeWire target, `pw-record` arguments, respawn/backoff), 60 Hz tick, window commands | `sophia/src-tauri/src/main.rs` |
+| Window title/size, app identifier, bundle metadata, `.deb` dependencies | `sophia/src-tauri/tauri.conf.json` |
+| App icon artwork | `sophia/scripts/make-icon.mjs` → `cd sophia && npm run app:icon` |
+| The offline demo song | Replace `sophia/assets/music/neon-circuit.wav`, re-bake `assets/viz-data.js` with the skill's `analyze-audio.mjs`, update `data-duration`/marquee duration text in `index.html` if the length changes |
+| Building the live frontend from the composition | `sophia/scripts/sync-live.mjs` |
 
 After any change to `index.html`, `app/` or `src-tauri/`, just run
-`bash hyperamp-live/scripts/run-app.sh` again — it regenerates `live/` and rebuilds.
+`bash sophia/scripts/run-app.sh` again — it regenerates `live/` and rebuilds.
 
 ### 4. Rules when editing the composition
 
@@ -274,7 +274,7 @@ After any change to `index.html`, `app/` or `src-tauri/`, just run
   `hyperframes check` rejects `requestAnimationFrame`, `performance.now()`, `Date.now()`,
   `setTimeout`/`setInterval`, CSS `transition`, network fetches and unseeded randomness inside
   a composition. All live-only code (the rAF loop, Tauri events, wall clock, status UI,
-  perf CSS, color themes and canvas animation modes) lives in `hyperamp-live/app/` and is
+  perf CSS, color themes and canvas animation modes) lives in `sophia/app/` and is
   injected only into the generated `live/` folder. `index.html` just checks for the
   `window.__AMP_LIVE__` hook (`{ duration, getFrame() }`) that the injected runtime defines;
   without it (offline render, HyperFrames Studio) it uses the baked `assets/viz-data.js` as
@@ -305,16 +305,16 @@ env (if you have not run it yet):
 bash .opencode/skills/hyperframes/scripts/setup-env.sh   # static ffmpeg/ffprobe + private Chrome cache → .tools/env.sh
 ```
 
-Then, from `hyperamp-live/`:
+Then, from `sophia/`:
 
 ```bash
 source ../.tools/env.sh
 npx --yes hyperframes@0.10.46 check
 npx --yes hyperframes@0.10.46 snapshot --at 1,4,8,12 --no-end -o .hyperframes/snaps   # inspect contact-sheet.jpg
-npx --yes hyperframes@0.10.46 render --output renders/hyperamp-live.mp4
+npx --yes hyperframes@0.10.46 render --output renders/sophia.mp4
 ```
 
-Rendered result (committed in `hyperamp-live/renders/hyperamp-live.mp4`, 1920×1080 @ 30 fps,
+Rendered result (committed in `sophia/renders/sophia.mp4`, 1920×1080 @ 30 fps,
 16 s, H.264 + AAC stereo with the "Neon Circuit" demo loop):
 
 ![Offline HyperFrames render](docs/screenshot-offline.png)
@@ -324,9 +324,9 @@ Verify a render instead of trusting the log:
 ```bash
 source ../.tools/env.sh
 ffprobe -v error -show_entries format=duration:stream=codec_type,codec_name,width,height,r_frame_rate,channels \
-  -of default=noprint_wrappers=1 renders/hyperamp-live.mp4
-ffmpeg -hide_banner -i renders/hyperamp-live.mp4 -vn -af volumedetect -f null - 2>&1 | grep -E 'mean_volume|max_volume'
-ffmpeg -v error -ss 6 -i renders/hyperamp-live.mp4 -frames:v 1 -vf scale=960:-1 /tmp/frame-6s.png -y   # then look at it
+  -of default=noprint_wrappers=1 renders/sophia.mp4
+ffmpeg -hide_banner -i renders/sophia.mp4 -vn -af volumedetect -f null - 2>&1 | grep -E 'mean_volume|max_volume'
+ffmpeg -v error -ss 6 -i renders/sophia.mp4 -frames:v 1 -vf scale=960:-1 /tmp/frame-6s.png -y   # then look at it
 ```
 
 To visualise another song offline: put the file at `assets/music/neon-circuit.<ext>` (update
@@ -341,25 +341,25 @@ no changes — it always reacts to the system output.
 ### 6. Build installers and publish a release
 
 ```bash
-bash hyperamp-live/scripts/bundle.sh      # or: cd hyperamp-live && npm run app:bundle
+bash sophia/scripts/bundle.sh      # or: cd sophia && npm run app:bundle
 ```
 
 Outputs (inside the gitignored `.tools/tauri/target/release/bundle/`):
 
-- `deb/HyperAmp Live_<version>_amd64.deb` — Debian package. `scripts/bundle.sh` runs Tauri's deb
+- `deb/Sophia_<version>_amd64.deb` — Debian package. `scripts/bundle.sh` runs Tauri's deb
   bundler directly.
-- `appimage/HyperAmp_Live-x86_64.AppImage` — portable AppImage. Tauri's built-in AppImage step
+- `appimage/Sophia-x86_64.AppImage` — portable AppImage. Tauri's built-in AppImage step
   fails on this machine (`failed to run linuxdeploy`), so `bundle.sh` prepares the AppDir with
   Tauri and then runs linuxdeploy itself with `APPIMAGE_EXTRACT_AND_RUN=1 NO_STRIP=1`.
 
 ### Publishing a release
 
-The version is single-sourced from `hyperamp-live/package.json`:
+The version is single-sourced from `sophia/package.json`:
 `src-tauri/tauri.conf.json` reads it from `../package.json`, and `scripts/version.mjs` keeps
 `src-tauri/Cargo.toml`, `src-tauri/Cargo.lock` and `package-lock.json` in sync.
 
 ```bash
-cd hyperamp-live
+cd sophia
 npm run version:set -- 0.2.0   # update package.json + all synced files
 npm run version:check          # verify everything matches
 cd ..
@@ -370,8 +370,8 @@ git push origin master v0.2.0
 
 Pushing a `v*` tag triggers `.github/workflows/release.yml`, which re-runs the CI checks,
 verifies that the tag matches `package.json`, builds the `.deb` and `.AppImage`, and attaches
-them to the GitHub release as `hyperamp-live_<version>_amd64.deb` and
-`HyperAmp_Live-x86_64.AppImage`. Local builds with `bash hyperamp-live/scripts/bundle.sh`
+them to the GitHub release as `sophia_<version>_amd64.deb` and
+`Sophia-x86_64.AppImage`. Local builds with `bash sophia/scripts/bundle.sh`
 still work for testing before tagging.
 
 ### 7. Testing / smoke checklist
@@ -381,14 +381,14 @@ Automated checks run in GitHub Actions (`.github/workflows/ci.yml`) on pushes an
 
 - **Version sync** — `node scripts/version.mjs check` verifies `package.json`, `Cargo.toml`,
   `Cargo.lock`, `package-lock.json` and `tauri.conf.json` all agree.
-- **Rust analyzer tests** — `cargo test --locked` in `hyperamp-live/src-tauri`.
+- **Rust analyzer tests** — `cargo test --locked` in `sophia/src-tauri`.
 - **JS syntax + canvas mode smoke test** — `node --check` on `app/**/*.js` / `scripts/*.mjs`,
   then a headless-Chrome harness that creates every animation mode with synthetic frames
   (loud, silent, scope off) under every theme and asserts no exceptions, high-resolution
   canvas sizing and visible output pixels.
 - **Composition check** — `npx --yes hyperframes@0.10.46 check` on `index.html`.
 
-Local equivalents from `hyperamp-live/`:
+Local equivalents from `sophia/`:
 
 ```bash
 npm test                                   # = npm run test:js + npm run test:modes
@@ -403,7 +403,7 @@ and entries in `app/themes.js` are covered automatically.
 Live path — run the app with diagnostics and play audio through the default sink:
 
 ```bash
-cd hyperamp-live
+cd sophia
 bash scripts/run-app.sh --debug &
 sleep 3
 pw-play assets/music/neon-circuit.wav
@@ -457,7 +457,7 @@ index.html  ◄── injected app/live-runtime.js ──►  drives GSAP timeli
   Neon Horizon, Wave Field, Rain Cascade, Bouncing Balls, Prism Rings) that replace the DOM bars/scope while active.
   Switching mode or theme takes effect immediately without restarting the live loop.
 - Deeper reference (architecture, env vars, tuning constants, performance measurements):
-  [`hyperamp-live/README.md`](hyperamp-live/README.md).
+  [`sophia/README.md`](sophia/README.md).
 
 ## Repository layout
 
@@ -469,14 +469,14 @@ music-animations/
 ├── AGENTS.md                      # instructions for AI agents working in this workspace
 ├── .github/workflows/ci.yml       # CI: Rust tests, JS syntax + headless Chrome smoke test, composition check
 ├── .opencode/skills/hyperframes/  # project-local HyperFrames skill (workflow, scripts, templates)
-├── hyperamp-live/                 # the app + offline composition
+├── sophia/                 # the app + offline composition
 │   ├── index.html                 # HyperFrames composition (source of truth, deterministic)
 │   ├── app/                       # live runtime, color themes, modes/*.js animation modules + live-only CSS (injected into live/ at build)
 │   ├── assets/                    # fonts, local GSAP, demo music, baked viz-data.js
 │   ├── scripts/                   # setup-toolchain.sh, run-app.sh, bundle.sh, sync-live.mjs, make-icon.mjs, check-js.mjs, smoke-modes.mjs
 │   ├── tests/modes-smoke.html     # browser harness page for the headless Chrome mode smoke test
 │   ├── src-tauri/                 # Rust backend: capture, analyzer, commands, Tauri config, icons
-│   ├── renders/hyperamp-live.mp4  # offline render (1080p30, 16 s)
+│   ├── renders/sophia.mp4  # offline render (1080p30, 16 s)
 │   ├── live/                      # GENERATED Tauri frontend (gitignored)
 │   └── README.md                  # deep-dive for the live app
 ├── .tools/                        # gitignored, created by the setup scripts: ffmpeg, Chrome cache, Rust, sysroot, Cargo target
@@ -502,9 +502,9 @@ npx --yes hyperframes@0.10.46 render --output renders/neon-nights.mp4
 ```
 
 - Output: `<project>/renders/<name>.mp4` (music mixed in). The default template is the same
-  Winamp-style "HyperAmp" player used here.
+  Winamp-style player used here.
 - `npx --yes hyperframes@0.10.46 preview --background` gives a live Studio preview URL
   (`--status`, `--stop` to manage it).
 - HyperFrames itself renders pre-analyzed videos from an audio file; it cannot listen to live
-  audio. The live desktop path in `hyperamp-live/` is what makes the bars react to whatever is
+  audio. The live desktop path in `sophia/` is what makes the bars react to whatever is
   playing on the computer.

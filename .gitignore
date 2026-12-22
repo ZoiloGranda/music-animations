@@ -5,9 +5,9 @@
 # Node / build output
 node_modules/
 .hyperframes/
-hyperamp-live/live/
-hyperamp-live/src-tauri/target/
-hyperamp-live/src-tauri/gen/
+sophia/live/
+sophia/src-tauri/target/
+sophia/src-tauri/gen/
 # local-only run notes with machine-specific absolute paths
-hyperamp-live/RUN-LOCAL.md
+sophia/RUN-LOCAL.md
 *.log

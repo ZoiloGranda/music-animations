@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Build (incrementally) and launch HyperAmp Live with the workspace-local toolchain.
+# Build (incrementally) and launch Sophia with the workspace-local toolchain.
 #   bash scripts/run-app.sh            build if needed + run
 #   bash scripts/run-app.sh --no-build just run the existing binary
 #   bash scripts/run-app.sh --bundle   build .deb + .AppImage installers
@@ -48,7 +48,7 @@ if [ "$BUNDLE" = 1 ]; then
 fi
 
 cd "$PROJ"
-BIN="$CARGO_TARGET_DIR/release/hyperamp-live"
+BIN="$CARGO_TARGET_DIR/release/sophia"
 
 if [ "$BUILD" = 1 ]; then
   # Tauri embeds `live/` at compile time through the `generate_context!` macro. Cargo
@@ -64,7 +64,7 @@ if [ ! -x "$BIN" ]; then
 fi
 
 if [ "$DEBUG" = 1 ]; then
-  export HYPERAMP_DEBUG_FRAMES=1 HYPERAMP_DEBUG_RENDER=1
+  export SOPHIA_DEBUG_FRAMES=1 SOPHIA_DEBUG_RENDER=1
 fi
 
 exec "$BIN"

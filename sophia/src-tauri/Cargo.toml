@@ -1,5 +1,5 @@
 [package]
-name = "hyperamp-live"
+name = "sophia"
 version = "0.1.1"
 description = "Live music-reactive desktop visualizer built on a HyperFrames composition"
 authors = ["zoilo"]

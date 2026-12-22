@@ -1,4 +1,4 @@
-// HyperAmp Live — Tauri v2 desktop shell.
+// Sophia — Tauri v2 desktop shell.
 //
 // The Rust side captures the computer's audio output with `pw-record` (PipeWire monitor of
 // the default sink), runs a 60 Hz live FFT analysis and streams compact frames to the
@@ -63,7 +63,7 @@ fn emit_status(app: &AppHandle, state: &'static str, message: impl Into<String>,
 }
 
 fn pw_record_bin() -> String {
-    std::env::var("HYPERAMP_PWRECORD").unwrap_or_else(|_| "pw-record".to_string())
+    std::env::var("SOPHIA_PWRECORD").unwrap_or_else(|_| "pw-record".to_string())
 }
 
 /// Detects sustained silence after capture is live, with hysteresis for the "audible" edge.
@@ -375,7 +375,7 @@ fn sleep_interruptible(
 /// Analysis loop: 60 Hz frames from the ring buffer → webview event.
 fn spawn_analyzer(app: AppHandle, shared: Arc<Mutex<Ring>>, stop: Arc<AtomicBool>) {
     std::thread::spawn(move || {
-        let debug_frames = std::env::var("HYPERAMP_DEBUG_FRAMES").map(|v| v == "1").unwrap_or(false);
+        let debug_frames = std::env::var("SOPHIA_DEBUG_FRAMES").map(|v| v == "1").unwrap_or(false);
         let mut analyzer = LiveAnalyzer::new();
         let start = Instant::now();
         let mut tick: u64 = 0;
@@ -472,13 +472,13 @@ fn toggle_always_on_top(window: WebviewWindow) -> Result<bool, String> {
     Ok(on)
 }
 
-/// Lets the webview skip building/sending diagnostics unless HYPERAMP_DEBUG_RENDER=1.
+/// Lets the webview skip building/sending diagnostics unless SOPHIA_DEBUG_RENDER=1.
 #[tauri::command]
 fn render_debug_enabled() -> bool {
-    std::env::var("HYPERAMP_DEBUG_RENDER").map(|v| v == "1").unwrap_or(false)
+    std::env::var("SOPHIA_DEBUG_RENDER").map(|v| v == "1").unwrap_or(false)
 }
 
-/// Renderer diagnostics hook (used by the automated smoke test; silent unless HYPERAMP_DEBUG_RENDER=1).
+/// Renderer diagnostics hook (used by the automated smoke test; silent unless SOPHIA_DEBUG_RENDER=1).
 #[tauri::command]
 fn debug_report(payload: serde_json::Value) {
     if render_debug_enabled() {
@@ -516,7 +516,7 @@ fn main() {
             debug_report
         ])
         .build(tauri::generate_context!())
-        .expect("error while building HyperAmp Live");
+        .expect("error while building Sophia");
 
     app.run(move |_handle, event| {
         if let tauri::RunEvent::Exit = event {
