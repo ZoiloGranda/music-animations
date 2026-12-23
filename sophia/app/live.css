@@ -419,7 +419,7 @@ html.live .theme-item.active {
 }
 html.live .mode-item-key {
   flex: none;
-  width: 24px;
+  width: 32px;
   height: 24px;
   line-height: 20px;
   box-sizing: border-box;
@@ -430,9 +430,6 @@ html.live .mode-item-key {
   font-family: var(--pixel);
   font-size: 13px;
   color: var(--label);
-}
-html.live .mode-item-key.empty {
-  visibility: hidden;
 }
 html.live .mode-item.active .mode-item-key {
   border-color: var(--lime);

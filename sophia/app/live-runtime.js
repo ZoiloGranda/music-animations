@@ -476,8 +476,8 @@
         item.setAttribute("aria-checked", active ? "true" : "false");
         item.title = def.label + (index < 9 ? " (key " + (index + 1) + ")" : "");
         var key = document.createElement("span");
-        key.className = "mode-item-key" + (index < 9 ? "" : " empty");
-        key.textContent = index < 9 ? String(index + 1) : "";
+        key.className = "mode-item-key";
+        key.textContent = String(index + 1);
         item.appendChild(key);
         var label = document.createElement("span");
         label.className = "mode-item-label";
