@@ -17,6 +17,7 @@
 
   var STORAGE_KEY = "sophia-theme";
   var WHITE = [255, 255, 255];
+  var BLACK = [0, 0, 0];
 
   var DEFINITIONS = [
     {
@@ -184,6 +185,23 @@
       bar: ["#b7c8ff", "#6aa8ff", "#4d8dff", "#2f6fe0", "#1b3f9e"],
       seg: ["#b7c8ff", "#7fb4ff", "#4d8dff", "#36d6ff", "#2f6fe0"],
     },
+    {
+      id: "daylight",
+      label: "DAYLIGHT LAB",
+      light: true,
+      accent: "#005cff",
+      accent2: "#d7268f",
+      accent3: "#d94e00",
+      bg: "#eef2f7",
+      bgDeep: "#c9d4e3",
+      panel: "#f8fafc",
+      border: "#c5cfdd",
+      winBg: "#dde5f0",
+      ink: "#101827",
+      muted: "#5f6f85",
+      bar: ["#ff6a00", "#ff3b8d", "#b23cff", "#005cff", "#0aa6c9"],
+      seg: ["#0aa6c9", "#005cff", "#7c4dff", "#d7268f", "#ff6a00"],
+    },
   ];
 
   function hexToRgb(hex) {
@@ -227,14 +245,15 @@
     var muted = hexToRgb(def.muted);
     var bar = def.bar.map(hexToRgb);
     var seg = def.seg.map(hexToRgb);
+    var light = !!def.light;
     var label = mix(muted, ink, 0.18);
-    var peak = mix(accent, WHITE, 0.78);
+    var peak = light ? mix(accent, BLACK, 0.32) : mix(accent, WHITE, 0.78);
 
     var vars = {
       /* base surfaces + text */
       "--bg": def.bg,
       "--bg-rgb": rgbStr(bg),
-      "--bg-deep": rgbToHex(scale(bg, 0.45)),
+      "--bg-deep": def.bgDeep || rgbToHex(scale(bg, 0.45)),
       "--panel-bg": def.panel,
       "--panel-rgb": rgbStr(panel),
       "--panel-border": def.border,
@@ -244,7 +263,7 @@
       "--label": rgbToHex(label),
       "--stat-key": rgbToHex(label),
       "--stat-val": def.ink,
-      "--dash": "rgba(255, 255, 255, 0.08)",
+      "--dash": light ? rgba(ink, 0.12) : "rgba(255, 255, 255, 0.08)",
 
       /* accents (keep --lime/--sky/--coral names used by the composition) */
       "--lime": def.accent,
@@ -255,35 +274,35 @@
       "--coral-rgb": rgbStr(accent3),
 
       /* time panel */
-      "--time-glow": rgba(accent, 0.55),
+      "--time-glow": rgba(accent, light ? 0.25 : 0.55),
       "--time-sub": rgbToHex(mix(muted, ink, 0.08)),
       "--tick-off": rgbToHex(mix(panel, border, 0.5)),
       "--tick-on": def.accent,
-      "--tick-on-glow": rgba(accent, 0.6),
+      "--tick-on-glow": rgba(accent, light ? 0.32 : 0.6),
 
       /* level meters */
       "--lvl-off": rgbToHex(mix(panel, border, 0.45)),
       "--lvl-bass": def.accent,
-      "--lvl-bass-glow": rgba(accent, 0.55),
+      "--lvl-bass-glow": rgba(accent, light ? 0.3 : 0.55),
       "--lvl-mid": def.accent2,
-      "--lvl-mid-glow": rgba(accent2, 0.55),
+      "--lvl-mid-glow": rgba(accent2, light ? 0.3 : 0.55),
       "--lvl-high": def.accent3,
-      "--lvl-high-glow": rgba(accent3, 0.55),
+      "--lvl-high-glow": rgba(accent3, light ? 0.3 : 0.55),
 
       /* analyzer */
-      "--grid-a": "rgba(255, 255, 255, 0.05)",
-      "--grid-b": "rgba(255, 255, 255, 0.025)",
+      "--grid-a": light ? rgba(ink, 0.09) : "rgba(255, 255, 255, 0.05)",
+      "--grid-b": light ? rgba(ink, 0.045) : "rgba(255, 255, 255, 0.025)",
       "--bar-gradient":
         "linear-gradient(180deg, " +
         def.bar[0] + " 0%, " + def.bar[1] + " 16%, " + def.bar[2] + " 38%, " +
         def.bar[3] + " 62%, " + def.bar[4] + " 100%)",
-      "--bar-glow": rgba(accent, 0.22),
+      "--bar-glow": rgba(accent, light ? 0.16 : 0.22),
       "--peak-bg": rgbToHex(peak),
-      "--peak-glow": rgba(accent, 0.9),
-      "--scope-bg": rgba(accent, 0.04),
-      "--scope-border": rgba(accent, 0.14),
-      "--scope-tag": rgba(accent, 0.65),
-      "--scope-grid": rgba(accent, 0.15),
+      "--peak-glow": rgba(accent, light ? 0.5 : 0.9),
+      "--scope-bg": rgba(accent, light ? 0.05 : 0.04),
+      "--scope-border": rgba(accent, light ? 0.22 : 0.14),
+      "--scope-tag": rgba(accent, light ? 0.85 : 0.65),
+      "--scope-grid": rgba(accent, light ? 0.18 : 0.15),
       "--scope-line": def.accent,
       "--flash": def.accent,
 
@@ -296,7 +315,9 @@
       "--btn-bg-1": rgbToHex(mix(panel, border, 0.55)),
       "--btn-bg-2": rgbToHex(mix(panel, border, 0.15)),
       "--btn-hover-border": rgbToHex(mix(border, ink, 0.2)),
-      "--btn-hover-ink": rgbToHex(mix(accent, WHITE, 0.45)),
+      "--btn-hover-ink": rgbToHex(
+        light ? mix(accent, BLACK, 0.15) : mix(accent, WHITE, 0.45)
+      ),
 
       /* offline caption (hidden in live, kept coherent) */
       "--caption": rgbToHex(mix(muted, ink, 0.25)),

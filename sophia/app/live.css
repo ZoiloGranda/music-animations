@@ -809,6 +809,53 @@ html.live .theme-item.active .theme-item-swatch {
   border-color: var(--lime);
 }
 
+/* Daylight Lab is a light high-key instrument theme: soften dark-surface shadows and
+   keep status/warning text readable against light panels. */
+html.live[data-theme="daylight"] .marquee {
+  box-shadow: inset 0 -1px 0 rgba(16, 24, 39, 0.12);
+}
+html.live[data-theme="daylight"] .brand-mark {
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.7);
+}
+html.live[data-theme="daylight"] .left {
+  box-shadow:
+    inset 0 2px 12px rgba(16, 24, 39, 0.08),
+    0 1px 0 rgba(255, 255, 255, 0.7);
+}
+html.live[data-theme="daylight"] .analyzer.panel {
+  box-shadow:
+    inset 0 2px 14px rgba(16, 24, 39, 0.1),
+    0 0 0 1px rgba(16, 24, 39, 0.08);
+}
+html.live[data-theme="daylight"] #time-display {
+  text-shadow: 0 0 28px var(--time-glow);
+}
+html.live[data-theme="daylight"] #source-btn,
+html.live[data-theme="daylight"] #mode-btn,
+html.live[data-theme="daylight"] #scope-btn,
+html.live[data-theme="daylight"] #theme-btn {
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.75),
+    0 1px 2px rgba(16, 24, 39, 0.12);
+}
+html.live[data-theme="daylight"] #live-status {
+  box-shadow: 0 10px 28px rgba(16, 24, 39, 0.18);
+}
+html.live[data-theme="daylight"] #live-status.warn {
+  color: #8a5a00;
+}
+html.live[data-theme="daylight"] #live-status.err {
+  color: #b42318;
+}
+html.live[data-theme="daylight"] #source-menu,
+html.live[data-theme="daylight"] #mode-menu,
+html.live[data-theme="daylight"] #theme-menu {
+  background: linear-gradient(180deg, var(--panel-bg) 0%, var(--bg) 100%);
+  box-shadow:
+    0 22px 56px rgba(16, 24, 39, 0.2),
+    0 0 0 1px rgba(16, 24, 39, 0.08);
+}
+
 /* Alternate (canvas) animation modes replace the DOM bars/scope inside the analyzer panel */
 html.live .analyzer.alt-mode > .analyzer-grid,
 html.live .analyzer.alt-mode > .bars,
