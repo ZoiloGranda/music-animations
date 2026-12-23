@@ -212,7 +212,7 @@ function check(args) {
     problems.push(`src-tauri/Cargo.toml has ${JSON.stringify(cargoVersion)}, expected ${JSON.stringify(version)}`);
   }
 
-  const packageName = cargoField(cargoText, "name") || "sophia";
+  const packageName = cargoField(cargoText, "name") || "musani";
   const lockVersion = cargoLockVersion(read(files.cargoLock), packageName);
   if (lockVersion !== version) {
     problems.push(`src-tauri/Cargo.lock has ${JSON.stringify(lockVersion)}, expected ${JSON.stringify(version)}`);

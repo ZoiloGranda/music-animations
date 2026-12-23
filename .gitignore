@@ -5,9 +5,9 @@
 # Node / build output
 node_modules/
 .hyperframes/
-sophia/live/
-sophia/src-tauri/target/
-sophia/src-tauri/gen/
+musani/live/
+musani/src-tauri/target/
+musani/src-tauri/gen/
 # local-only run notes with machine-specific absolute paths
-sophia/RUN-LOCAL.md
+musani/RUN-LOCAL.md
 *.log

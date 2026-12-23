@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
-# Build Linux installers for Sophia:
+# Build Linux installers for Musani:
 #   - .deb      via `tauri build --bundles deb`
 #   - .AppImage via linuxdeploy (Tauri prepares the AppDir; linuxdeploy is run with
 #               APPIMAGE_EXTRACT_AND_RUN=1 NO_STRIP=1 because FUSE execution of the bundled
 #               linuxdeploy AppImage fails in this environment)
 # Outputs land in $TARGET_DIR/release/bundle/{deb,appimage}/ — <workspace>/.tools/tauri/target
-# when the workspace-local toolchain is set up, or sophia/src-tauri/target on a
+# when the workspace-local toolchain is set up, or musani/src-tauri/target on a
 # system toolchain (e.g. CI runners with Rust + WebKitGTK -dev packages already installed).
 set -euo pipefail
 

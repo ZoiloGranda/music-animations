@@ -9,7 +9,7 @@
   line-height: 22px;
   font-family: var(--mono);
   font-weight: 400;
-  font-size: 12px;
+  font-size: 13px;
   letter-spacing: 0.04em;
   color: var(--lime);
   white-space: nowrap;
@@ -88,7 +88,7 @@ html.live #marquee-text {
   height: 100%;
   font-family: var(--sans);
   font-weight: 500;
-  font-size: 15px;
+  font-size: 17px;
   letter-spacing: 0.01em;
   color: var(--label);
   will-change: auto;
@@ -116,7 +116,7 @@ html.live .brand-mark svg {
 html.live .brand-name {
   font-family: var(--pixel);
   font-weight: 700;
-  font-size: 22px;
+  font-size: 24px;
   line-height: 1;
   letter-spacing: 0.04em;
   color: var(--ink);
@@ -130,7 +130,7 @@ html.live .brand-rule {
 html.live .brand-sub {
   font-family: var(--sans);
   font-weight: 500;
-  font-size: 15px;
+  font-size: 17px;
   line-height: 1;
   letter-spacing: 0.01em;
   color: var(--label);
@@ -175,7 +175,7 @@ html.live .time-panel .lbl {
   gap: 8px;
   font-family: var(--sans);
   font-weight: 500;
-  font-size: 13px;
+  font-size: 14px;
   line-height: 1;
   letter-spacing: 0.02em;
   color: var(--label);
@@ -194,7 +194,7 @@ html.live #time-display {
   margin-top: 14px;
   font-family: var(--pixel);
   font-weight: 700;
-  font-size: 80px;
+  font-size: 84px;
   line-height: 1;
   letter-spacing: 0;
   color: var(--lime);
@@ -204,7 +204,7 @@ html.live #time-display {
 html.live .time-sub {
   margin-top: 12px;
   font-family: var(--mono);
-  font-size: 12px;
+  font-size: 13px;
   line-height: 1.35;
   letter-spacing: 0.03em;
   color: var(--muted);
@@ -249,7 +249,7 @@ html.live .lvl-name {
   width: auto;
   font-family: var(--pixel);
   font-weight: 400;
-  font-size: 12px;
+  font-size: 13px;
   line-height: 1;
   letter-spacing: 0.06em;
   color: var(--label);
@@ -295,7 +295,7 @@ html.live .stat-row {
 html.live .stat-row .k {
   font-family: var(--sans);
   font-weight: 500;
-  font-size: 11px;
+  font-size: 12px;
   line-height: 1;
   letter-spacing: 0.04em;
   color: var(--muted);
@@ -303,7 +303,7 @@ html.live .stat-row .k {
 html.live .stat-row .v {
   font-family: var(--pixel);
   font-weight: 700;
-  font-size: 13px;
+  font-size: 14px;
   line-height: 1.2;
   letter-spacing: 0.02em;
   color: var(--ink);
@@ -335,7 +335,7 @@ html.live .analyzer .scope {
   border-radius: 6px;
 }
 html.live .analyzer .scope-tag {
-  font-size: 11px;
+  font-size: 12px;
   letter-spacing: 0.12em;
 }
 
@@ -357,7 +357,7 @@ html.live #live-status {
   background: rgba(var(--panel-rgb), 0.92);
   box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45);
   font-family: var(--mono);
-  font-size: 12px;
+  font-size: 13px;
   letter-spacing: 0.03em;
   z-index: 40;
 }
@@ -511,7 +511,7 @@ html.live .scope-btn-k,
 html.live .theme-btn-k {
   font-family: var(--sans);
   font-weight: 500;
-  font-size: 11px;
+  font-size: 12px;
   line-height: 1;
   letter-spacing: 0.04em;
   color: var(--label);
@@ -523,7 +523,7 @@ html.live .scope-btn-v,
 html.live .theme-btn-v {
   font-family: var(--pixel);
   font-weight: 700;
-  font-size: 15px;
+  font-size: 17px;
   line-height: 1;
   letter-spacing: 0.02em;
   color: var(--lime);
@@ -656,7 +656,7 @@ html.live .mode-menu-title,
 html.live .theme-menu-title {
   font-family: var(--sans);
   font-weight: 500;
-  font-size: 12px;
+  font-size: 13px;
   line-height: 1;
   letter-spacing: 0.05em;
   color: var(--muted);
@@ -729,7 +729,7 @@ html.live .source-item-text {
 html.live .source-item-label {
   font-family: var(--pixel);
   font-weight: 700;
-  font-size: 13px;
+  font-size: 14px;
   line-height: 1.2;
   letter-spacing: 0.03em;
   color: var(--ink);
@@ -743,7 +743,7 @@ html.live .source-item.active .source-item-label {
 }
 html.live .source-item-sub {
   font-family: var(--mono);
-  font-size: 11px;
+  font-size: 12px;
   line-height: 1.2;
   color: var(--muted);
   overflow: hidden;
@@ -753,7 +753,7 @@ html.live .source-item-sub {
 }
 html.live .source-menu-empty {
   font-family: var(--mono);
-  font-size: 12px;
+  font-size: 13px;
   color: var(--muted);
   padding: 8px 10px;
 }
@@ -771,7 +771,7 @@ html.live .mode-item-key {
   background: rgba(var(--panel-rgb), 0.5);
   font-family: var(--pixel);
   font-weight: 400;
-  font-size: 12px;
+  font-size: 13px;
   line-height: 1;
   color: var(--label);
 }
@@ -788,7 +788,7 @@ html.live .theme-item-label {
   white-space: nowrap;
   font-family: var(--pixel);
   font-weight: 700;
-  font-size: 13px;
+  font-size: 14px;
   line-height: 1.25;
   letter-spacing: 0.03em;
   color: var(--ink);

@@ -182,7 +182,7 @@ function runChrome(args) {
   });
 }
 
-const profile = fs.mkdtempSync(path.join(os.tmpdir(), "sophia-smoke-"));
+const profile = fs.mkdtempSync(path.join(os.tmpdir(), "musani-smoke-"));
 let run;
 try {
   run = await runChrome([
