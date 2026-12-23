@@ -423,13 +423,13 @@ html.live #theme-btn {
   gap: 10px;
 }
 html.live #source-btn {
-  max-width: 350px;
+  max-width: 360px;
 }
 html.live #mode-btn {
-  max-width: 290px;
+  max-width: 330px;
 }
 html.live #theme-btn {
-  max-width: 270px;
+  max-width: 330px;
 }
 html.live #source-btn:hover,
 html.live #mode-btn:hover,
@@ -528,12 +528,12 @@ html.live .theme-btn-v {
   letter-spacing: 0.02em;
   color: var(--lime);
   white-space: nowrap;
-  max-width: 180px;
+  max-width: 230px;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 html.live .source-btn-v {
-  max-width: 210px;
+  max-width: 230px;
 }
 html.live #scope-btn.off .scope-btn-v {
   color: var(--label);
@@ -644,7 +644,7 @@ html.live #mode-menu.open {
 }
 html.live #theme-menu {
   width: 340px;
-  max-height: 480px;
+  max-height: 700px;
   overflow-y: auto;
 }
 html.live #theme-menu.open {

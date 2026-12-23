@@ -217,6 +217,21 @@
       bar: ["#ffd2a1", "#ffb16e", "#ff8a3d", "#d96a2b", "#8f3d1f"],
       seg: ["#ffd2a1", "#ffb16e", "#ff8a3d", "#39c6a5", "#1e8f7a"],
     },
+    {
+      id: "bubblegum",
+      label: "BUBBLEGUM STATIC",
+      accent: "#ff7ac8",
+      accent2: "#b69cff",
+      accent3: "#7de8c3",
+      bg: "#140b17",
+      panel: "#1b0f20",
+      border: "#4d2f55",
+      winBg: "#2d1835",
+      ink: "#fff0fb",
+      muted: "#b595bd",
+      bar: ["#ffd1ef", "#ff9ed9", "#ff7ac8", "#b69cff", "#7de8c3"],
+      seg: ["#ffd1ef", "#ff9ed9", "#ff7ac8", "#b69cff", "#7de8c3"],
+    },
   ];
 
   function hexToRgb(hex) {
