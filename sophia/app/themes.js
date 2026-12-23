@@ -169,6 +169,21 @@
       bar: ["#ffd166", "#ff9f45", "#ff5c47", "#ff3b4e", "#b71c3a"],
       seg: ["#ffd166", "#ff9f45", "#ff5c47", "#ff3b4e", "#c9184a"],
     },
+    {
+      id: "bluehour",
+      label: "BLUE HOUR",
+      accent: "#4d8dff",
+      accent2: "#36d6ff",
+      accent3: "#b7c8ff",
+      bg: "#030a1a",
+      panel: "#061024",
+      border: "#223b6b",
+      winBg: "#0c1c3d",
+      ink: "#e8f0ff",
+      muted: "#7e93b8",
+      bar: ["#b7c8ff", "#6aa8ff", "#4d8dff", "#2f6fe0", "#1b3f9e"],
+      seg: ["#b7c8ff", "#7fb4ff", "#4d8dff", "#36d6ff", "#2f6fe0"],
+    },
   ];
 
   function hexToRgb(hex) {
