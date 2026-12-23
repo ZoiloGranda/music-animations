@@ -198,7 +198,7 @@
 
     var title = document.createElement("div");
     title.className = "source-menu-title";
-    title.textContent = "AUDIO SOURCE";
+    title.textContent = "Audio source";
     menu.appendChild(title);
 
     var addItem = function (target, label, sub, active) {
@@ -264,14 +264,22 @@
     if (audioSource.button) audioSource.button.setAttribute("aria-expanded", "false");
   }
 
+  function positionSourceMenu() {
+    if (!audioSource.menu || !audioSource.button || !audioSource.button.parentNode) return;
+    var parent = audioSource.button.parentNode;
+    var right = parent.offsetWidth - (audioSource.button.offsetLeft + audioSource.button.offsetWidth);
+    audioSource.menu.style.right = Math.max(0, right) + "px";
+  }
+
   function openSourceMenu() {
     if (!audioSource.menu) return;
     closeModeMenu();
     closeThemeMenu();
     audioSource.open = true;
+    renderSourceMenu();
+    positionSourceMenu();
     audioSource.menu.classList.add("open");
     if (audioSource.button) audioSource.button.setAttribute("aria-expanded", "true");
-    renderSourceMenu();
   }
 
   function selectSource(target) {
@@ -387,9 +395,11 @@
     btn.setAttribute("aria-expanded", "false");
     btn.innerHTML =
       '<span class="source-btn-dot"></span>' +
-      '<span class="source-btn-k">SOURCE</span>' +
+      '<span class="ctrl-text">' +
+      '<span class="source-btn-k">Source</span>' +
       '<span class="source-btn-v"></span>' +
-      '<span class="source-btn-arrow">›</span>';
+      "</span>" +
+      '<span class="source-btn-arrow" aria-hidden="true"></span>';
     btn.addEventListener("click", function (e) {
       e.preventDefault();
       e.stopPropagation();
@@ -446,7 +456,7 @@
     if (!mode.button) return;
     var def = modeDefs[mode.index];
     mode.button.querySelector(".mode-btn-k").textContent =
-      "ANIMATION " + (mode.index + 1) + "/" + modeDefs.length;
+      "Animation " + (mode.index + 1) + " / " + modeDefs.length;
     mode.button.querySelector(".mode-btn-v").textContent = def.label;
     mode.button.title = "Click to cycle animation · click arrow for list (M = next, 1–9 = quick pick)";
     mode.button.setAttribute(
@@ -462,7 +472,7 @@
 
     var title = document.createElement("div");
     title.className = "mode-menu-title";
-    title.textContent = "ANIMATION MODE";
+    title.textContent = "Animation mode";
     menu.appendChild(title);
 
     for (var i = 0; i < modeDefs.length; i++) {
@@ -593,9 +603,11 @@
     btn.setAttribute("aria-expanded", "false");
     btn.innerHTML =
       '<span class="mode-btn-dot"></span>' +
+      '<span class="ctrl-text">' +
       '<span class="mode-btn-k"></span>' +
       '<span class="mode-btn-v"></span>' +
-      '<span class="mode-btn-arrow">›</span>';
+      "</span>" +
+      '<span class="mode-btn-arrow" aria-hidden="true"></span>';
     btn.addEventListener("click", function (e) {
       e.preventDefault();
       e.stopPropagation();
@@ -689,9 +701,10 @@
     btn.type = "button";
     btn.innerHTML =
       '<span class="scope-btn-dot"></span>' +
-      '<span class="scope-btn-k">WAVEFORM</span>' +
+      '<span class="ctrl-text">' +
+      '<span class="scope-btn-k">Waveform</span>' +
       '<span class="scope-btn-v"></span>' +
-      '<span class="scope-btn-arrow">›</span>';
+      "</span>";
     btn.addEventListener("click", function (e) {
       e.preventDefault();
       toggleScope();
@@ -718,7 +731,7 @@
     if (!defs.length) return;
     var def = defs[theme.index];
     theme.button.querySelector(".theme-btn-k").textContent =
-      "THEME " + (theme.index + 1) + "/" + defs.length;
+      "Theme " + (theme.index + 1) + " / " + defs.length;
     theme.button.querySelector(".theme-btn-v").textContent = def.label;
     theme.button.title = "Click to cycle theme · click arrow for list (C / Shift+C)";
     theme.button.setAttribute(
@@ -752,7 +765,7 @@
 
     var title = document.createElement("div");
     title.className = "theme-menu-title";
-    title.textContent = "COLOR THEME · C / SHIFT+C";
+    title.textContent = "Color theme";
     menu.appendChild(title);
 
     for (var i = 0; i < defs.length; i++) {
@@ -846,9 +859,11 @@
     btn.setAttribute("aria-expanded", "false");
     btn.innerHTML =
       '<span class="theme-btn-dot"></span>' +
+      '<span class="ctrl-text">' +
       '<span class="theme-btn-k"></span>' +
       '<span class="theme-btn-v"></span>' +
-      '<span class="theme-btn-arrow">›</span>';
+      "</span>" +
+      '<span class="theme-btn-arrow" aria-hidden="true"></span>';
     btn.addEventListener("click", function (e) {
       e.preventDefault();
       e.stopPropagation();
@@ -886,11 +901,33 @@
       return document.getElementById(id);
     };
 
-    // static live header for the top strip (the offline render keeps its scrolling marquee);
-    // keep it short so the animation selector fits inside the strip on the right
+    // static brand lockup for the top rail (the offline render keeps its scrolling marquee)
     byId("marquee-text").innerHTML =
-      '<span class="note">♪</span> LIVE SYSTEM AUDIO <span class="dot">·</span> PIPEWIRE MONITOR <span class="dot">·</span> 60 FPS';
-    var statText = ["LIVE INPUT", "SYSTEM AUDIO", "28-BAND FFT", "HYPERFRAMES LIVE"];
+      '<span class="brand-mark" aria-hidden="true">' +
+      '<svg viewBox="0 0 24 24">' +
+      '<rect x="3" y="10" width="4" height="9" rx="1"/>' +
+      '<rect x="10" y="4" width="4" height="15" rx="1"/>' +
+      '<rect x="17" y="8" width="4" height="11" rx="1"/>' +
+      "</svg>" +
+      "</span>" +
+      '<span class="brand-name">SOPHIA</span>' +
+      '<span class="brand-rule" aria-hidden="true"></span>' +
+      '<span class="brand-sub">System audio monitor</span>';
+    var timeLbl = document.querySelector(".time-panel .lbl");
+    if (timeLbl) timeLbl.textContent = "Elapsed time";
+    var levelsPanel = document.querySelector(".levels-panel");
+    if (levelsPanel && !levelsPanel.querySelector(".rack-heading")) {
+      var levelsHeading = document.createElement("div");
+      levelsHeading.className = "rack-heading";
+      levelsHeading.textContent = "Signal levels";
+      levelsPanel.insertBefore(levelsHeading, levelsPanel.firstChild);
+    }
+    var statKeys = ["Input", "Capture", "Analysis", "Engine"];
+    var statText = ["SYSTEM AUDIO", "PIPEWIRE", "28-BAND FFT", "HYPERFRAMES"];
+    var statKeyEls = document.querySelectorAll(".stat-row .k");
+    for (var j = 0; j < statKeyEls.length; j++) {
+      if (statKeys[j]) statKeyEls[j].textContent = statKeys[j];
+    }
     var statVals = document.querySelectorAll(".stat-row .v");
     for (var i = 0; i < statVals.length; i++) {
       if (statText[i]) statVals[i].textContent = statText[i];
