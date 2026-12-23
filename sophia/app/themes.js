@@ -154,6 +154,21 @@
       bar: ["#e2e2e2", "#ababab", "#737373", "#3d3d3d", "#151515"],
       seg: ["#151515", "#2b2b2b", "#4b4b4b", "#7b7b7b", "#cfcfcf"],
     },
+    {
+      id: "crimson",
+      label: "CRIMSON SIGNAL",
+      accent: "#ff3b4e",
+      accent2: "#ff7a59",
+      accent3: "#ffd166",
+      bg: "#120406",
+      panel: "#18070a",
+      border: "#5a2630",
+      winBg: "#2a0d12",
+      ink: "#ffe8ea",
+      muted: "#b07a82",
+      bar: ["#ffd166", "#ff9f45", "#ff5c47", "#ff3b4e", "#b71c3a"],
+      seg: ["#ffd166", "#ff9f45", "#ff5c47", "#ff3b4e", "#c9184a"],
+    },
   ];
 
   function hexToRgb(hex) {
