@@ -202,6 +202,21 @@
       bar: ["#ff6a00", "#ff3b8d", "#b23cff", "#005cff", "#0aa6c9"],
       seg: ["#0aa6c9", "#005cff", "#7c4dff", "#d7268f", "#ff6a00"],
     },
+    {
+      id: "copper",
+      label: "COPPER PATINA",
+      accent: "#ff8a3d",
+      accent2: "#39c6a5",
+      accent3: "#ffd2a1",
+      bg: "#0c0705",
+      panel: "#140c08",
+      border: "#4d3124",
+      winBg: "#24160f",
+      ink: "#fff0e4",
+      muted: "#a8826d",
+      bar: ["#ffd2a1", "#ffb16e", "#ff8a3d", "#d96a2b", "#8f3d1f"],
+      seg: ["#ffd2a1", "#ffb16e", "#ff8a3d", "#39c6a5", "#1e8f7a"],
+    },
   ];
 
   function hexToRgb(hex) {
