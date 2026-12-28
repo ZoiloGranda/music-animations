@@ -67,4 +67,8 @@ if [ "$DEBUG" = 1 ]; then
   export MUSANI_DEBUG_FRAMES=1 MUSANI_DEBUG_RENDER=1
 fi
 
+# Limit glibc malloc arenas for WebKitGTK's worker threads (they otherwise each grow
+# their own arena, inflating WebKitWebProcess RSS over time). Must be set before exec.
+export MALLOC_ARENA_MAX="${MALLOC_ARENA_MAX:-2}"
+
 exec "$BIN"
