@@ -1,0 +1,923 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1920, height=1080" />
+    <title>Feel Good FM — Smile Radio 98.4</title>
+    <link rel="stylesheet" href="./assets/fonts/fonts.css" />
+    <script src="./assets/vendor/gsap.min.js"></script>
+    <style>
+      :root {
+        --blue: #a8c8ff;
+        --ink: #17173a;
+        --butter: #ffd447;
+        --tomato: #ff5c4d;
+        --cream: #fff4dc;
+        --mint: #78e6c1;
+      }
+
+      * { margin: 0; padding: 0; box-sizing: border-box; }
+      html, body {
+        width: 1920px;
+        height: 1080px;
+        overflow: hidden;
+        background: var(--blue);
+        font-family: "Space Grotesk", sans-serif;
+      }
+
+      #root {
+        position: relative;
+        width: 1920px;
+        height: 1080px;
+        overflow: hidden;
+        isolation: isolate;
+        background: var(--blue);
+        color: var(--ink);
+      }
+
+      .clip { position: absolute; inset: 0; }
+
+      /* ─────────────────────────  background  ───────────────────────── */
+      #bg { z-index: 1; pointer-events: none; }
+
+      .bg-blob {
+        position: absolute;
+        border-radius: 50%;
+        will-change: transform;
+      }
+      #blobRed {
+        left: -230px;
+        top: -282px;
+        width: 582px;
+        height: 582px;
+        background: var(--tomato);
+        transform-origin: 50% 50%;
+      }
+      #blobMint {
+        right: -176px;
+        bottom: -154px;
+        width: 552px;
+        height: 552px;
+        background: var(--mint);
+        transform-origin: 50% 50%;
+      }
+      #bgRing {
+        position: absolute;
+        left: 1328px;
+        top: -322px;
+        width: 862px;
+        height: 862px;
+        border-radius: 50%;
+        border: 4px dashed rgba(23, 23, 58, 0.16);
+        will-change: transform;
+      }
+      .dots {
+        position: absolute;
+        background-image: radial-gradient(var(--ink) 2.3px, transparent 2.6px);
+        background-size: 22px 22px;
+        opacity: 0.2;
+      }
+      #dotsA {
+        left: 48px;
+        bottom: 122px;
+        width: 268px;
+        height: 136px;
+        transform: rotate(-7deg);
+      }
+      #dotsB {
+        left: 1004px;
+        top: 48px;
+        width: 100px;
+        height: 68px;
+        opacity: 0.16;
+      }
+
+      /* ─────────────────────────  smiley hero  ───────────────────────── */
+      #hero {
+        z-index: 3;
+        transform-origin: 606px 512px;
+      }
+      #heroSvg {
+        position: absolute;
+        left: 86px;
+        top: -8px;
+        width: 1040px;
+        height: 1040px;
+        overflow: visible;
+      }
+      #heroSvg text { user-select: none; }
+
+      .spark {
+        position: absolute;
+        display: block;
+        will-change: transform;
+        transform-origin: 50% 50%;
+        pointer-events: none;
+      }
+      .spark svg { display: block; width: 100%; height: 100%; overflow: visible; }
+      #spark1 { left: 124px; top: 182px; width: 72px; height: 72px; }
+      #spark2 { left: 1012px; top: 136px; width: 48px; height: 48px; }
+      #spark3 { left: 1042px; top: 762px; width: 62px; height: 62px; }
+      #spark4 { left: 146px; top: 840px; width: 56px; height: 56px; }
+      #spark5 { left: 80px; top: 548px; width: 32px; height: 32px; }
+      #spark6 { left: 1080px; top: 340px; width: 36px; height: 36px; }
+
+      /* ─────────────────────────  copy column  ───────────────────────── */
+      #copy {
+        position: absolute;
+        left: 1140px;
+        top: 62px;
+        width: 720px;
+        z-index: 5;
+      }
+
+      .brand-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        height: 46px;
+      }
+      .brand {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        font-weight: 700;
+        font-size: 28px;
+        letter-spacing: -0.015em;
+        white-space: nowrap;
+      }
+      #brandMark {
+        width: 42px;
+        height: 42px;
+        display: grid;
+        place-items: center;
+        will-change: transform;
+      }
+      #brandMark svg { display: block; width: 42px; height: 42px; overflow: visible; }
+      .brand-freq {
+        font-family: "Silkscreen", monospace;
+        font-weight: 700;
+        font-size: 19px;
+        letter-spacing: 0.02em;
+        color: var(--cream);
+        background: var(--ink);
+        border-radius: 999px;
+        padding: 9px 13px 7px;
+        line-height: 1;
+        margin-left: 2px;
+      }
+      .onair {
+        display: flex;
+        align-items: center;
+        gap: 9px;
+        font-family: "Silkscreen", monospace;
+        font-weight: 700;
+        font-size: 20px;
+        line-height: 1;
+        letter-spacing: 0.04em;
+        color: var(--ink);
+        background: var(--cream);
+        border: 3px solid var(--ink);
+        border-radius: 999px;
+        padding: 12px 18px 10px 14px;
+        box-shadow: 4px 4px 0 var(--ink);
+      }
+      #onairDot {
+        width: 13px;
+        height: 13px;
+        border-radius: 50%;
+        background: var(--tomato);
+        border: 2px solid var(--ink);
+        will-change: transform;
+      }
+
+      .headline {
+        margin-top: 10px;
+        font-weight: 700;
+        font-size: 258px;
+        line-height: 0.78;
+        letter-spacing: -0.066em;
+        color: var(--ink);
+      }
+      .headline .line {
+        display: block;
+        width: max-content;
+        white-space: nowrap;
+        will-change: transform;
+      }
+      .headline .word {
+        display: inline-block;
+        transform-origin: left bottom;
+        will-change: transform;
+      }
+      .fm-line {
+        display: flex !important;
+        align-items: center;
+        gap: 26px;
+        margin-top: 4px;
+      }
+      #fmBadge {
+        flex: 0 0 auto;
+        width: 148px;
+        height: 148px;
+        margin-left: 8px;
+        display: grid;
+        place-items: center;
+        border-radius: 50%;
+        background: var(--tomato);
+        border: 8px solid var(--ink);
+        box-shadow: 7px 8px 0 var(--ink);
+        will-change: transform;
+      }
+      #fmStar {
+        display: block;
+        width: 86px;
+        height: 86px;
+        overflow: visible;
+        will-change: transform;
+      }
+
+      /* ─────────────────────────  player card  ───────────────────────── */
+      #player {
+        margin-top: 36px;
+        width: 720px;
+        padding: 22px 28px 18px 30px;
+        border-radius: 32px;
+        background: var(--ink);
+        border: 4px solid var(--ink);
+        box-shadow: 9px 10px 0 var(--tomato);
+        color: var(--cream);
+        will-change: transform;
+      }
+      .player-top {
+        display: flex;
+        align-items: flex-end;
+        justify-content: space-between;
+      }
+      .track-kicker {
+        font-family: "Silkscreen", monospace;
+        font-weight: 700;
+        font-size: 17px;
+        line-height: 1;
+        letter-spacing: 0.1em;
+        color: var(--butter);
+        margin-bottom: 7px;
+      }
+      .track-title {
+        font-weight: 700;
+        font-size: 42px;
+        line-height: 1;
+        letter-spacing: -0.02em;
+        color: var(--cream);
+        white-space: nowrap;
+      }
+      .clock {
+        display: flex;
+        align-items: baseline;
+        white-space: nowrap;
+        line-height: 0.86;
+      }
+      #clockNow {
+        font-weight: 700;
+        font-size: 64px;
+        letter-spacing: -0.04em;
+        color: var(--butter);
+        font-variant-numeric: tabular-nums;
+      }
+      .clock-total {
+        font-weight: 700;
+        font-size: 23px;
+        letter-spacing: -0.01em;
+        color: #d8d0c0;
+        margin-left: 9px;
+      }
+      #progress {
+        display: flex;
+        gap: 4px;
+        height: 14px;
+        margin-top: 15px;
+      }
+      .seg {
+        flex: 1 1 0;
+        height: 14px;
+        border-radius: 7px;
+        background: rgba(255, 244, 220, 0.18);
+      }
+      .seg.on { background: var(--butter); }
+      .seg.now { background: var(--tomato); }
+      .player-bottom {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin-top: 11px;
+        font-weight: 700;
+        font-size: 20px;
+        line-height: 1.1;
+        letter-spacing: 0.03em;
+        color: #d8d0c0;
+        white-space: nowrap;
+      }
+      #playPct { color: var(--cream); }
+
+      /* ─────────────────────────  ticker  ───────────────────────── */
+      #ticker {
+        position: absolute;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        top: auto;
+        height: 88px;
+        z-index: 8;
+        display: flex;
+        align-items: center;
+        overflow: hidden;
+        background: var(--ink);
+        color: var(--cream);
+      }
+      #tickerTrack {
+        display: flex;
+        width: max-content;
+        align-items: center;
+        will-change: transform;
+      }
+      .ticker-copy {
+        display: flex;
+        align-items: center;
+        flex: 0 0 auto;
+        gap: 34px;
+        padding-right: 34px;
+      }
+      .ticker-item {
+        font-weight: 700;
+        font-size: 32px;
+        line-height: 1;
+        letter-spacing: 0.025em;
+        white-space: nowrap;
+      }
+      .ticker-sep {
+        flex: 0 0 auto;
+        width: 28px;
+        height: 28px;
+        display: block;
+      }
+      .ticker-sep svg { display: block; width: 28px; height: 28px; }
+    </style>
+  </head>
+  <body>
+    <div
+      id="root"
+      data-composition-id="main"
+      data-start="0"
+      data-duration="16"
+      data-width="1920"
+      data-height="1080"
+      data-fps="30"
+    >
+      <audio
+        id="track"
+        src="./assets/music/track.wav"
+        data-start="0"
+        data-duration="16"
+        data-track-index="0"
+      ></audio>
+
+      <!-- 1 · paper-blue stage -->
+      <section id="bg" class="clip" data-start="0" data-duration="16" data-track-index="1">
+        <div id="blobRed" class="bg-blob" data-layout-allow-overflow="true"></div>
+        <div id="blobMint" class="bg-blob" data-layout-allow-overflow="true"></div>
+        <div id="bgRing" data-layout-allow-overflow="true"></div>
+        <div id="dotsA" class="dots"></div>
+        <div id="dotsB" class="dots"></div>
+      </section>
+
+      <!-- 2 · smiley mascot with headphones + radial 28-band spectrum -->
+      <section
+        id="hero"
+        class="clip"
+        data-start="0"
+        data-duration="16"
+        data-track-index="2"
+        data-layout-allow-overflow="true"
+      >
+        <svg id="heroSvg" viewBox="-520 -520 1040 1040" width="1040" height="1040" aria-hidden="true">
+          <defs>
+            <radialGradient id="headGrad" cx="35%" cy="28%" r="82%">
+              <stop offset="0%" stop-color="#FFE98B" />
+              <stop offset="44%" stop-color="#FFD447" />
+              <stop offset="100%" stop-color="#FFB724" />
+            </radialGradient>
+            <clipPath id="mouthClip">
+              <path id="mouthClipPath" d="" />
+            </clipPath>
+          </defs>
+
+          <!-- 56-bar ring, mirrored around the top (bass) / bottom (air) axis -->
+          <g id="ringRot">
+            <circle
+              r="369"
+              fill="none"
+              stroke="#17173A"
+              stroke-opacity="0.22"
+              stroke-width="3"
+              stroke-dasharray="2 14"
+              stroke-linecap="round"
+            />
+            <g id="bars"></g>
+          </g>
+
+          <!-- cream halo with tomato cut-paper shadow -->
+          <g id="haloG">
+            <circle cx="12" cy="14" r="300" fill="#FF5C4D" />
+            <circle cx="0" cy="0" r="300" fill="#FFF4DC" stroke="#17173A" stroke-width="10" />
+          </g>
+
+          <!-- face rig -->
+          <g id="faceRig">
+            <!-- headphone band, drawn behind head and cushions -->
+            <path
+              d="M -248 16 C -294 -198 -162 -302 0 -302 C 162 -302 294 -198 248 16"
+              fill="none"
+              stroke="#17173A"
+              stroke-width="44"
+              stroke-linecap="round"
+            />
+            <path
+              d="M -248 16 C -294 -198 -162 -302 0 -302 C 162 -302 294 -198 248 16"
+              fill="none"
+              stroke="#FF5C4D"
+              stroke-width="20"
+              stroke-linecap="round"
+            />
+            <path
+              d="M -248 16 C -294 -198 -162 -302 0 -302 C 162 -302 294 -198 248 16"
+              fill="none"
+              stroke="#FFF4DC"
+              stroke-width="6"
+              stroke-linecap="round"
+              stroke-dasharray="0.1 22"
+            />
+
+            <!-- ear cushions -->
+            <rect x="-273" y="-44" width="52" height="138" rx="26" fill="#17173A" />
+            <rect x="221" y="-44" width="52" height="138" rx="26" fill="#17173A" />
+
+            <!-- head -->
+            <circle r="231" fill="url(#headGrad)" stroke="#17173A" stroke-width="12" />
+            <path
+              d="M -183 -136 A 228 228 0 0 1 -56 -215"
+              fill="none"
+              stroke="#FFF2B8"
+              stroke-width="14"
+              stroke-linecap="round"
+              opacity="0.82"
+            />
+
+            <!-- cheeks -->
+            <g id="cheekL"><ellipse rx="35" ry="23" fill="#FF6B5B" /></g>
+            <g id="cheekR"><ellipse rx="35" ry="23" fill="#FF6B5B" /></g>
+
+            <!-- eyes -->
+            <g id="eyeL">
+              <ellipse rx="23" ry="38" fill="#17173A" />
+              <ellipse cx="-7" cy="-15" rx="6.5" ry="9.5" fill="#FFF4DC" />
+            </g>
+            <g id="eyeR">
+              <ellipse rx="23" ry="38" fill="#17173A" />
+              <ellipse cx="-7" cy="-15" rx="6.5" ry="9.5" fill="#FFF4DC" />
+            </g>
+
+            <!-- singing mouth: open fill, clipped tongue + teeth on top -->
+            <path
+              id="mouth"
+              d="M -100 40 Q 0 50 100 40 C 77 132 -77 132 -100 40 Z"
+              fill="#17173A"
+              stroke="#17173A"
+              stroke-width="8"
+              stroke-linejoin="round"
+            />
+            <g clip-path="url(#mouthClip)">
+              <ellipse id="tongue" cx="0" cy="104" rx="40" ry="24" fill="#FF6B5B" stroke="#17173A" stroke-width="7" />
+              <rect id="teeth" x="-120" y="20" width="240" height="30" rx="15" fill="#FFF4DC" />
+            </g>
+
+            <!-- headphone cups -->
+            <g id="cupLeft">
+              <rect x="-354" y="-72" width="96" height="192" rx="48" fill="#FF5C4D" stroke="#17173A" stroke-width="12" />
+              <rect x="-331" y="-44" width="50" height="136" rx="25" fill="#FFF4DC" stroke="#17173A" stroke-width="7" />
+              <line x1="-319" y1="0" x2="-293" y2="0" stroke="#17173A" stroke-width="7" stroke-linecap="round" />
+              <line x1="-319" y1="24" x2="-293" y2="24" stroke="#17173A" stroke-width="7" stroke-linecap="round" />
+              <line x1="-319" y1="48" x2="-293" y2="48" stroke="#17173A" stroke-width="7" stroke-linecap="round" />
+            </g>
+            <g id="cupRight">
+              <rect x="258" y="-72" width="96" height="192" rx="48" fill="#FF5C4D" stroke="#17173A" stroke-width="12" />
+              <rect x="281" y="-44" width="50" height="136" rx="25" fill="#FFF4DC" stroke="#17173A" stroke-width="7" />
+              <line x1="293" y1="0" x2="319" y2="0" stroke="#17173A" stroke-width="7" stroke-linecap="round" />
+              <line x1="293" y1="24" x2="319" y2="24" stroke="#17173A" stroke-width="7" stroke-linecap="round" />
+              <line x1="293" y1="48" x2="319" y2="48" stroke="#17173A" stroke-width="7" stroke-linecap="round" />
+            </g>
+          </g>
+        </svg>
+
+        <!-- cut-paper sparkles -->
+        <span id="spark1" class="spark" data-drive="sing">
+          <svg viewBox="0 0 100 100">
+            <path d="M50 6 C54 36 64 46 94 50 C64 54 54 64 50 94 C46 64 36 54 6 50 C36 46 46 36 50 6Z" fill="#17173A" />
+          </svg>
+        </span>
+        <span id="spark2" class="spark" data-drive="beat">
+          <svg viewBox="0 0 100 100">
+            <path d="M50 6 C54 36 64 46 94 50 C64 54 54 64 50 94 C46 64 36 54 6 50 C36 46 46 36 50 6Z" fill="#FFD447" stroke="#17173A" stroke-width="7" stroke-linejoin="round" />
+          </svg>
+        </span>
+        <span id="spark3" class="spark" data-drive="beat">
+          <svg viewBox="0 0 100 100">
+            <path d="M50 6 C54 36 64 46 94 50 C64 54 54 64 50 94 C46 64 36 54 6 50 C36 46 46 36 50 6Z" fill="#FF5C4D" stroke="#17173A" stroke-width="7" stroke-linejoin="round" />
+          </svg>
+        </span>
+        <span id="spark4" class="spark" data-drive="sing">
+          <svg viewBox="0 0 100 100">
+            <path d="M50 6 C54 36 64 46 94 50 C64 54 54 64 50 94 C46 64 36 54 6 50 C36 46 46 36 50 6Z" fill="#78E6C1" stroke="#17173A" stroke-width="7" stroke-linejoin="round" />
+          </svg>
+        </span>
+        <span id="spark5" class="spark" data-drive="mid">
+          <svg viewBox="0 0 100 100">
+            <path d="M50 6 C54 36 64 46 94 50 C64 54 54 64 50 94 C46 64 36 54 6 50 C36 46 46 36 50 6Z" fill="#17173A" />
+          </svg>
+        </span>
+        <span id="spark6" class="spark" data-drive="mid">
+          <svg viewBox="0 0 100 100">
+            <path d="M50 6 C54 36 64 46 94 50 C64 54 54 64 50 94 C46 64 36 54 6 50 C36 46 46 36 50 6Z" fill="#FFF4DC" stroke="#17173A" stroke-width="7" stroke-linejoin="round" />
+          </svg>
+        </span>
+      </section>
+
+      <!-- 3 · editorial poster copy + player card -->
+      <section id="copy" class="clip" data-start="0" data-duration="16" data-track-index="3">
+        <div class="brand-row">
+          <div class="brand">
+            <span id="brandMark" aria-hidden="true">
+              <svg viewBox="0 0 100 100">
+                <circle cx="50" cy="50" r="44" fill="#FFD447" stroke="#17173A" stroke-width="8" />
+                <circle cx="36" cy="41" r="5.5" fill="#17173A" />
+                <circle cx="64" cy="41" r="5.5" fill="#17173A" />
+                <path d="M30 57 C36 73 64 73 70 57" fill="none" stroke="#17173A" stroke-width="8" stroke-linecap="round" />
+              </svg>
+            </span>
+            <span>SMILE RADIO</span>
+            <span class="brand-freq">98.4</span>
+          </div>
+          <div class="onair"><span id="onairDot"></span>ON AIR</div>
+        </div>
+
+        <h1 class="headline" aria-label="Feel Good FM">
+          <span class="line"><span class="word" id="wFeel" data-layout-allow-occlusion="true">FEEL</span></span>
+          <span class="line"><span class="word" id="wGood">GOOD</span></span>
+          <span class="line fm-line">
+            <span class="word" id="wFm">FM</span>
+            <span id="fmBadge" aria-hidden="true">
+              <svg id="fmStar" viewBox="0 0 100 100">
+                <path d="M50 5 C54 35 65 46 95 50 C65 54 54 65 50 95 C46 65 35 54 5 50 C35 46 46 35 50 5Z" fill="#FFF4DC" />
+              </svg>
+            </span>
+          </span>
+        </h1>
+
+        <div id="player">
+          <div class="player-top">
+            <div class="track-info">
+              <div class="track-kicker">NOW PLAYING</div>
+              <div class="track-title">NEON CIRCUIT</div>
+            </div>
+            <div class="clock">
+              <span id="clockNow">00:00</span><span class="clock-total">/ 00:16</span>
+            </div>
+          </div>
+          <div id="progress" aria-hidden="true"></div>
+          <div class="player-bottom">
+            <span>28-BAND FFT</span>
+            <span>120 BPM</span>
+            <span id="playPct">0%</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- 4 · full-bleed scrolling ticker -->
+      <div id="ticker" class="clip" data-start="0" data-duration="16" data-track-index="4" data-layout-allow-overflow="true">
+        <div id="tickerTrack"></div>
+      </div>
+    </div>
+
+    <script src="./assets/viz-data.js"></script>
+    <script>
+      (function () {
+        "use strict";
+
+        const viz = window.__VIZ;
+        const DUR = viz.duration;
+        const SVG_NS = "http://www.w3.org/2000/svg";
+        const INK = "#17173A";
+
+        const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
+        const lerp = (a, b, k) => a + (b - a) * k;
+
+        /* ── static DOM generated once: 56 ring bars, 44 progress segments, ticker ── */
+        const barsG = document.getElementById("bars");
+        const R0 = 380;
+        const N_BARS = 56;
+        const ringBars = [];
+
+        for (let i = 0; i < N_BARS; i++) {
+          const angle = (i / N_BARS) * 360 - 90;
+          const g = document.createElementNS(SVG_NS, "g");
+          g.setAttribute("transform", "rotate(" + angle.toFixed(2) + ")");
+
+          const rect = document.createElementNS(SVG_NS, "rect");
+          rect.setAttribute("x", "-5.5");
+          rect.setAttribute("width", "11");
+          rect.setAttribute("y", -(R0 + 10));
+          rect.setAttribute("height", "10");
+          rect.setAttribute("rx", "5.5");
+          rect.setAttribute("fill", INK);
+
+          const cap = document.createElementNS(SVG_NS, "circle");
+          cap.setAttribute("cx", "0");
+          cap.setAttribute("cy", -(R0 + 23));
+          cap.setAttribute("r", "5");
+          cap.setAttribute("fill", "#FF5C4D");
+
+          g.appendChild(rect);
+          g.appendChild(cap);
+          barsG.appendChild(g);
+
+          // mirrored around the top/bottom axis: bass crown at top, air at bottom
+          ringBars.push({ rect: rect, cap: cap, band: i < 28 ? i : N_BARS - 1 - i });
+        }
+
+        const N_SEGS = 44;
+        const progressEl = document.getElementById("progress");
+        const segs = [];
+        for (let i = 0; i < N_SEGS; i++) {
+          const s = document.createElement("span");
+          s.className = "seg";
+          progressEl.appendChild(s);
+          segs.push(s);
+        }
+
+        const PHRASES = [
+          "GOOD VIBES ONLY",
+          "FEEL EVERY BEAT",
+          "SMILE RADIO 98.4",
+          "TURN IT UP",
+          "HAPPY ON REPEAT",
+          "NO BAD DAYS",
+        ];
+        const STAR =
+          '<svg viewBox="0 0 100 100" aria-hidden="true"><path d="M50 5 C54 35 65 46 95 50 C65 54 54 65 50 95 C46 65 35 54 5 50 C35 46 46 35 50 5Z" fill="#FFD447"/></svg>';
+        const tickerTrack = document.getElementById("tickerTrack");
+        const tickerCopy = document.createElement("div");
+        tickerCopy.className = "ticker-copy";
+        PHRASES.forEach(function (phrase) {
+          const item = document.createElement("span");
+          item.className = "ticker-item";
+          item.textContent = phrase;
+          tickerCopy.appendChild(item);
+          const sep = document.createElement("span");
+          sep.className = "ticker-sep";
+          sep.innerHTML = STAR;
+          tickerCopy.appendChild(sep);
+        });
+        tickerTrack.appendChild(tickerCopy);
+        tickerTrack.appendChild(tickerCopy.cloneNode(true));
+
+        /* ── element refs ── */
+        const ringRot = document.getElementById("ringRot");
+        const haloG = document.getElementById("haloG");
+        const faceRig = document.getElementById("faceRig");
+        const cupLeft = document.getElementById("cupLeft");
+        const cupRight = document.getElementById("cupRight");
+        const eyeL = document.getElementById("eyeL");
+        const eyeR = document.getElementById("eyeR");
+        const cheekL = document.getElementById("cheekL");
+        const cheekR = document.getElementById("cheekR");
+        const mouth = document.getElementById("mouth");
+        const mouthClipPath = document.getElementById("mouthClipPath");
+        const teeth = document.getElementById("teeth");
+        const tongue = document.getElementById("tongue");
+        const blobRed = document.getElementById("blobRed");
+        const blobMint = document.getElementById("blobMint");
+        const bgRing = document.getElementById("bgRing");
+        const onairDot = document.getElementById("onairDot");
+        const brandMark = document.getElementById("brandMark");
+        const wFeel = document.getElementById("wFeel");
+        const wGood = document.getElementById("wGood");
+        const wFm = document.getElementById("wFm");
+        const fmBadge = document.getElementById("fmBadge");
+        const fmStar = document.getElementById("fmStar");
+        const clockNow = document.getElementById("clockNow");
+        const playPct = document.getElementById("playPct");
+        const sparks = Array.prototype.slice.call(document.querySelectorAll(".spark"));
+
+        const SPARK_BASE = [
+          { x: -10, spin: 11 },
+          { x: 14, spin: -16 },
+          { x: -7, spin: 13 },
+          { x: 18, spin: -12 },
+          { x: -20, spin: 10 },
+          { x: 8, spin: -9 },
+        ];
+
+        const BLINK_AT = [2.95, 6.1, 9.45, 11.8, 14.72];
+
+        function blinkPulse(t) {
+          let b = 0;
+          for (let i = 0; i < BLINK_AT.length; i++) {
+            const d = Math.abs(t - BLINK_AT[i]);
+            if (d < 0.12) b = Math.max(b, 1 - (d / 0.12) * (d / 0.12));
+          }
+          return clamp(b, 0, 1);
+        }
+
+        /* ── the one pure render function: state.t → every reactive pixel ── */
+        function render() {
+          const t = clamp(state.t, 0, DUR);
+          const pos = t * viz.fps;
+          const f0 = Math.min(viz.frames - 1, Math.floor(pos + 1e-6));
+          const f1 = Math.min(viz.frames - 1, f0 + 1);
+          const k = clamp(pos - f0, 0, 1);
+
+          const bass = lerp(viz.bass[f0], viz.bass[f1], k);
+          const mid = lerp(viz.mid[f0], viz.mid[f1], k);
+          const high = lerp(viz.high[f0], viz.high[f1], k);
+
+          // the loop is almost saturated on the kick, so derive a crisp beat envelope
+          const live = clamp((bass - 0.08) / 0.82, 0, 1);
+          const beat = clamp((bass - 0.86) * 8.5, 0, 1);
+          const sing = clamp((high - 0.35) * 2.2, 0, 1);
+          const groove = clamp(mid * 0.75 + live * 0.35, 0, 1);
+
+          /* radial spectrum */
+          ringRot.setAttribute("transform", "rotate(" + (t * 2.4).toFixed(2) + ")");
+          const peakScale = 56;
+          for (let i = 0; i < ringBars.length; i++) {
+            const b = ringBars[i].band;
+            const v = clamp(lerp(viz.data[f0][b], viz.data[f1][b], k), 0, 1);
+            const p = clamp(lerp(viz.peak[f0][b], viz.peak[f1][b], k), 0, 1);
+            const len = 10 + Math.pow(v, 0.86) * peakScale;
+            const peakLen = Math.max(len, 10 + Math.pow(p, 0.86) * peakScale);
+            const bar = ringBars[i];
+            bar.rect.setAttribute("y", (-(R0 + len)).toFixed(2));
+            bar.rect.setAttribute("height", len.toFixed(2));
+            bar.cap.setAttribute("cy", (-(R0 + peakLen + 13)).toFixed(2));
+          }
+
+          /* halo pulse */
+          const haloScale = 1 + 0.03 * beat + 0.008 * live;
+          const haloY = -5 * beat;
+          haloG.setAttribute(
+            "transform",
+            "translate(0 " + haloY.toFixed(2) + ") scale(" + haloScale.toFixed(4) + ")"
+          );
+
+          /* head bob, squash and sway */
+          const phase1 = Math.sin(t * Math.PI * 2);
+          const phase2 = Math.sin(t * Math.PI * 4 + 0.55);
+          const bobY = -18 * beat - 5 * live - 4 * mid - 2.5 * phase2;
+          const rot = (3.4 + 3.2 * clamp(mid, 0, 1)) * phase1 + 1.7 * Math.sin(t * Math.PI * 4 + 0.8);
+          const sx = 1 + 0.07 * beat + 0.012 * live + 0.008 * mid;
+          const sy = 1 - 0.052 * beat + 0.01 * live + 0.006 * high + 0.009 * Math.sin(t * Math.PI * 4 + 0.9);
+          faceRig.setAttribute(
+            "transform",
+            "translate(0 " +
+              bobY.toFixed(2) +
+              ") rotate(" +
+              rot.toFixed(2) +
+              ") scale(" +
+              sx.toFixed(4) +
+              " " +
+              sy.toFixed(4) +
+              ")"
+          );
+
+          /* headphone cups pump with the kick */
+          const cupScale = 1 + 0.09 * beat + 0.02 * sing;
+          cupLeft.setAttribute(
+            "transform",
+            "translate(-306 24) scale(" + cupScale.toFixed(4) + ") translate(306 -24)"
+          );
+          cupRight.setAttribute(
+            "transform",
+            "translate(306 24) scale(" + cupScale.toFixed(4) + ") translate(-306 -24)"
+          );
+
+          /* eyes: squint on highs + kicks, slow gaze, timed blinks */
+          const blink = blinkPulse(t);
+          const squint = sing * (0.34 + 0.66 * live);
+          const eyeOpen = clamp(1.08 - 0.3 * squint - 0.235 * beat + 0.05 * mid - 0.92 * blink, 0.16, 1.22);
+          const eyeW = 1 + 0.05 * beat;
+          const eyeY = -48 + 2.5 * beat - 2 * sing;
+          const gazeX = 3.2 * Math.sin(t * Math.PI + 0.4);
+          eyeL.setAttribute(
+            "transform",
+            "translate(" + (-88 + gazeX).toFixed(2) + " " + eyeY.toFixed(2) + ") scale(" + eyeW.toFixed(3) + " " + eyeOpen.toFixed(3) + ")"
+          );
+          eyeR.setAttribute(
+            "transform",
+            "translate(" + (88 + gazeX).toFixed(2) + " " + eyeY.toFixed(2) + ") scale(" + eyeW.toFixed(3) + " " + eyeOpen.toFixed(3) + ")"
+          );
+
+          /* blush cheeks */
+          const cheekScale = 0.84 + 0.32 * beat + 0.14 * mid;
+          cheekL.setAttribute("transform", "translate(-158 46) scale(" + cheekScale.toFixed(3) + ")");
+          cheekR.setAttribute("transform", "translate(158 46) scale(" + cheekScale.toFixed(3) + ")");
+          const cheekOpacity = clamp(0.2 + 0.55 * groove, 0, 0.9);
+          cheekL.firstElementChild.setAttribute("opacity", cheekOpacity.toFixed(3));
+          cheekR.firstElementChild.setAttribute("opacity", cheekOpacity.toFixed(3));
+
+          /* singing mouth: shape + clipped tongue and teeth */
+          const mw = 94 + 20 * mid + 8 * beat + 5 * sing;
+          const depth = 56 + 44 * mid + 26 * beat + 16 * high;
+          const my = 40 - 7 * sing + 1.5 * phase2;
+          const topY = my + 8 - 15 * beat - 5 * sing;
+          const d =
+            "M " + (-mw).toFixed(2) + " " + my.toFixed(2) +
+            " Q 0 " + topY.toFixed(2) + " " + mw.toFixed(2) + " " + my.toFixed(2) +
+            " C " + (mw * 0.8).toFixed(2) + " " + (my + depth * 1.15).toFixed(2) + " " +
+            (-mw * 0.8).toFixed(2) + " " + (my + depth * 1.15).toFixed(2) + " " +
+            (-mw).toFixed(2) + " " + my.toFixed(2) + " Z";
+          mouth.setAttribute("d", d);
+          mouthClipPath.setAttribute("d", d);
+
+          const teethH = 4 + 34 * beat + 8 * sing;
+          teeth.setAttribute("x", (-mw * 0.68).toFixed(2));
+          teeth.setAttribute("y", (my - 26).toFixed(2));
+          teeth.setAttribute("width", (mw * 1.36).toFixed(2));
+          teeth.setAttribute("height", teethH.toFixed(2));
+
+          const tRx = mw * 0.42;
+          const tRy = Math.max(9, depth * 0.34);
+          tongue.setAttribute("cx", "0");
+          tongue.setAttribute("cy", (my + depth * 0.69).toFixed(2));
+          tongue.setAttribute("rx", tRx.toFixed(2));
+          tongue.setAttribute("ry", tRy.toFixed(2));
+
+          /* stage shapes */
+          blobRed.style.transform =
+            "translate(" + (10 * beat).toFixed(2) + "px, " + (8 * beat).toFixed(2) + "px) scale(" + (1 + 0.1 * beat + 0.02 * live).toFixed(4) + ")";
+          blobMint.style.transform =
+            "translate(" + (-8 * sing).toFixed(2) + "px, " + (-10 * sing).toFixed(2) + "px) scale(" + (1 + 0.08 * sing + 0.025 * mid).toFixed(4) + ")";
+          bgRing.style.transform =
+            "rotate(" + (t * 4).toFixed(2) + "deg) scale(" + (1 + 0.018 * beat).toFixed(4) + ")";
+
+          /* UI + type */
+          onairDot.style.transform = "scale(" + (1 + 0.55 * beat + 0.15 * sing).toFixed(3) + ")";
+          brandMark.style.transform = "rotate(" + (rot * 0.9).toFixed(2) + "deg)";
+          wGood.style.transform = "translateY(" + (-8 * beat - 3 * live).toFixed(2) + "px)";
+          wFeel.style.transform = "translateX(" + (5 * Math.sin(t * Math.PI * 2)).toFixed(2) + "px)";
+          wFm.style.transform = "translateX(" + (-4 * beat).toFixed(2) + "px)";
+          fmBadge.style.transform = "scale(" + (1 + 0.07 * beat + 0.02 * sing).toFixed(4) + ")";
+          fmStar.style.transform = "rotate(" + (t * 22 + 55 * beat).toFixed(2) + "deg)";
+
+          /* sparkles */
+          const pulseMap = { beat: beat, sing: sing, mid: mid, live: live };
+          for (let i = 0; i < sparks.length; i++) {
+            const el = sparks[i];
+            const drive = pulseMap[el.dataset.drive] != null ? pulseMap[el.dataset.drive] : sing;
+            const osc = 0.5 + 0.5 * Math.sin(t * Math.PI * 2 + i * 1.37);
+            const power = clamp(0.22 + 0.8 * drive + 0.18 * osc, 0, 1.2);
+            const sc = 0.72 + 0.42 * power;
+            const r = SPARK_BASE[i].x + SPARK_BASE[i].spin * t + (i % 2 === 0 ? 1 : -1) * 28 * drive;
+            el.style.transform = "translate(-50%, -50%) rotate(" + r.toFixed(2) + "deg) scale(" + sc.toFixed(3) + ")";
+          }
+
+          /* player readouts */
+          const progress = clamp(t / DUR, 0, 1);
+          const elapsed = Math.min(Math.floor(DUR - 0.001), Math.floor(t + 0.0001));
+          clockNow.textContent =
+            String(Math.floor(elapsed / 60)).padStart(2, "0") + ":" + String(elapsed % 60).padStart(2, "0");
+          playPct.textContent = Math.round(progress * 100) + "%";
+          const activeSegs = Math.floor(progress * N_SEGS + 0.0001);
+          for (let i = 0; i < N_SEGS; i++) {
+            segs[i].className = i < activeSegs ? (i === activeSegs - 1 && activeSegs < N_SEGS ? "seg now" : "seg on") : "seg";
+          }
+        }
+
+        /* ── single paused timeline: intro physics + linear state driver + ticker ── */
+        const state = { t: 0 };
+        const tl = gsap.timeline({ paused: true });
+
+        tl.fromTo("#hero", { y: 26, scale: 0.94 }, { y: 0, scale: 1, duration: 0.8, ease: "power3.out" }, 0);
+        tl.fromTo(".brand-row", { y: -18 }, { y: 0, duration: 0.6, ease: "power3.out" }, 0.1);
+        tl.fromTo(".headline .line", { y: 46 }, { y: 0, duration: 0.78, stagger: 0.08, ease: "power3.out" }, 0.14);
+        tl.fromTo("#player", { y: 24 }, { y: 0, duration: 0.68, ease: "power3.out" }, 0.34);
+
+        tl.fromTo("#tickerTrack", { xPercent: 0 }, { xPercent: -50, duration: DUR, ease: "none" }, 0);
+        tl.to(state, { t: DUR, duration: DUR, ease: "none", onUpdate: render }, 0);
+
+        render();
+        window.__timelines = window.__timelines || {};
+        window.__timelines["main"] = tl;
+        tl.seek(0);
+      })();
+    </script>
+  </body>
+</html>
