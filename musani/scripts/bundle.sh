@@ -41,6 +41,10 @@ echo "[bundle] building .deb …"
 npx tauri build --bundles deb
 
 echo "[bundle] preparing AppDir (Tauri's own linuxdeploy step is expected to fail here) …"
+# Start from a clean AppDir/AppImage so stale desktop files from older app names cannot
+# hijack the output filename (linuxdeploy reads Name/Exec from the first .desktop file).
+rm -rf "$TARGET_DIR/release/bundle/appimage"/*.AppDir "$TARGET_DIR/release/bundle/appimage"/*.AppImage
+rm -rf "$TARGET_DIR/release/bundle/appimage_deb"
 npx tauri build --bundles appimage >/dev/null 2>&1 || true
 
 APPIMG_DIR="$TARGET_DIR/release/bundle/appimage"

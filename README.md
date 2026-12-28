@@ -100,8 +100,11 @@ musani
    through a perspective tunnel), **Vinyl Turntable** (a spinning 30 rpm record with colored
    groove arcs, rotating label and tonearm), **Constellation** (28 band stars linked by
    energy pulses with meteors and an aurora scope), **DNA Helix** (two twisting strands
-   joined by 28 glowing base-pair rungs) and **Liquid Blob** (a glossy metaball whose rim
-   bulges into 28 liquid lobes with peak droplets). More modes slot into the same switcher.
+   joined by 28 glowing base-pair rungs), **Liquid Blob** (a glossy metaball whose rim
+   bulges into 28 liquid lobes with peak droplets) and **Smiley Radio** (a butter-yellow
+   smiley in tomato headphones — the Feel-Good FM poster as a live mode — with a 56-bar
+   radial spectrum, singing mouth, squints/blinks, oscilloscope halo ring, twinkling blobs,
+   scrolling ticker and theme-reactive stage/player/type). More modes slot into the same switcher.
    Tip: the **Laser Magenta** and **Cyber Ice** themes give Prism Rings the magenta-and-cyan
    duotone look.
 3. Use the **Theme** button (or press `C` / `Shift+C`) to recolor the whole app and the
@@ -115,7 +118,7 @@ musani
 | Control | Action |
 | --- | --- |
 | Source button (header, top right) | Pick a PipeWire output device, or **Follow default output** (default sink changes restart capture automatically) |
-| Animation button (header, top right) or `M` | Switch to the next animation (Spectrum Bars → Radial Bloom → Neon Horizon → Wave Field → Rain Cascade → Bouncing Balls → Prism Rings → Signal Sweep → Echo Waterfall → Phase Orbit → Spectrum Tunnel → Vinyl Turntable → Constellation → DNA Helix → Liquid Blob); click the arrow for the full list |
+| Animation button (header, top right) or `M` | Switch to the next animation (Spectrum Bars → Radial Bloom → Neon Horizon → Wave Field → Rain Cascade → Bouncing Balls → Prism Rings → Signal Sweep → Echo Waterfall → Phase Orbit → Spectrum Tunnel → Vinyl Turntable → Constellation → DNA Helix → Liquid Blob → Smiley Radio); click the arrow for the full list |
 | Theme button (header, top right) or `C` / `Shift+C` | Next / previous color theme |
 | `1` … `9` | Quick-pick one of the first nine animations (use the Animation arrow for the rest) |
 | `F` or `F11` | Toggle fullscreen |
@@ -458,8 +461,8 @@ index.html  ◄── injected app/live-runtime.js ──►  drives GSAP timeli
 - `app/themes.js` defines the live color themes (CSS custom properties for the app chrome and
   a palette for the canvas modes); `app/modes/*.js` adds the canvas animations (Radial Bloom,
   Neon Horizon, Wave Field, Rain Cascade, Bouncing Balls, Prism Rings, Signal Sweep,
-  Echo Waterfall, Phase Orbit, Spectrum Tunnel, Vinyl Turntable, Constellation, DNA Helix
-  and Liquid Blob) that replace the DOM bars/scope while active.
+  Echo Waterfall, Phase Orbit, Spectrum Tunnel, Vinyl Turntable, Constellation, DNA Helix,
+  Liquid Blob and Smiley Radio) that replace the DOM bars/scope while active.
   Switching mode or theme takes effect immediately without restarting the live loop.
 - Deeper reference (architecture, env vars, tuning constants, performance measurements):
   [`musani/README.md`](musani/README.md).
