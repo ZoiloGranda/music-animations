@@ -1,20 +1,19 @@
 /* SMILEY RADIO
- * The Feel-Good FM poster as a live canvas mode: a butter-yellow smiley in tomato headphones
- * sings, bobs, squints and blushes with the music while a 56-bar radial spectrum, an
- * oscilloscope halo ring, cut-paper sparkles, twinkling blobs and a scrolling ticker react.
- * The floating "FEEL GOOD FM" headline, starburst badge and mini player card update every frame.
+ * A clean, text-free live canvas mode: a butter-yellow smiley in tomato headphones sings,
+ * bobs, squints and blushes with the music while a 56-bar radial spectrum, an oscilloscope
+ * halo ring, cut-paper sparkles and twinkling blobs react around it.
  *
  * Music mapping:
- *   - bass / kick transient: head bob + squash, halo pulse, earcup pump, sparkle pops, badge
- *     throb, ON AIR dot, GOOD lift, mouth opening, tongue, blush, blobs, progress bar
- *   - mids: head sway, smile width, gaze, cheek glow, player progress
- *   - highs: singing squint / blink, open-mouth depth, badge star kick, blob 2 shrink
+ *   - bass / kick transient: head bob + squash, halo pulse, earcup pump, sparkle pops,
+ *     mouth opening, tongue, blush, blobs
+ *   - mids: head sway, smile width, gaze, cheek glow
+ *   - highs: singing squint / blink, open-mouth depth, blob 2 shrink
  *   - 28 FFT bands + peak hold: 56 mirrored radial bars with cap beads
  *   - 64-pt waveform: circular oscilloscope ring around the halo (Waveform toggle / W key)
  *
  * Palette policy: the smiley mascot keeps its signature butter/tomato/coral colours; the stage,
- * halo, bars, caps, waveform, blobs, sparkles, headline, player card and ticker follow the
- * active theme through the shared canvasPalette() cache, so Theme switches recolour the scene.
+ * halo, bars, caps, waveform, blobs and sparkles follow the active theme through the shared
+ * canvasPalette() cache, so Theme switches recolour the scene.
  * Every time-based term is periodic over the 16 s live loop so the timeline wrap is seamless.
  */
 (function () {
@@ -47,21 +46,13 @@
 
   // Animation ticks for the 16 s loop.
   var BLINK_AT = [2.95, 6.1, 9.45, 11.8, 14.72];
-  var TICKER = [
-    "GOOD VIBES ONLY",
-    "FEEL EVERY BEAT",
-    "SMILE RADIO 98.4",
-    "TURN IT UP",
-    "HAPPY ON REPEAT",
-    "NO BAD DAYS",
-  ];
 
   // Layout in the 1200×724 logical canvas.
   var W = 1200;
   var H = 724;
-  var HX = 370; // hero centre
-  var HY = 332;
-  var S = 0.68; // poster SVG units → canvas logical px
+  var HX = W / 2; // hero centre
+  var HY = H / 2;
+  var S = 0.74; // poster SVG units → canvas logical px
   var HALO_R = 300 * S;
   var RING_R0 = 380 * S;
   var RING_MIN = 10 * S;
@@ -69,29 +60,16 @@
   var RING_CAP = 13 * S;
   var RING_BANDS = 28;
   var RING_BARS = 56;
-  var WAVE_R = 230;
+  var WAVE_R = 246;
   var WAVE_AMP = 13;
 
-  var COPY_X = 742;
-  var COPY_R = 1150;
-  var COPY_W = COPY_R - COPY_X;
-  var BRAND_Y = 62;
-  var HEAD_TOP = 86;
-  var HEAD_BASE = 156;
-  var TRACK_EM = -0.06;
-  var PLAYER_Y = 468;
-  var PLAYER_H = 124;
-  var TICKER_Y = 668;
-  var TICKER_H = 56;
-  var N_SEG = 32;
-
   var SPARKS = [
-    { x: 67, y: 132, r: 21.6, base: -10, spin: 1, drive: "sing", fill: "line", stroke: false },
-    { x: 662, y: 93, r: 14.4, base: 14, spin: -1, drive: "beat", fill: "butter", stroke: true },
-    { x: 688, y: 523, r: 18.6, base: -7, spin: 1, drive: "beat", fill: "accent", stroke: true },
-    { x: 76, y: 574, r: 16.8, base: 18, spin: -2, drive: "sing", fill: "accent2", stroke: true },
-    { x: 23, y: 367, r: 9.6, base: -20, spin: 2, drive: "mid", fill: "line", stroke: false },
-    { x: 705, y: 227, r: 10.8, base: 8, spin: -1, drive: "mid", fill: "paper", stroke: true },
+    { x: 297, y: 162, r: 21.6, base: -10, spin: 1, drive: "sing", fill: "line", stroke: false },
+    { x: 892, y: 123, r: 14.4, base: 14, spin: -1, drive: "beat", fill: "butter", stroke: true },
+    { x: 918, y: 553, r: 18.6, base: -7, spin: 1, drive: "beat", fill: "accent", stroke: true },
+    { x: 306, y: 604, r: 16.8, base: 18, spin: -2, drive: "sing", fill: "accent2", stroke: true },
+    { x: 253, y: 397, r: 9.6, base: -20, spin: 2, drive: "mid", fill: "line", stroke: false },
+    { x: 935, y: 257, r: 10.8, base: 8, spin: -1, drive: "mid", fill: "paper", stroke: true },
   ];
 
   function luminance(rgb) {
@@ -139,29 +117,6 @@
     ctx.bezierCurveTo(c5[0], c5[1], c6[0], c6[1], d[0], d[1]);
     ctx.bezierCurveTo(c7[0], c7[1], c8[0], c8[1], a[0], a[1]);
     ctx.closePath();
-  }
-
-  function spacedWidth(ctx, text, font, tracking) {
-    ctx.font = font;
-    var w = 0;
-    for (var i = 0; i < text.length; i++) {
-      w += ctx.measureText(text.charAt(i)).width + tracking;
-    }
-    return w - tracking;
-  }
-
-  function drawSpaced(ctx, text, x, y, font, tracking, color) {
-    ctx.font = font;
-    ctx.fillStyle = color;
-    ctx.textAlign = "left";
-    ctx.textBaseline = "alphabetic";
-    var cursor = x;
-    for (var i = 0; i < text.length; i++) {
-      var ch = text.charAt(i);
-      ctx.fillText(ch, cursor, y);
-      cursor += ctx.measureText(ch).width + tracking;
-    }
-    return cursor - x - tracking;
   }
 
   function blinkPulse(t) {
@@ -355,7 +310,7 @@
       ctx.fillStyle = TOMATO_CSS;
       ctx.fill();
 
-      // Second blob, bottom-right behind the player card, in the theme's secondary accent.
+      // Second blob, bottom-right, in the theme's secondary accent.
       ctx.beginPath();
       ctx.arc(
         1130 - 5 * sing,
@@ -367,20 +322,7 @@
       ctx.fillStyle = c.blob2Css;
       ctx.fill();
 
-      // Big dashed orbit behind the copy column.
-      ctx.save();
-      ctx.translate(1004, 82);
-      ctx.rotate(-w / 4);
-      ctx.beginPath();
-      ctx.arc(0, 0, 286, 0, TAU);
-      ctx.setLineDash([4, 11]);
-      ctx.lineWidth = 2.4;
-      ctx.strokeStyle = rgba(c.ink, c.light ? 0.13 : 0.11);
-      ctx.stroke();
-      ctx.setLineDash([]);
-      ctx.restore();
-
-      // Halftone blocks (bottom-left and top-centre).
+      // Halftone blocks (bottom-left and top-right).
       function dotsBlock(x, y, cols, rows, step, rad, rot) {
         ctx.save();
         ctx.translate(x, y);
@@ -399,7 +341,7 @@
         ctx.restore();
       }
       dotsBlock(32, 544, 9, 5, 13, 1.55, -0.11);
-      dotsBlock(620, 30, 6, 4, 12, 1.45, 0);
+      dotsBlock(1080, 42, 6, 4, 12, 1.45, 0);
 
       /* ── 56-bar radial spectrum (mirrored around the bass crown) ── */
       var ringRot = w / 8; // 45° over the loop, seamless at wrap
@@ -657,237 +599,6 @@
         }
         ctx.restore();
       }
-
-      /* ── brand row + "FEEL GOOD FM" headline ──────────────────── */
-      ctx.textAlign = "left";
-      ctx.textBaseline = "alphabetic";
-
-      // Mini smiley mark.
-      ctx.beginPath();
-      ctx.arc(COPY_X + 14, BRAND_Y, 14, 0, TAU);
-      ctx.fillStyle = BUTTER_CSS;
-      ctx.fill();
-      ctx.lineWidth = 4;
-      ctx.strokeStyle = c.lineCss;
-      ctx.stroke();
-      ctx.fillStyle = c.lineCss;
-      ctx.beginPath();
-      ctx.arc(COPY_X + 9, BRAND_Y - 3.5, 2.1, 0, TAU);
-      ctx.moveTo(COPY_X + 21.1, BRAND_Y - 3.5);
-      ctx.arc(COPY_X + 19, BRAND_Y - 3.5, 2.1, 0, TAU);
-      ctx.fill();
-      ctx.beginPath();
-      ctx.arc(COPY_X + 14, BRAND_Y - 1, 8, 0.16 * Math.PI, 0.84 * Math.PI);
-      ctx.lineWidth = 3.2;
-      ctx.strokeStyle = c.lineCss;
-      ctx.stroke();
-
-      // SMILE RADIO.
-      var brandFont = '700 19px "Space Grotesk", "DejaVu Sans", sans-serif';
-      ctx.font = brandFont;
-      ctx.fillStyle = c.inkCss;
-      ctx.textAlign = "left";
-      ctx.fillText("SMILE RADIO", COPY_X + 36, BRAND_Y + 7);
-      var brandW = ctx.measureText("SMILE RADIO").width;
-
-      // 98.4 pill.
-      var freqFont = '700 12px "Silkscreen", "DejaVu Sans Mono", monospace';
-      ctx.font = freqFont;
-      var freqW = ctx.measureText("98.4").width;
-      var pillX = COPY_X + 36 + brandW + 11;
-      var pillW = freqW + 22;
-      roundRectPath(ctx, pillX, BRAND_Y - 17, pillW, 25, 12.5);
-      ctx.fillStyle = c.inkCss;
-      ctx.fill();
-      ctx.font = freqFont;
-      ctx.fillStyle = c.pillTextCss;
-      ctx.textAlign = "center";
-      ctx.textBaseline = "middle";
-      ctx.fillText("98.4", pillX + pillW / 2, BRAND_Y - 4);
-      ctx.textBaseline = "alphabetic";
-
-      // ON AIR pill, right-aligned to the copy column.
-      var airFont = '700 13px "Silkscreen", "DejaVu Sans Mono", monospace';
-      ctx.font = airFont;
-      var airW = ctx.measureText("ON AIR").width;
-      var airH = 28;
-      var airWFull = airW + 11 + 10 + 6 + 22;
-      var airX = COPY_R - airWFull;
-      var airY = BRAND_Y - 19;
-      roundRectPath(ctx, airX + 3.5, airY + 3.5, airWFull, airH, 14);
-      ctx.fillStyle = c.lineCss;
-      ctx.fill();
-      roundRectPath(ctx, airX, airY, airWFull, airH, 14);
-      ctx.fillStyle = c.paperCss;
-      ctx.fill();
-      ctx.lineWidth = 2.8;
-      ctx.strokeStyle = c.lineCss;
-      ctx.stroke();
-      var dotS = 1 + 0.55 * beat + 0.15 * sing;
-      ctx.beginPath();
-      ctx.arc(airX + 16, airY + airH / 2, 4.6 * dotS, 0, TAU);
-      ctx.fillStyle = TOMATO_CSS;
-      ctx.fill();
-      ctx.lineWidth = 1.8;
-      ctx.strokeStyle = c.lineCss;
-      ctx.stroke();
-      ctx.font = airFont;
-      ctx.fillStyle = c.lineCss;
-      ctx.textAlign = "left";
-      ctx.textBaseline = "middle";
-      ctx.fillText("ON AIR", airX + 11 + 10 + 6, airY + airH / 2 + 0.5);
-      ctx.textBaseline = "alphabetic";
-
-      // Headline, auto-fitted to the column width with per-glyph tracking.
-      var probeFont = "700 " + HEAD_BASE + 'px "Space Grotesk", "DejaVu Sans", sans-serif';
-      var trackProbe = HEAD_BASE * TRACK_EM;
-      var widest = Math.max(
-        spacedWidth(ctx, "FEEL", probeFont, trackProbe),
-        spacedWidth(ctx, "GOOD", probeFont, trackProbe)
-      );
-      var hSize = widest > COPY_W ? (HEAD_BASE * COPY_W) / widest : HEAD_BASE;
-      var hFont = "700 " + hSize.toFixed(2) + 'px "Space Grotesk", "DejaVu Sans", sans-serif';
-      var hTrack = hSize * TRACK_EM;
-      var lh = hSize * 0.78;
-      var b1 = HEAD_TOP + hSize * 0.72;
-      var b2 = b1 + lh;
-      var b3 = b2 + lh;
-
-      drawSpaced(ctx, "FEEL", COPY_X, b1, hFont, hTrack, c.inkCss);
-      drawSpaced(ctx, "GOOD", COPY_X, b2 + -8 * beat - 3 * live, hFont, hTrack, c.inkCss);
-      var fmW = drawSpaced(ctx, "FM", COPY_X, b3, hFont, hTrack, c.inkCss);
-
-      // FM starburst badge.
-      var badgeR = 45;
-      var badgeX = COPY_X + fmW + 18 + badgeR;
-      var badgeY = b3 - hSize * 0.34;
-      var badgeS = 1 + 0.07 * beat + 0.02 * sing;
-      ctx.save();
-      ctx.translate(badgeX, badgeY);
-      ctx.scale(badgeS, badgeS);
-      ctx.beginPath();
-      ctx.arc(6.5, 7.5, badgeR, 0, TAU);
-      ctx.fillStyle = c.lineCss;
-      ctx.fill();
-      ctx.beginPath();
-      ctx.arc(0, 0, badgeR, 0, TAU);
-      ctx.fillStyle = c.accentCss;
-      ctx.fill();
-      ctx.lineWidth = 5.5;
-      ctx.strokeStyle = c.lineCss;
-      ctx.stroke();
-      starPath(ctx, 0, 0, 24.5, w + 0.96 * beat);
-      ctx.fillStyle = c.paperCss;
-      ctx.fill();
-      ctx.restore();
-
-      /* ── mini player card ─────────────────────────────────────── */
-      var px = COPY_X;
-      var py = PLAYER_Y;
-      var pw = COPY_W;
-      var ph = PLAYER_H;
-      roundRectPath(ctx, px + 7, py + 8, pw, ph, 20);
-      ctx.fillStyle = TOMATO_CSS;
-      ctx.fill();
-      roundRectPath(ctx, px, py, pw, ph, 20);
-      ctx.fillStyle = c.panelCss;
-      ctx.fill();
-      ctx.lineWidth = 3;
-      ctx.strokeStyle = c.borderCss;
-      ctx.stroke();
-
-      var padX = 18;
-      // Kicker.
-      ctx.font = '700 11.5px "Silkscreen", "DejaVu Sans Mono", monospace';
-      ctx.fillStyle = c.accentCss;
-      ctx.textAlign = "left";
-      ctx.textBaseline = "alphabetic";
-      ctx.fillText("NOW PLAYING", px + padX, py + 24);
-
-      // Track title.
-      ctx.font = '700 26px "Space Grotesk", "DejaVu Sans", sans-serif';
-      ctx.fillStyle = c.inkCss;
-      ctx.textAlign = "left";
-      ctx.fillText("SYSTEM AUDIO", px + padX, py + 52);
-
-      // Clock: current time + total.
-      var totalTxt = "00:16";
-      ctx.font = '700 13.5px "Space Grotesk", "DejaVu Sans", sans-serif';
-      var totalW = ctx.measureText(totalTxt).width;
-      ctx.fillStyle = c.metaCss;
-      ctx.textAlign = "right";
-      ctx.fillText(totalTxt, px + pw - padX, py + 52);
-      var elapsed = Math.min(15, Math.floor(t + 0.0001));
-      var nowTxt =
-        String(Math.floor(elapsed / 60)).padStart(2, "0") +
-        ":" +
-        String(elapsed % 60).padStart(2, "0");
-      ctx.font = '700 38px "Space Grotesk", "DejaVu Sans", sans-serif';
-      ctx.fillStyle = c.accent2Css;
-      ctx.textAlign = "right";
-      ctx.fillText(nowTxt, px + pw - padX - totalW - 6, py + 53);
-
-      // Segmented progress.
-      var barX = px + padX;
-      var barY = py + 66;
-      var barW = pw - padX * 2;
-      var barH = 8;
-      var gap = 2.6;
-      var segW = (barW - gap * (N_SEG - 1)) / N_SEG;
-      var progress = clamp01(t / LOOP);
-      var active = Math.floor(progress * N_SEG + 0.0001);
-      for (i = 0; i < N_SEG; i++) {
-        roundRectPath(ctx, barX + i * (segW + gap), barY, segW, barH, barH / 2);
-        if (i < active) {
-          ctx.fillStyle = i === active - 1 && active < N_SEG ? c.accent3Css : c.accentCss;
-        } else {
-          ctx.fillStyle = rgba(c.muted, c.light ? 0.28 : 0.24);
-        }
-        ctx.fill();
-      }
-
-      // Meta row.
-      ctx.font = '700 12.5px "Space Grotesk", "DejaVu Sans", sans-serif';
-      ctx.fillStyle = c.metaCss;
-      ctx.textBaseline = "alphabetic";
-      ctx.textAlign = "left";
-      ctx.fillText("28-BAND FFT", px + padX, py + 98);
-      ctx.textAlign = "center";
-      ctx.fillText("LIVE INPUT", px + pw / 2, py + 98);
-      ctx.textAlign = "right";
-      ctx.fillText(Math.round(progress * 100) + "%", px + pw - padX, py + 98);
-
-      /* ── scrolling ticker strip ───────────────────────────────── */
-      ctx.fillStyle = c.lineCss;
-      ctx.fillRect(0, TICKER_Y, W, TICKER_H);
-
-      var tFont = '700 21px "Space Grotesk", "DejaVu Sans", sans-serif';
-      ctx.font = tFont;
-      var gapT = 20;
-      var sepD = 15;
-      var copyW = 0;
-      for (i = 0; i < TICKER.length; i++) {
-        copyW += ctx.measureText(TICKER[i]).width + gapT + sepD + gapT;
-      }
-      var tOffset = -(t / LOOP) * copyW;
-      var ty = TICKER_Y + TICKER_H / 2 + 1;
-      for (var base = tOffset; base < W + copyW; base += copyW) {
-        var cursor = base;
-        for (var k = 0; k < TICKER.length; k++) {
-          var phrase = TICKER[k];
-          ctx.font = tFont;
-          ctx.fillStyle = c.paperCss;
-          ctx.textAlign = "left";
-          ctx.textBaseline = "middle";
-          ctx.fillText(phrase, cursor, ty);
-          cursor += ctx.measureText(phrase).width + gapT;
-          starPath(ctx, cursor + sepD / 2, TICKER_Y + TICKER_H / 2, sepD / 2, -w * 2 + k * 0.7);
-          ctx.fillStyle = c.accent3Css;
-          ctx.fill();
-          cursor += sepD + gapT;
-        }
-      }
-      ctx.textBaseline = "alphabetic";
     }
 
     return { render: render };

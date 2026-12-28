@@ -101,10 +101,10 @@ musani
    groove arcs, rotating label and tonearm), **Constellation** (28 band stars linked by
    energy pulses with meteors and an aurora scope), **DNA Helix** (two twisting strands
    joined by 28 glowing base-pair rungs), **Liquid Blob** (a glossy metaball whose rim
-   bulges into 28 liquid lobes with peak droplets) and **Smiley Radio** (a butter-yellow
-   smiley in tomato headphones — the Feel-Good FM poster as a live mode — with a 56-bar
-   radial spectrum, singing mouth, squints/blinks, oscilloscope halo ring, twinkling blobs,
-   scrolling ticker and theme-reactive stage/player/type). More modes slot into the same switcher.
+   bulges into 28 liquid lobes with peak droplets) and **Smiley Radio** (a centered
+   butter-yellow smiley in tomato headphones with no text or player chrome: a 56-bar radial
+   spectrum, singing mouth, squints/blinks, oscilloscope halo ring, sparkles, twinkling
+   blobs and a theme-reactive stage). More modes slot into the same switcher.
    Tip: the **Laser Magenta** and **Cyber Ice** themes give Prism Rings the magenta-and-cyan
    duotone look.
 3. Use the **Theme** button (or press `C` / `Shift+C`) to recolor the whole app and the

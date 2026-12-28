@@ -61,16 +61,6 @@
         background: var(--mint);
         transform-origin: 50% 50%;
       }
-      #bgRing {
-        position: absolute;
-        left: 1328px;
-        top: -322px;
-        width: 862px;
-        height: 862px;
-        border-radius: 50%;
-        border: 4px dashed rgba(23, 23, 58, 0.16);
-        will-change: transform;
-      }
       .dots {
         position: absolute;
         background-image: radial-gradient(var(--ink) 2.3px, transparent 2.6px);
@@ -85,8 +75,8 @@
         transform: rotate(-7deg);
       }
       #dotsB {
-        left: 1004px;
-        top: 48px;
+        right: 56px;
+        top: 64px;
         width: 100px;
         height: 68px;
         opacity: 0.16;
@@ -95,14 +85,14 @@
       /* ─────────────────────────  smiley hero  ───────────────────────── */
       #hero {
         z-index: 3;
-        transform-origin: 606px 512px;
+        transform-origin: 960px 540px;
       }
       #heroSvg {
         position: absolute;
-        left: 86px;
-        top: -8px;
-        width: 1040px;
-        height: 1040px;
+        left: 388px;
+        top: -32px;
+        width: 1144px;
+        height: 1144px;
         overflow: visible;
       }
       #heroSvg text { user-select: none; }
@@ -115,252 +105,12 @@
         pointer-events: none;
       }
       .spark svg { display: block; width: 100%; height: 100%; overflow: visible; }
-      #spark1 { left: 124px; top: 182px; width: 72px; height: 72px; }
-      #spark2 { left: 1012px; top: 136px; width: 48px; height: 48px; }
-      #spark3 { left: 1042px; top: 762px; width: 62px; height: 62px; }
-      #spark4 { left: 146px; top: 840px; width: 56px; height: 56px; }
-      #spark5 { left: 80px; top: 548px; width: 32px; height: 32px; }
-      #spark6 { left: 1080px; top: 340px; width: 36px; height: 36px; }
-
-      /* ─────────────────────────  copy column  ───────────────────────── */
-      #copy {
-        position: absolute;
-        left: 1140px;
-        top: 62px;
-        width: 720px;
-        z-index: 5;
-      }
-
-      .brand-row {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        height: 46px;
-      }
-      .brand {
-        display: flex;
-        align-items: center;
-        gap: 12px;
-        font-weight: 700;
-        font-size: 28px;
-        letter-spacing: -0.015em;
-        white-space: nowrap;
-      }
-      #brandMark {
-        width: 42px;
-        height: 42px;
-        display: grid;
-        place-items: center;
-        will-change: transform;
-      }
-      #brandMark svg { display: block; width: 42px; height: 42px; overflow: visible; }
-      .brand-freq {
-        font-family: "Silkscreen", monospace;
-        font-weight: 700;
-        font-size: 19px;
-        letter-spacing: 0.02em;
-        color: var(--cream);
-        background: var(--ink);
-        border-radius: 999px;
-        padding: 9px 13px 7px;
-        line-height: 1;
-        margin-left: 2px;
-      }
-      .onair {
-        display: flex;
-        align-items: center;
-        gap: 9px;
-        font-family: "Silkscreen", monospace;
-        font-weight: 700;
-        font-size: 20px;
-        line-height: 1;
-        letter-spacing: 0.04em;
-        color: var(--ink);
-        background: var(--cream);
-        border: 3px solid var(--ink);
-        border-radius: 999px;
-        padding: 12px 18px 10px 14px;
-        box-shadow: 4px 4px 0 var(--ink);
-      }
-      #onairDot {
-        width: 13px;
-        height: 13px;
-        border-radius: 50%;
-        background: var(--tomato);
-        border: 2px solid var(--ink);
-        will-change: transform;
-      }
-
-      .headline {
-        margin-top: 10px;
-        font-weight: 700;
-        font-size: 258px;
-        line-height: 0.78;
-        letter-spacing: -0.066em;
-        color: var(--ink);
-      }
-      .headline .line {
-        display: block;
-        width: max-content;
-        white-space: nowrap;
-        will-change: transform;
-      }
-      .headline .word {
-        display: inline-block;
-        transform-origin: left bottom;
-        will-change: transform;
-      }
-      .fm-line {
-        display: flex !important;
-        align-items: center;
-        gap: 26px;
-        margin-top: 4px;
-      }
-      #fmBadge {
-        flex: 0 0 auto;
-        width: 148px;
-        height: 148px;
-        margin-left: 8px;
-        display: grid;
-        place-items: center;
-        border-radius: 50%;
-        background: var(--tomato);
-        border: 8px solid var(--ink);
-        box-shadow: 7px 8px 0 var(--ink);
-        will-change: transform;
-      }
-      #fmStar {
-        display: block;
-        width: 86px;
-        height: 86px;
-        overflow: visible;
-        will-change: transform;
-      }
-
-      /* ─────────────────────────  player card  ───────────────────────── */
-      #player {
-        margin-top: 36px;
-        width: 720px;
-        padding: 22px 28px 18px 30px;
-        border-radius: 32px;
-        background: var(--ink);
-        border: 4px solid var(--ink);
-        box-shadow: 9px 10px 0 var(--tomato);
-        color: var(--cream);
-        will-change: transform;
-      }
-      .player-top {
-        display: flex;
-        align-items: flex-end;
-        justify-content: space-between;
-      }
-      .track-kicker {
-        font-family: "Silkscreen", monospace;
-        font-weight: 700;
-        font-size: 17px;
-        line-height: 1;
-        letter-spacing: 0.1em;
-        color: var(--butter);
-        margin-bottom: 7px;
-      }
-      .track-title {
-        font-weight: 700;
-        font-size: 42px;
-        line-height: 1;
-        letter-spacing: -0.02em;
-        color: var(--cream);
-        white-space: nowrap;
-      }
-      .clock {
-        display: flex;
-        align-items: baseline;
-        white-space: nowrap;
-        line-height: 0.86;
-      }
-      #clockNow {
-        font-weight: 700;
-        font-size: 64px;
-        letter-spacing: -0.04em;
-        color: var(--butter);
-        font-variant-numeric: tabular-nums;
-      }
-      .clock-total {
-        font-weight: 700;
-        font-size: 23px;
-        letter-spacing: -0.01em;
-        color: #d8d0c0;
-        margin-left: 9px;
-      }
-      #progress {
-        display: flex;
-        gap: 4px;
-        height: 14px;
-        margin-top: 15px;
-      }
-      .seg {
-        flex: 1 1 0;
-        height: 14px;
-        border-radius: 7px;
-        background: rgba(255, 244, 220, 0.18);
-      }
-      .seg.on { background: var(--butter); }
-      .seg.now { background: var(--tomato); }
-      .player-bottom {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        margin-top: 11px;
-        font-weight: 700;
-        font-size: 20px;
-        line-height: 1.1;
-        letter-spacing: 0.03em;
-        color: #d8d0c0;
-        white-space: nowrap;
-      }
-      #playPct { color: var(--cream); }
-
-      /* ─────────────────────────  ticker  ───────────────────────── */
-      #ticker {
-        position: absolute;
-        left: 0;
-        right: 0;
-        bottom: 0;
-        top: auto;
-        height: 88px;
-        z-index: 8;
-        display: flex;
-        align-items: center;
-        overflow: hidden;
-        background: var(--ink);
-        color: var(--cream);
-      }
-      #tickerTrack {
-        display: flex;
-        width: max-content;
-        align-items: center;
-        will-change: transform;
-      }
-      .ticker-copy {
-        display: flex;
-        align-items: center;
-        flex: 0 0 auto;
-        gap: 34px;
-        padding-right: 34px;
-      }
-      .ticker-item {
-        font-weight: 700;
-        font-size: 32px;
-        line-height: 1;
-        letter-spacing: 0.025em;
-        white-space: nowrap;
-      }
-      .ticker-sep {
-        flex: 0 0 auto;
-        width: 28px;
-        height: 28px;
-        display: block;
-      }
-      .ticker-sep svg { display: block; width: 28px; height: 28px; }
+      #spark1 { left: 478px; top: 210px; width: 72px; height: 72px; }
+      #spark2 { left: 1366px; top: 164px; width: 48px; height: 48px; }
+      #spark3 { left: 1396px; top: 790px; width: 62px; height: 62px; }
+      #spark4 { left: 500px; top: 868px; width: 56px; height: 56px; }
+      #spark5 { left: 434px; top: 576px; width: 32px; height: 32px; }
+      #spark6 { left: 1434px; top: 368px; width: 36px; height: 36px; }
     </style>
   </head>
   <body>
@@ -385,7 +135,6 @@
       <section id="bg" class="clip" data-start="0" data-duration="16" data-track-index="1">
         <div id="blobRed" class="bg-blob" data-layout-allow-overflow="true"></div>
         <div id="blobMint" class="bg-blob" data-layout-allow-overflow="true"></div>
-        <div id="bgRing" data-layout-allow-overflow="true"></div>
         <div id="dotsA" class="dots"></div>
         <div id="dotsB" class="dots"></div>
       </section>
@@ -551,60 +300,6 @@
         </span>
       </section>
 
-      <!-- 3 · editorial poster copy + player card -->
-      <section id="copy" class="clip" data-start="0" data-duration="16" data-track-index="3">
-        <div class="brand-row">
-          <div class="brand">
-            <span id="brandMark" aria-hidden="true">
-              <svg viewBox="0 0 100 100">
-                <circle cx="50" cy="50" r="44" fill="#FFD447" stroke="#17173A" stroke-width="8" />
-                <circle cx="36" cy="41" r="5.5" fill="#17173A" />
-                <circle cx="64" cy="41" r="5.5" fill="#17173A" />
-                <path d="M30 57 C36 73 64 73 70 57" fill="none" stroke="#17173A" stroke-width="8" stroke-linecap="round" />
-              </svg>
-            </span>
-            <span>SMILE RADIO</span>
-            <span class="brand-freq">98.4</span>
-          </div>
-          <div class="onair"><span id="onairDot"></span>ON AIR</div>
-        </div>
-
-        <h1 class="headline" aria-label="Feel Good FM">
-          <span class="line"><span class="word" id="wFeel" data-layout-allow-occlusion="true">FEEL</span></span>
-          <span class="line"><span class="word" id="wGood">GOOD</span></span>
-          <span class="line fm-line">
-            <span class="word" id="wFm">FM</span>
-            <span id="fmBadge" aria-hidden="true">
-              <svg id="fmStar" viewBox="0 0 100 100">
-                <path d="M50 5 C54 35 65 46 95 50 C65 54 54 65 50 95 C46 65 35 54 5 50 C35 46 46 35 50 5Z" fill="#FFF4DC" />
-              </svg>
-            </span>
-          </span>
-        </h1>
-
-        <div id="player">
-          <div class="player-top">
-            <div class="track-info">
-              <div class="track-kicker">NOW PLAYING</div>
-              <div class="track-title">NEON CIRCUIT</div>
-            </div>
-            <div class="clock">
-              <span id="clockNow">00:00</span><span class="clock-total">/ 00:16</span>
-            </div>
-          </div>
-          <div id="progress" aria-hidden="true"></div>
-          <div class="player-bottom">
-            <span>28-BAND FFT</span>
-            <span>120 BPM</span>
-            <span id="playPct">0%</span>
-          </div>
-        </div>
-      </section>
-
-      <!-- 4 · full-bleed scrolling ticker -->
-      <div id="ticker" class="clip" data-start="0" data-duration="16" data-track-index="4" data-layout-allow-overflow="true">
-        <div id="tickerTrack"></div>
-      </div>
     </div>
 
     <script src="./assets/viz-data.js"></script>
@@ -620,7 +315,7 @@
         const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
         const lerp = (a, b, k) => a + (b - a) * k;
 
-        /* ── static DOM generated once: 56 ring bars, 44 progress segments, ticker ── */
+        /* ── static DOM generated once: 56 ring bars ── */
         const barsG = document.getElementById("bars");
         const R0 = 380;
         const N_BARS = 56;
@@ -653,42 +348,6 @@
           ringBars.push({ rect: rect, cap: cap, band: i < 28 ? i : N_BARS - 1 - i });
         }
 
-        const N_SEGS = 44;
-        const progressEl = document.getElementById("progress");
-        const segs = [];
-        for (let i = 0; i < N_SEGS; i++) {
-          const s = document.createElement("span");
-          s.className = "seg";
-          progressEl.appendChild(s);
-          segs.push(s);
-        }
-
-        const PHRASES = [
-          "GOOD VIBES ONLY",
-          "FEEL EVERY BEAT",
-          "SMILE RADIO 98.4",
-          "TURN IT UP",
-          "HAPPY ON REPEAT",
-          "NO BAD DAYS",
-        ];
-        const STAR =
-          '<svg viewBox="0 0 100 100" aria-hidden="true"><path d="M50 5 C54 35 65 46 95 50 C65 54 54 65 50 95 C46 65 35 54 5 50 C35 46 46 35 50 5Z" fill="#FFD447"/></svg>';
-        const tickerTrack = document.getElementById("tickerTrack");
-        const tickerCopy = document.createElement("div");
-        tickerCopy.className = "ticker-copy";
-        PHRASES.forEach(function (phrase) {
-          const item = document.createElement("span");
-          item.className = "ticker-item";
-          item.textContent = phrase;
-          tickerCopy.appendChild(item);
-          const sep = document.createElement("span");
-          sep.className = "ticker-sep";
-          sep.innerHTML = STAR;
-          tickerCopy.appendChild(sep);
-        });
-        tickerTrack.appendChild(tickerCopy);
-        tickerTrack.appendChild(tickerCopy.cloneNode(true));
-
         /* ── element refs ── */
         const ringRot = document.getElementById("ringRot");
         const haloG = document.getElementById("haloG");
@@ -705,16 +364,6 @@
         const tongue = document.getElementById("tongue");
         const blobRed = document.getElementById("blobRed");
         const blobMint = document.getElementById("blobMint");
-        const bgRing = document.getElementById("bgRing");
-        const onairDot = document.getElementById("onairDot");
-        const brandMark = document.getElementById("brandMark");
-        const wFeel = document.getElementById("wFeel");
-        const wGood = document.getElementById("wGood");
-        const wFm = document.getElementById("wFm");
-        const fmBadge = document.getElementById("fmBadge");
-        const fmStar = document.getElementById("fmStar");
-        const clockNow = document.getElementById("clockNow");
-        const playPct = document.getElementById("playPct");
         const sparks = Array.prototype.slice.call(document.querySelectorAll(".spark"));
 
         const SPARK_BASE = [
@@ -865,17 +514,6 @@
             "translate(" + (10 * beat).toFixed(2) + "px, " + (8 * beat).toFixed(2) + "px) scale(" + (1 + 0.1 * beat + 0.02 * live).toFixed(4) + ")";
           blobMint.style.transform =
             "translate(" + (-8 * sing).toFixed(2) + "px, " + (-10 * sing).toFixed(2) + "px) scale(" + (1 + 0.08 * sing + 0.025 * mid).toFixed(4) + ")";
-          bgRing.style.transform =
-            "rotate(" + (t * 4).toFixed(2) + "deg) scale(" + (1 + 0.018 * beat).toFixed(4) + ")";
-
-          /* UI + type */
-          onairDot.style.transform = "scale(" + (1 + 0.55 * beat + 0.15 * sing).toFixed(3) + ")";
-          brandMark.style.transform = "rotate(" + (rot * 0.9).toFixed(2) + "deg)";
-          wGood.style.transform = "translateY(" + (-8 * beat - 3 * live).toFixed(2) + "px)";
-          wFeel.style.transform = "translateX(" + (5 * Math.sin(t * Math.PI * 2)).toFixed(2) + "px)";
-          wFm.style.transform = "translateX(" + (-4 * beat).toFixed(2) + "px)";
-          fmBadge.style.transform = "scale(" + (1 + 0.07 * beat + 0.02 * sing).toFixed(4) + ")";
-          fmStar.style.transform = "rotate(" + (t * 22 + 55 * beat).toFixed(2) + "deg)";
 
           /* sparkles */
           const pulseMap = { beat: beat, sing: sing, mid: mid, live: live };
@@ -888,29 +526,13 @@
             const r = SPARK_BASE[i].x + SPARK_BASE[i].spin * t + (i % 2 === 0 ? 1 : -1) * 28 * drive;
             el.style.transform = "translate(-50%, -50%) rotate(" + r.toFixed(2) + "deg) scale(" + sc.toFixed(3) + ")";
           }
-
-          /* player readouts */
-          const progress = clamp(t / DUR, 0, 1);
-          const elapsed = Math.min(Math.floor(DUR - 0.001), Math.floor(t + 0.0001));
-          clockNow.textContent =
-            String(Math.floor(elapsed / 60)).padStart(2, "0") + ":" + String(elapsed % 60).padStart(2, "0");
-          playPct.textContent = Math.round(progress * 100) + "%";
-          const activeSegs = Math.floor(progress * N_SEGS + 0.0001);
-          for (let i = 0; i < N_SEGS; i++) {
-            segs[i].className = i < activeSegs ? (i === activeSegs - 1 && activeSegs < N_SEGS ? "seg now" : "seg on") : "seg";
-          }
         }
 
-        /* ── single paused timeline: intro physics + linear state driver + ticker ── */
+        /* ── single paused timeline: intro physics + linear state driver ── */
         const state = { t: 0 };
         const tl = gsap.timeline({ paused: true });
 
         tl.fromTo("#hero", { y: 26, scale: 0.94 }, { y: 0, scale: 1, duration: 0.8, ease: "power3.out" }, 0);
-        tl.fromTo(".brand-row", { y: -18 }, { y: 0, duration: 0.6, ease: "power3.out" }, 0.1);
-        tl.fromTo(".headline .line", { y: 46 }, { y: 0, duration: 0.78, stagger: 0.08, ease: "power3.out" }, 0.14);
-        tl.fromTo("#player", { y: 24 }, { y: 0, duration: 0.68, ease: "power3.out" }, 0.34);
-
-        tl.fromTo("#tickerTrack", { xPercent: 0 }, { xPercent: -50, duration: DUR, ease: "none" }, 0);
         tl.to(state, { t: DUR, duration: DUR, ease: "none", onUpdate: render }, 0);
 
         render();

@@ -1,6 +1,6 @@
-# Feel Good FM — Smile Radio 98.4
+# Feel Good FM — Smiley
 
-A 16-second, 1920×1080, audio-reactive HyperFrames poster: a butter-yellow smiley mascot in tomato headphones sings, bobs, squints and blushes while a 56-bar radial FFT halo, sparkles, player card and ticker react to **Neon Circuit**.
+A 16-second, 1920×1080, audio-reactive HyperFrames animation: a centered butter-yellow smiley mascot in tomato headphones sings, bobs, squints and blushes while a 56-bar radial FFT halo, sparkles and background blobs react to **Neon Circuit**. It is intentionally text-free — no headline, player card or ticker.
 
 - **Final render:** `renders/feel-good-fm.mp4` (H.264 1920×1080 @ 30 fps, AAC stereo, 16.0 s)
 - **Composition:** `index.html`
@@ -13,12 +13,12 @@ All motion is a pure function of timeline time and the baked FFT data in `assets
 
 | Data | Drives |
 | --- | --- |
-| Kick/bass envelope | Head squash-and-stretch, bob, halo pulse, earcup pump, star pops, "ON AIR" dot, GOOD lift, mouth opening, cheek blush, progress segments |
+| Kick/bass envelope | Head squash-and-stretch, bob, halo pulse, earcup pump, star pops, mouth opening, cheek blush |
 | Mid range | Head sway, smile width/depth, gaze, stage shapes |
 | Highs | Eye squint/singing expression, smile depth, sparkle power |
 | 28 FFT bands + peak holds | 56 mirrored radial bars with tomato peak caps around the halo |
 
-A deterministic blink schedule, rotating starburst badge, live clock/percentage and seamless ticker add life between beats; the breakdown (≈12.4–14.0 s) lets the eyes widen before the drop kicks everything back in.
+A deterministic blink schedule and rotating sparkles add life between beats; the breakdown (≈12.4–14.0 s) lets the eyes widen before the drop kicks everything back in.
 
 ## Commands
 
