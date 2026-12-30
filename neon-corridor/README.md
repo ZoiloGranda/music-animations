@@ -2,7 +2,7 @@
 
 Audio-reactive HyperFrames visualizer: a black mirror corridor with a magenta/cyan neon
 equalizer on both walls, dotted magenta light lanes on the floor, soft blue-to-violet wall
-glow and magenta/cyan LED columns on both edges.
+glow and clean dark edges.
 
 - Composition: `index.html` (1920×1080, 30 fps, 16 s)
 - Render: `renders/neon-corridor.mp4` (H.264 + AAC)
@@ -12,7 +12,6 @@ glow and magenta/cyan LED columns on both edges.
 ## How it reacts
 
 - Wall bars (5 magenta high bands + 5 cyan low bands) stretch along the corridor with their bands.
-- Edge LED columns pulse with mid/high (top magenta) and bass/low (bottom cyan).
 - Floor light lanes run travelling brightness pulses outward; wall glow and bloom breathe with bass/high.
 - Every frame is a pure function of timeline time (`state.t`), so seeks and renders are deterministic.
 

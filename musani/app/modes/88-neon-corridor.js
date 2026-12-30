@@ -2,16 +2,15 @@
  * A black mirror corridor seen from the centre line: on both walls a ten-slat neon
  * equalizer (five warm slats above the horizon, five cool slats below) is mounted on soft
  * light sheets that wash from the cool accent at the top to the warm accent at the feet.
- * Magenta/violet and cyan/blue LED columns frame the left and right edges, five dotted
- * light lanes run down each side of the floor, and the oscilloscope (Waveform toggle / W)
- * sits as a slim neon trace along the bottom of the corridor.
+ * Five dotted light lanes run down each side of the floor, and the oscilloscope (Waveform
+ * toggle / W) sits as a slim neon trace along the bottom of the corridor.
  *
  * Audio mapping: bands [26,23,19,16,12] drive the upper slats, [10,8,6,3,0] the lower ones;
- * the deeper wall panels repeat the bands with small shifts so the tunnel has depth. The
- * top LED bank breathes with mid/high, the bottom bank with bass/low, floor-lane pulses
- * travel outward on mid/high, and the soft atmosphere glow follows overall energy.
+ * the deeper wall panels repeat the bands with small shifts so the tunnel has depth.
+ * Floor-lane pulses travel outward on mid/high, and the soft atmosphere glow follows
+ * overall energy.
  *
- * Palette policy: the wall/edge/floor colours follow the active theme's canvas palette.
+ * Palette policy: the wall/floor colours follow the active theme's canvas palette.
  * The reference magenta-and-cyan duotone appears on themes with a warm and a cool accent
  * (Laser Magenta, Cyber Ice); the warm/cool roles are assigned automatically. The stage
  * itself stays dark on every theme so the neon always reads.
@@ -60,15 +59,6 @@
   // top row (highest band) → bottom row (bass)
   var BAR_BANDS = [26, 23, 19, 16, 12, 10, 8, 6, 3, 0];
   var PANEL_SHIFT = [0, 2, -2, 3, 1, -3];
-
-  // Edge LED banks.
-  var EDGE_COLS = [23, 63, 103];
-  var EDGE_ROW_H = 45.6;
-  var EDGE_TOP_Y0 = 26;
-  var EDGE_BOT_Y0 = 385;
-  var EDGE_TOP_ROWS = 7;
-  var EDGE_BOT_ROWS = 8;
-  var EDGE_R = 9.2;
 
   // Floor light lanes.
   var RAY_DOTS = 19;
@@ -275,16 +265,6 @@
     barRgb.push(cool);
     barRgb.push(mixRgb(cool, accent2, 0.1));
 
-    var edgeTopRgb = [];
-    for (i = 0; i < EDGE_TOP_ROWS; i++) {
-      edgeTopRgb.push(
-        mixRgb(mixRgb(warm, WHITE, 0.08), accent2, 0.52 * (i / (EDGE_TOP_ROWS - 1)))
-      );
-    }
-    var edgeBottomRgb = [];
-    for (i = 0; i < EDGE_BOT_ROWS; i++) {
-      edgeBottomRgb.push(mixRgb(cool, accent2, 0.3 - 0.22 * (i / (EDGE_BOT_ROWS - 1))));
-    }
     var rayRgb = [];
     for (i = 0; i < 4; i++) {
       rayRgb.push(mixRgb(mixRgb(warm, accent2, 0.34 - 0.08 * i), WHITE, 0.04 * i));
@@ -303,8 +283,6 @@
       barCss: [],
       barDeepCss: [],
       barRimCss: [],
-      edgeTop: edgeTopRgb.map(dotStyle),
-      edgeBottom: edgeBottomRgb.map(dotStyle),
       rays: rayRgb.map(dotStyle),
       dust: [dotStyle(accent2), dotStyle(warm)],
       sheetTop: sheetTop,
@@ -554,40 +532,6 @@
       ctx.globalAlpha = 1;
     }
 
-    function drawEdgeColumns(a, w) {
-      var topE = 0.55 * a.high + 0.45 * a.mid;
-      var botE = 0.75 * a.bass + 0.25 * a.mid;
-      ctx.globalCompositeOperation = "lighter";
-
-      for (var s = 0; s < 2; s++) {
-        var side = s === 0 ? -1 : 1;
-        for (var col = 0; col < EDGE_COLS.length; col++) {
-          var x = side < 0 ? EDGE_COLS[col] : W - EDGE_COLS[col];
-
-          for (var row = 0; row < EDGE_TOP_ROWS; row++) {
-            var ty = EDGE_TOP_Y0 + row * EDGE_ROW_H;
-            var tw = Math.sin(w * 6 + row * 0.62 - col * 0.45 + (side > 0 ? 1.45 : 0));
-            var tk = 0.5 + 0.5 * Math.sin(w * 3 + row * 1.1 + col * 0.8 + (side > 0 ? 0.6 : 0));
-            var ts = 0.9 + 0.16 * topE + 0.045 * tw + 0.03 * tk;
-            var ta = clamp01(0.86 + 0.14 * topE + 0.05 * tw);
-            drawGlowDot(ctx, cc.edgeTop[row], x, ty, EDGE_R * ts, ta);
-          }
-
-          for (var br = 0; br < EDGE_BOT_ROWS; br++) {
-            var by = EDGE_BOT_Y0 + br * EDGE_ROW_H;
-            var bw = Math.sin(w * 6 + (br + 3) * 0.62 - col * 0.45 + (side > 0 ? 1.45 : 0));
-            var bk = 0.5 + 0.5 * Math.sin(w * 3 + (br + 5) * 1.1 + col * 0.8 + (side > 0 ? 0.6 : 0));
-            var bs = 0.9 + 0.17 * botE + 0.045 * bw + 0.03 * bk;
-            var ba = clamp01(0.86 + 0.14 * botE + 0.05 * bw);
-            drawGlowDot(ctx, cc.edgeBottom[br], x, by, EDGE_R * bs, ba);
-          }
-        }
-      }
-
-      ctx.globalCompositeOperation = "source-over";
-      ctx.globalAlpha = 1;
-    }
-
     function drawScope(wave) {
       var mg = ctx.createLinearGradient(SCOPE_X0, 0, SCOPE_X1, 0);
       mg.addColorStop(0, rgba(cc.scopeCore, 0));
@@ -634,7 +578,6 @@
       drawDust(w);
       drawRays(a, w);
       drawBars(a, w);
-      drawEdgeColumns(a, w);
       if (showScope) drawScope(wave);
     }
 

@@ -109,9 +109,9 @@ musani
    then a beaming drop with flaring ring/halo and a burst of sparkles), and **Neon Corridor**
    (a black mirror corridor with a ten-slat neon equalizer mounted on soft cool-to-warm light
    sheets on each wall, five dotted light lanes fanning outward across each side of the floor,
-   glowing LED columns framing both edges and a slim oscilloscope trace along the bottom; its
-   upper slats, top LED bank and floor pulses follow the brighter end of the spectrum while
-   the lower slats, bottom bank and wall wash answer the bass). More modes slot into
+   clean dark side margins and a slim oscilloscope trace along the bottom; its upper slats,
+   floor pulses and atmosphere follow the brighter end of the spectrum while the lower slats
+   and wall wash answer the bass). More modes slot into
    the same switcher.
    Tip: the **Laser Magenta** and **Cyber Ice** themes give Prism Rings and Neon Corridor the
    magenta-and-cyan duotone look.

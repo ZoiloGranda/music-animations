@@ -31,7 +31,7 @@
         height: 1080px;
         display: block;
       }
-      /* soft lens falloff — kept light so the edge LED columns stay hot */
+      /* soft lens falloff at the frame edges and corners */
       .vignette {
         position: absolute;
         inset: 0;
@@ -186,17 +186,6 @@
           { z0: 9.60, z1: 13.5, sheet: 0.48 },
           { z0: 15.8, z1: 22.0, sheet: 0.36 },
         ];
-
-        // edge LED columns
-        const EDGE_TOP = ["#ff3ae8", "#ff2be2", "#f52be8", "#e62bf4", "#d335ff", "#c03dff", "#ad46ff"];
-        const EDGE_BOTTOM = ["#2fc2ff", "#1bd4ff", "#10dcff", "#0fd6ff", "#0fcfff", "#10c6ff", "#13bcff", "#16b0ff"];
-        const EDGE_COLS = [36, 103, 170];
-        const EDGE_ROW_H = 68;
-        const EDGE_TOP_Y0 = 38;
-        const EDGE_BOT_Y0 = 574;
-        const EDGE_R = 14.6;
-        const edgeSpritesTop = EDGE_TOP.map((c) => makeDotSprite(c, 0.25));
-        const edgeSpritesBottom = EDGE_BOTTOM.map((c) => makeDotSprite(c, 0.25));
 
         // floor rays (dotted light lanes)
         const RAY_COLORS = ["#b046ff", "#cf40ff", "#ec3bf2", "#ff3fe2"];
@@ -502,43 +491,6 @@
           ctx.globalAlpha = 1;
         }
 
-        /* ───────────────────────── drawing: edge LED columns ───────────────────────── */
-
-        function drawEdgeColumns(a, t, intro) {
-          const topE = 0.55 * a.high + 0.45 * a.mid;
-          const botE = 0.75 * a.bass + 0.25 * a.mid;
-          const introGain = 0.65 + 0.35 * intro;
-          ctx.globalCompositeOperation = "lighter";
-
-          for (const side of [-1, 1]) {
-            for (let col = 0; col < EDGE_COLS.length; col++) {
-              const x = side < 0 ? EDGE_COLS[col] : W - EDGE_COLS[col];
-
-              // upper magenta bank
-              for (let row = 0; row < EDGE_TOP.length; row++) {
-                const y = EDGE_TOP_Y0 + row * EDGE_ROW_H;
-                const wave = Math.sin(t * 2.35 + row * 0.62 - col * 0.45 + (side > 0 ? 1.45 : 0));
-                const twinkle = 0.5 + 0.5 * Math.sin(t * 1.3 + row * 1.1 + col * 0.8 + (side > 0 ? 0.6 : 0));
-                const scale = 0.9 + 0.16 * topE + 0.045 * wave + 0.03 * twinkle;
-                const alpha = clamp((0.86 + 0.14 * topE + 0.05 * wave) * introGain, 0, 1);
-                drawDot(ctx, edgeSpritesTop[row], x, y, EDGE_R * scale, alpha);
-              }
-
-              // lower cyan bank
-              for (let row = 0; row < EDGE_BOTTOM.length; row++) {
-                const y = EDGE_BOT_Y0 + row * EDGE_ROW_H;
-                const wave = Math.sin(t * 2.35 + (row + 3) * 0.62 - col * 0.45 + (side > 0 ? 1.45 : 0));
-                const twinkle = 0.5 + 0.5 * Math.sin(t * 1.3 + (row + 5) * 1.1 + col * 0.8 + (side > 0 ? 0.6 : 0));
-                const scale = 0.9 + 0.17 * botE + 0.045 * wave + 0.03 * twinkle;
-                const alpha = clamp((0.86 + 0.14 * botE + 0.05 * wave) * introGain, 0, 1);
-                drawDot(ctx, edgeSpritesBottom[row], x, y, EDGE_R * scale, alpha);
-              }
-            }
-          }
-          ctx.globalCompositeOperation = "source-over";
-          ctx.globalAlpha = 1;
-        }
-
         /* ───────────────────────── drawing: suspended dust ───────────────────────── */
 
         function drawDust(a, t, intro) {
@@ -596,7 +548,6 @@
           drawDust(a, t, intro);
           drawRays(a, t, intro);
           drawBars(a, t);
-          drawEdgeColumns(a, t, intro);
 
           // latest audio energy feeds the global bloom
           const energy = 0.55 * a.bass + 0.3 * a.mid + 0.15 * a.high;
