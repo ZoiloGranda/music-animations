@@ -17,7 +17,7 @@ index.html                 HyperFrames composition (single source of truth, dete
 assets/                    fonts, local GSAP, demo music, baked FFT data (viz-data.js)
 app/live.css               live-only CSS: window-fit scaling, mode/theme switchers + canvas stage, status line, cheap glow overrides
 app/themes.js              live-only color themes (CSS variables for the app + canvas palettes for the animations)
-app/modes/*.js             live-only animation modes split per mode: 00-core (shared stage/palette/wave helpers), radial, horizon, waves, cascade, bounce, prism, sweep, …, 87-smiley (SMILEY RADIO), 90-registry
+app/modes/*.js             live-only animation modes split per mode: 00-core (shared stage/palette/wave helpers), radial, horizon, waves, cascade, bounce, prism, sweep, …, 87-smiley (SMILEY RADIO), 88-neon-corridor (NEON CORRIDOR), 90-registry
 app/live-runtime.js        live runtime: Tauri bridge, rAF loop pushing tl.seek(t), mode/theme switching, chrome
 scripts/sync-live.mjs      builds live/ (Tauri frontend) from index.html + app/ (concatenates app/modes/*.js into live/modes.js)
 scripts/check-js.mjs       node --check syntax validation for app/**/*.js and scripts/*.mjs
@@ -105,7 +105,7 @@ Cargo build artifacts stay out of the repo.
   or click outside to close the menu.
 - **Animation** button (in the top header strip) — click the left side to cycle to the next
   animation; click the right arrow to open the animation list and pick one
-  (`SPECTRUM BARS` → `RADIAL BLOOM` → `NEON HORIZON` → `WAVE FIELD` → `RAIN CASCADE` → `BOUNCING BALLS` → `PRISM RINGS` → `SIGNAL SWEEP` → `ECHO WATERFALL` → `PHASE ORBIT` → `SPECTRUM TUNNEL` → `VINYL TURNTABLE` → `CONSTELLATION` → `DNA HELIX` → `LIQUID BLOB` → `SMILEY RADIO`);
+  (`SPECTRUM BARS` → `RADIAL BLOOM` → `NEON HORIZON` → `WAVE FIELD` → `RAIN CASCADE` → `BOUNCING BALLS` → `PRISM RINGS` → `SIGNAL SWEEP` → `ECHO WATERFALL` → `PHASE ORBIT` → `SPECTRUM TUNNEL` → `VINYL TURNTABLE` → `CONSTELLATION` → `DNA HELIX` → `LIQUID BLOB` → `SMILEY RADIO` → `NEON CORRIDOR`);
   **M** — next animation; **1**…**9** — quick-pick one of the first nine animations (shown
   next to those items in the list; use the arrow for the rest). Press `Esc` or click outside
   to close the list.

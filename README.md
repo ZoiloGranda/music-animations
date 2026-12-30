@@ -101,15 +101,20 @@ musani
    groove arcs, rotating label and tonearm), **Constellation** (28 band stars linked by
    energy pulses with meteors and an aurora scope), **DNA Helix** (two twisting strands
    joined by 28 glowing base-pair rungs), **Liquid Blob** (a glossy metaball whose rim
-   bulges into 28 liquid lobes with peak droplets) and **Smiley Radio** (a centered
+   bulges into 28 liquid lobes with peak droplets), **Smiley Radio** (a centered
    butter-yellow smiley in tomato headphones with no text or player chrome: a 56-bar radial
    spectrum, 3-band VU-meter headphone grills, singing mouth, squints/blinks, oscilloscope
    halo ring, sparkles, twinkling blobs and a theme-reactive stage. Its performance follows
    the music: a calm breakdown with closed serene eyes and a closed smile, a wind-up crouch,
-   then a beaming drop with flaring ring/halo and a burst of sparkles. More modes slot into
+   then a beaming drop with flaring ring/halo and a burst of sparkles), and **Neon Corridor**
+   (a black mirror corridor with a ten-slat neon equalizer mounted on soft cool-to-warm light
+   sheets on each wall, five dotted light lanes fanning outward across each side of the floor,
+   glowing LED columns framing both edges and a slim oscilloscope trace along the bottom; its
+   upper slats, top LED bank and floor pulses follow the brighter end of the spectrum while
+   the lower slats, bottom bank and wall wash answer the bass). More modes slot into
    the same switcher.
-   Tip: the **Laser Magenta** and **Cyber Ice** themes give Prism Rings the magenta-and-cyan
-   duotone look.
+   Tip: the **Laser Magenta** and **Cyber Ice** themes give Prism Rings and Neon Corridor the
+   magenta-and-cyan duotone look.
 3. Use the **Theme** button (or press `C` / `Shift+C`) to recolor the whole app and the
    animations: **Neon Lime**, **Cyber Ice**, **Sunset Drive**, **Matrix Emerald**,
    **Laser Magenta**, **Deep Forest**, **Sterling Silver** and **Solid Gold**. Your choice
@@ -121,7 +126,7 @@ musani
 | Control | Action |
 | --- | --- |
 | Source button (header, top right) | Pick a PipeWire output device, or **Follow default output** (default sink changes restart capture automatically) |
-| Animation button (header, top right) or `M` | Switch to the next animation (Spectrum Bars → Radial Bloom → Neon Horizon → Wave Field → Rain Cascade → Bouncing Balls → Prism Rings → Signal Sweep → Echo Waterfall → Phase Orbit → Spectrum Tunnel → Vinyl Turntable → Constellation → DNA Helix → Liquid Blob → Smiley Radio); click the arrow for the full list |
+| Animation button (header, top right) or `M` | Switch to the next animation (Spectrum Bars → Radial Bloom → Neon Horizon → Wave Field → Rain Cascade → Bouncing Balls → Prism Rings → Signal Sweep → Echo Waterfall → Phase Orbit → Spectrum Tunnel → Vinyl Turntable → Constellation → DNA Helix → Liquid Blob → Smiley Radio → Neon Corridor); click the arrow for the full list |
 | Theme button (header, top right) or `C` / `Shift+C` | Next / previous color theme |
 | `1` … `9` | Quick-pick one of the first nine animations (use the Animation arrow for the rest) |
 | `F` or `F11` | Toggle fullscreen |
@@ -465,7 +470,7 @@ index.html  ◄── injected app/live-runtime.js ──►  drives GSAP timeli
   a palette for the canvas modes); `app/modes/*.js` adds the canvas animations (Radial Bloom,
   Neon Horizon, Wave Field, Rain Cascade, Bouncing Balls, Prism Rings, Signal Sweep,
   Echo Waterfall, Phase Orbit, Spectrum Tunnel, Vinyl Turntable, Constellation, DNA Helix,
-  Liquid Blob and Smiley Radio) that replace the DOM bars/scope while active.
+  Liquid Blob, Smiley Radio and Neon Corridor) that replace the DOM bars/scope while active.
   Switching mode or theme takes effect immediately without restarting the live loop.
 - Deeper reference (architecture, env vars, tuning constants, performance measurements):
   [`musani/README.md`](musani/README.md).
