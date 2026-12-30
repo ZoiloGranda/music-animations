@@ -39,8 +39,13 @@
   var CY = H / 2;
   var LOOP = 16;
 
-  // Wall panels: world wall at x = ±1; S projects it to screen offsets S/z.
-  var S = 214;
+  // Wall panels: world wall at x = ±1. With the side LED columns gone, the corridor is
+  // widened horizontally (SX) so it takes over the freed side margins; the vertical
+  // projection (SY) is nudged up just enough to keep the slats from looking too flat.
+  var SX = 295.3;
+  var SY = 235.4;
+  var FLOOR_X = 1.38;
+  var FLOOR_Y = 1.05;
   var PANELS = [
     { z0: 1.1, z1: 1.53, sheet: 1.0 },
     { z0: 1.85, z1: 2.58, sheet: 0.9 },
@@ -67,10 +72,10 @@
   for (var sideI = 0; sideI < 2; sideI++) {
     var sideS = sideI === 0 ? -1 : 1;
     for (var lane = 0; lane < RAY_LANES; lane++) {
-      var p0x = CX + sideS * (62.5 + lane * 2.5);
-      var p0y = CY + (41 + lane * 17.5);
-      var p1x = CX + sideS * (347.5 + lane * 13.75);
-      var p1y = CY + (196 + lane * 20.1);
+      var p0x = CX + sideS * (62.5 + lane * 2.5) * FLOOR_X;
+      var p0y = CY + (41 + lane * 17.5) * FLOOR_Y;
+      var p1x = CX + sideS * (347.5 + lane * 13.75) * FLOOR_X;
+      var p1y = CY + (196 + lane * 20.1) * FLOOR_Y;
       var dots = [];
       for (var dj = 0; dj < RAY_DOTS; dj++) {
         var q = dj / (RAY_DOTS - 1);
@@ -110,10 +115,10 @@
     return arr;
   })();
 
-  var SCOPE_X0 = CX - 270;
-  var SCOPE_X1 = CX + 270;
-  var SCOPE_Y = H - 43;
-  var SCOPE_AMP = 15;
+  var SCOPE_X0 = CX - 360;
+  var SCOPE_X1 = CX + 360;
+  var SCOPE_Y = H - 36;
+  var SCOPE_AMP = 16;
 
   /* ───────────────────────── glow dots ───────────────────────── */
   // Each dot is one radial-gradient disc (white-hot centre → saturated rim → soft halo).
@@ -160,8 +165,8 @@
   // is built analytically: vertical colour wash, horizontal bell-shaped alpha mask peaking
   // at the near (outer) edge and melting toward the vanishing point, then a top/bottom fade.
   function makeSheetCache(col, side, z0, z1) {
-    var x0 = CX + side * (S / z0); // near edge (outer)
-    var x1 = CX + side * (S / z1); // far edge (inner)
+    var x0 = CX + side * (SX / z0); // near edge (outer)
+    var x1 = CX + side * (SX / z1); // far edge (inner)
     var width = Math.abs(x1 - x0);
     var bleedNear = 0.16 * width + 2;
     var bleedFar = 0.28 * width + 3;
@@ -331,21 +336,21 @@
 
       for (var s = 0; s < 2; s++) {
         var side = s === 0 ? -1 : 1;
-        var tx = CX + side * 172;
-        var tg = ctx.createRadialGradient(tx, 170, 4, tx, 170, 115);
+        var tx = CX + side * 238;
+        var tg = ctx.createRadialGradient(tx, 170, 4, tx, 170, 145);
         tg.addColorStop(0, rgba(cc.sheetTop, (0.035 + 0.055 * a.high).toFixed(3)));
         tg.addColorStop(0.55, rgba(cc.sheetTop, (0.015 + 0.025 * a.high).toFixed(3)));
         tg.addColorStop(1, rgba(cc.sheetTop, 0));
         ctx.fillStyle = tg;
-        ctx.fillRect(tx - 115, 55, 230, 230);
+        ctx.fillRect(tx - 145, 25, 290, 290);
 
-        var bx = CX + side * 176;
-        var bgd = ctx.createRadialGradient(bx, 560, 4, bx, 560, 135);
+        var bx = CX + side * 243;
+        var bgd = ctx.createRadialGradient(bx, 560, 4, bx, 560, 170);
         bgd.addColorStop(0, rgba(cc.sheetBottom, (0.04 + 0.065 * a.bass).toFixed(3)));
         bgd.addColorStop(0.55, rgba(cc.sheetBottom, (0.018 + 0.03 * a.bass).toFixed(3)));
         bgd.addColorStop(1, rgba(cc.sheetBottom, 0));
         ctx.fillStyle = bgd;
-        ctx.fillRect(bx - 135, 425, 270, 270);
+        ctx.fillRect(bx - 170, 390, 340, 340);
       }
 
       ctx.globalCompositeOperation = "source-over";
@@ -384,21 +389,21 @@
       // breathing fog at the top (cool) and feet (warm) of both walls
       for (var s = 0; s < 2; s++) {
         var side = s === 0 ? -1 : 1;
-        var tx = CX + side * 128;
-        var tg = ctx.createRadialGradient(tx, 66, 6, tx, 66, 270);
+        var tx = CX + side * 177;
+        var tg = ctx.createRadialGradient(tx, 66, 6, tx, 66, 330);
         tg.addColorStop(0, rgba(cc.sheetTop, (0.05 + 0.07 * a.high).toFixed(3)));
         tg.addColorStop(0.5, rgba(cc.sheetTop, (0.02 + 0.03 * a.high).toFixed(3)));
         tg.addColorStop(1, rgba(cc.sheetTop, 0));
         ctx.fillStyle = tg;
-        ctx.fillRect(tx - 270, 0, 540, 340);
+        ctx.fillRect(tx - 330, 0, 660, 396);
 
-        var bx = CX + side * 148;
-        var bgd = ctx.createRadialGradient(bx, 604, 6, bx, 604, 250);
+        var bx = CX + side * 204;
+        var bgd = ctx.createRadialGradient(bx, 604, 6, bx, 604, 310);
         bgd.addColorStop(0, rgba(cc.sheetBottom, (0.05 + 0.085 * a.bass).toFixed(3)));
         bgd.addColorStop(0.5, rgba(cc.sheetBottom, (0.02 + 0.035 * a.bass).toFixed(3)));
         bgd.addColorStop(1, rgba(cc.sheetBottom, 0));
         ctx.fillStyle = bgd;
-        ctx.fillRect(bx - 250, 420, 500, 304);
+        ctx.fillRect(bx - 310, 390, 620, 334);
       }
 
       ctx.globalCompositeOperation = "source-over";
@@ -460,7 +465,8 @@
         var depthFade = Math.pow(panel.sheet, 0.8);
         var zA = panel.z0 + 0.008;
         var zBFull = panel.z1 - 0.01;
-        var scaleA = S / zA;
+        var scaleXA = SX / zA;
+        var scaleYA = SY / zA;
 
         for (var r = 0; r < 10; r++) {
           var bandIdx = BAR_BANDS[r] + PANEL_SHIFT[p];
@@ -473,8 +479,8 @@
 
           var yC = ROW_OFFSETS[r];
           var hy = BAR_THICK / 2;
-          var yAT = CY + (yC - hy) * scaleA;
-          var yAB = CY + (yC + hy) * scaleA;
+          var yAT = CY + (yC - hy) * scaleYA;
+          var yAB = CY + (yC + hy) * scaleYA;
           var hotCss = cc.barHotCss[r];
           var midCss = cc.barCss[r];
           var deepCss = cc.barDeepCss[r];
@@ -486,12 +492,13 @@
             var lenSide = clamp01(lenFrac + 0.035 * (vSide - v));
             if (lenSide < 0.55) lenSide = 0.55;
             var zB = zA + lenSide * (zBFull - zA);
-            var scB = S / zB;
+            var scaleXB = SX / zB;
+            var scaleYB = SY / zB;
 
-            var xA = CX + side * scaleA;
-            var xB = CX + side * scB;
-            var yBT = CY + (yC - hy) * scB;
-            var yBB = CY + (yC + hy) * scB;
+            var xA = CX + side * scaleXA;
+            var xB = CX + side * scaleXB;
+            var yBT = CY + (yC - hy) * scaleYB;
+            var yBB = CY + (yC + hy) * scaleYB;
 
             var grad = ctx.createLinearGradient(Math.min(xA, xB), 0, Math.max(xA, xB), 0);
             if (side < 0) {

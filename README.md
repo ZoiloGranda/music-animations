@@ -108,10 +108,10 @@ musani
    the music: a calm breakdown with closed serene eyes and a closed smile, a wind-up crouch,
    then a beaming drop with flaring ring/halo and a burst of sparkles), and **Neon Corridor**
    (a black mirror corridor with a ten-slat neon equalizer mounted on soft cool-to-warm light
-   sheets on each wall, five dotted light lanes fanning outward across each side of the floor,
-   clean dark side margins and a slim oscilloscope trace along the bottom; its upper slats,
-   floor pulses and atmosphere follow the brighter end of the spectrum while the lower slats
-   and wall wash answer the bass). More modes slot into
+   sheets on each wall, five dotted light lanes fanning outward nearly edge to edge on the
+   floor and a slim oscilloscope trace along the bottom; its upper slats, floor pulses and
+   atmosphere follow the brighter end of the spectrum while the lower slats and wall wash
+   answer the bass). More modes slot into
    the same switcher.
    Tip: the **Laser Magenta** and **Cyber Ice** themes give Prism Rings and Neon Corridor the
    magenta-and-cyan duotone look.

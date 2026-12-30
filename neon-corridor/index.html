@@ -37,8 +37,8 @@
         inset: 0;
         pointer-events: none;
         background:
-          radial-gradient(ellipse 92% 96% at 50% 50%, rgba(0,0,0,0) 48%, rgba(0,0,0,0.28) 82%, rgba(0,0,0,0.5) 100%),
-          linear-gradient(180deg, rgba(0,0,0,0.26) 0%, rgba(0,0,0,0) 9%, rgba(0,0,0,0) 92%, rgba(0,0,0,0.26) 100%);
+          radial-gradient(ellipse 96% 98% at 50% 50%, rgba(0,0,0,0) 58%, rgba(0,0,0,0.16) 85%, rgba(0,0,0,0.3) 100%),
+          linear-gradient(180deg, rgba(0,0,0,0.2) 0%, rgba(0,0,0,0) 8%, rgba(0,0,0,0) 93%, rgba(0,0,0,0.16) 100%);
       }
     </style>
   </head>
@@ -175,8 +175,14 @@
         const ROW_OFFSETS = Array.from({ length: 10 }, (_, i) => (i - 4.5) * 0.102);
         const BAR_THICK = 0.058;
 
-        // side wall panels: world wall at x = ±1, depth z, projection scale S
+        // side wall panels: world wall at x = ±1, depth z. With the side LED columns gone,
+        // SX widens the corridor across the freed margins and SY_BAR keeps the slats from
+        // looking too flat; floor lanes widen to match and reach nearly edge to edge.
         const S = 340;
+        const SX = S * 1.38;
+        const SY_BAR = S * 1.1;
+        const FLOOR_X = 1.38;
+        const FLOOR_Y = 1.05;
         const SY = 2.7;
         const PANELS = [
           { z0: 1.10, z1: 1.53, sheet: 1.0 },
@@ -195,8 +201,8 @@
         for (const side of [-1, 1]) {
           for (let lane = 0; lane < 5; lane++) {
             // five light lanes on the floor, fanning gently down and outward
-            const p0 = { x: CX + side * (100 + lane * 4), y: 604 + lane * 28 };
-            const p1 = { x: CX + side * (556 + lane * 22), y: 842 + lane * 30 };
+            const p0 = { x: CX + side * (100 + lane * 4) * FLOOR_X, y: CY + (604 + lane * 28 - CY) * FLOOR_Y };
+            const p1 = { x: CX + side * (556 + lane * 22) * FLOOR_X, y: CY + (842 + lane * 30 - CY) * FLOOR_Y };
             const dots = [];
             for (let j = 0; j < RAY_DOTS; j++) {
               const q = j / (RAY_DOTS - 1);
@@ -236,8 +242,8 @@
         /* ───────────────────────── wall sheet caches ───────────────────────── */
 
         function makeSheetCache(side, z0, z1) {
-          const x0 = CX + side * (S / z0); // near edge (outer)
-          const x1 = CX + side * (S / z1); // far edge (inner)
+          const x0 = CX + side * (SX / z0); // near edge (outer)
+          const x1 = CX + side * (SX / z1); // far edge (inner)
           const yT0 = CY - (SY * S) / z0;
           const yB0 = CY + (SY * S) / z0;
           const yT1 = CY - (SY * S) / z1;
@@ -337,7 +343,7 @@
 
           // deep indigo air at the vanishing point
           ctx.globalCompositeOperation = "lighter";
-          let g = ctx.createRadialGradient(CX, CY, 20, CX, CY, 700);
+          let g = ctx.createRadialGradient(CX, CY, 20, CX, CY, 820);
           g.addColorStop(0, "rgba(24,14,62,0.26)");
           g.addColorStop(0.45, "rgba(12,8,34,0.12)");
           g.addColorStop(1, "rgba(0,0,0,0)");
@@ -346,21 +352,21 @@
 
           // breathing fog at the top of the walls (blue) and feet (magenta)
           for (const side of [-1, 1]) {
-            const tx = CX + side * 205;
-            let tg = ctx.createRadialGradient(tx, 100, 10, tx, 100, 430);
+            const tx = CX + side * 283;
+            let tg = ctx.createRadialGradient(tx, 100, 10, tx, 100, 560);
             tg.addColorStop(0, `rgba(20,92,255,${(0.05 + 0.07 * a.high).toFixed(3)})`);
             tg.addColorStop(0.5, `rgba(16,54,200,${(0.025 + 0.035 * a.high).toFixed(3)})`);
             tg.addColorStop(1, "rgba(0,0,0,0)");
             ctx.fillStyle = tg;
-            ctx.fillRect(tx - 430, 0, 860, 560);
+            ctx.fillRect(tx - 560, 0, 1120, 660);
 
-            const bx = CX + side * 235;
-            let bgd = ctx.createRadialGradient(bx, 900, 10, bx, 900, 400);
+            const bx = CX + side * 324;
+            let bgd = ctx.createRadialGradient(bx, 900, 10, bx, 900, 520);
             bgd.addColorStop(0, `rgba(168,42,255,${(0.055 + 0.085 * a.bass).toFixed(3)})`);
             bgd.addColorStop(0.5, `rgba(92,26,180,${(0.025 + 0.04 * a.bass).toFixed(3)})`);
             bgd.addColorStop(1, "rgba(0,0,0,0)");
             ctx.fillStyle = bgd;
-            ctx.fillRect(bx - 400, 630, 800, 450);
+            ctx.fillRect(bx - 520, 600, 1040, 480);
           }
           ctx.globalCompositeOperation = "source-over";
           ctx.globalAlpha = 1;
@@ -392,16 +398,14 @@
             const depthFade = Math.pow(panel.sheet, 0.8);
             const zA = panel.z0 + 0.008;
             const zBFull = panel.z1 - 0.01;
-            const scaleA = S / zA;
-            const scaleB = S / zBFull;
+            const scaleXA = SX / zA;
+            const scaleYA = SY_BAR / zA;
 
             for (let r = 0; r < 10; r++) {
               const bandIdx = clamp(BAR_BANDS[r] + PANEL_BAND_SHIFT[p], 0, viz.bars - 1);
               const v = a.bars[bandIdx];
               const micro = 0.028 * Math.sin(t * 2.4 + r * 0.85 + p * 1.3);
               const lenFrac = clamp(0.64 + 0.36 * (0.28 + 0.72 * v) + micro * 0.3, 0, 1);
-              const zB = zA + lenFrac * (zBFull - zA);
-              const scaleLen = S / zB;
 
               const yC = ROW_OFFSETS[r];
               const hy = BAR_THICK / 2;
@@ -413,14 +417,15 @@
                 // tiny per-side offset keeps the mirror alive without breaking symmetry
                 const vSide = clamp(v + 0.04 * Math.sin(t * 1.7 + r * 0.6 + (side > 0 ? 1.2 : 0) + p), 0, 1);
                 const zBSide = zA + clamp(lenFrac + 0.035 * (vSide - v), 0.55, 1) * (zBFull - zA);
-                const scB = S / zBSide;
+                const scaleXB = SX / zBSide;
+                const scaleYB = SY_BAR / zBSide;
 
-                const xA = CX + side * scaleA;
-                const xB = CX + side * scB;
-                const yAT = CY + (yC - hy) * scaleA;
-                const yAB = CY + (yC + hy) * scaleA;
-                const yBT = CY + (yC - hy) * scB;
-                const yBB = CY + (yC + hy) * scB;
+                const xA = CX + side * scaleXA;
+                const xB = CX + side * scaleXB;
+                const yAT = CY + (yC - hy) * scaleYA;
+                const yAB = CY + (yC + hy) * scaleYA;
+                const yBT = CY + (yC - hy) * scaleYB;
+                const yBB = CY + (yC + hy) * scaleYB;
 
                 const minX = Math.min(xA, xB);
                 const maxX = Math.max(xA, xB);
