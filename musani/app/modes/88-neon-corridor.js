@@ -5,10 +5,14 @@
  * Five dotted light lanes run down each side of the floor, and the oscilloscope (Waveform
  * toggle / W) sits as a slim neon trace along the bottom of the corridor.
  *
+ * The camera walks forward: the wall stacks sit on an endless geometric chain of depths
+ * that slides toward the viewer, so each stack grows out of the vanishing point, sweeps
+ * past the edge of the frame and is replaced behind the camera, while the floor-light
+ * lanes stream outward and the whole scene carries a faint walking bob.
+ *
  * Audio mapping: bands [26,23,19,16,12] drive the upper slats, [10,8,6,3,0] the lower ones;
- * the deeper wall panels repeat the bands with small shifts so the tunnel has depth.
- * Floor-lane pulses travel outward on mid/high, and the soft atmosphere glow follows
- * overall energy.
+ * every stack repeats the same equalizer, fading with depth. Floor-lane pulses travel
+ * outward on mid/high, and the soft atmosphere glow follows overall energy.
  *
  * Palette policy: the wall/floor colours follow the active theme's canvas palette.
  * The reference magenta-and-cyan duotone appears on themes with a warm and a cool accent
@@ -46,50 +50,49 @@
   var SY = 235.4;
   var FLOOR_X = 1.38;
   var FLOOR_Y = 1.05;
-  var PANELS = [
-    { z0: 1.1, z1: 1.53, sheet: 1.0 },
-    { z0: 1.85, z1: 2.58, sheet: 0.9 },
-    { z0: 3.2, z1: 4.5, sheet: 0.78 },
-    { z0: 5.65, z1: 7.95, sheet: 0.62 },
-    { z0: 9.6, z1: 13.5, sheet: 0.48 },
-    { z0: 15.8, z1: 22.0, sheet: 0.36 },
-  ];
-  // only the four nearest panels carry a light sheet; deeper bars sit in the haze
-  var SHEET_PANELS = 4;
-  var SHEET_ALPHA = [1.0, 0.82, 0.62, 0.42];
+
+  // Endless corridor: every stack sits at z = Z_NEAR * STACK_RATIO^(slot − flow), so as
+  // flow advances 0→1 each stack moves toward the camera by one spacing. Z_NEAR is the
+  // depth at which a stack has just slid fully off-screen, so the flow wrap (which happens
+  // STACK_CYCLES times per 16 s loop, i.e. one stack passes every 2 s) is hidden.
+  // STACK_SPAN is z1/z0 for one stack; sheet columns are cached for their slot depths and
+  // re-scaled horizontally about the vanishing line each frame.
+  var Z_NEAR = 0.32;
+  var STACK_RATIO = 1.6;
+  var STACK_SPAN = 1.39;
+  var STACK_COUNT = 9; // depth slots: 0.32 … 13.7 at flow 0 (… 22 at flow → 1)
+  var SHEET_SLOTS = 9;
+  var STACK_CYCLES = 8; // stacks passing the camera per 16 s loop (one every 2 s)
+  var FLOOR_CYCLES = 20; // floor-light wavefronts reaching the viewer (one every 0.8 s)
   var ROW_STEP = 0.108;
   var BAR_THICK = 0.061;
   var ROW_OFFSETS = [];
   for (var ri = 0; ri < 10; ri++) ROW_OFFSETS.push((ri - 4.5) * ROW_STEP);
   // top row (highest band) → bottom row (bass)
   var BAR_BANDS = [26, 23, 19, 16, 12, 10, 8, 6, 3, 0];
-  var PANEL_SHIFT = [0, 2, -2, 3, 1, -3];
 
-  // Floor light lanes.
+  // Depth-driven visibility: a stack reaches full strength by z≈1.3 and fades smoothly
+  // toward the vanishing point, reaching zero around z≈13 so the far end of the moving
+  // chain (where a fresh stack would pop in) is always invisible.
+  function sheetAmount(z0) {
+    return clamp01(1.1 - 0.46 * Math.log(z0 / 0.8));
+  }
+
+  // Floor light lanes: p0 is the far (vanishing-point) end, p1 the near (viewer) end.
   var RAY_DOTS = 19;
   var RAY_LANES = 5;
   var RAYS = [];
   for (var sideI = 0; sideI < 2; sideI++) {
     var sideS = sideI === 0 ? -1 : 1;
     for (var lane = 0; lane < RAY_LANES; lane++) {
-      var p0x = CX + sideS * (62.5 + lane * 2.5) * FLOOR_X;
-      var p0y = CY + (41 + lane * 17.5) * FLOOR_Y;
-      var p1x = CX + sideS * (347.5 + lane * 13.75) * FLOOR_X;
-      var p1y = CY + (196 + lane * 20.1) * FLOOR_Y;
-      var dots = [];
-      for (var dj = 0; dj < RAY_DOTS; dj++) {
-        var q = dj / (RAY_DOTS - 1);
-        var u = Math.pow(q, 1.2);
-        dots.push({
-          x: p0x + (p1x - p0x) * u,
-          y: p0y + (p1y - p0y) * u,
-          u: u,
-          r: 1.45 + 2.15 * Math.pow(u, 0.8),
-          a: 0.42 + 0.54 * Math.pow(u, 0.65),
-          ci: Math.min(3, Math.floor(u * 4)),
-        });
-      }
-      RAYS.push({ side: sideS, lane: lane, dots: dots });
+      RAYS.push({
+        side: sideS,
+        lane: lane,
+        p0x: CX + sideS * (62.5 + lane * 2.5) * FLOOR_X,
+        p0y: CY + (41 + lane * 17.5) * FLOOR_Y,
+        p1x: CX + sideS * (347.5 + lane * 13.75) * FLOOR_X,
+        p1y: CY + (196 + lane * 20.1) * FLOOR_Y,
+      });
     }
   }
 
@@ -302,11 +305,12 @@
       col.barDeepCss.push(cssRgb(mixRgb(barRgb[i], BLACK, 0.18)));
       col.barRimCss.push(cssRgb(mixRgb(barRgb[i], WHITE, 0.62)));
     }
-    for (i = 0; i < SHEET_PANELS; i++) {
-      var panel = PANELS[i];
+    for (i = 0; i < SHEET_SLOTS; i++) {
+      var slotZ0 = Z_NEAR * Math.pow(STACK_RATIO, i);
+      var slotZ1 = slotZ0 * STACK_SPAN;
       col.sheets.push([
-        makeSheetCache(col, -1, panel.z0, panel.z1),
-        makeSheetCache(col, 1, panel.z0, panel.z1),
+        makeSheetCache(col, -1, slotZ0, slotZ1),
+        makeSheetCache(col, 1, slotZ0, slotZ1),
       ]);
     }
     return col;
@@ -410,16 +414,27 @@
       ctx.globalAlpha = 1;
     }
 
-    function drawSheets(a, w) {
+    function drawSheets(a, w, flow) {
       var pulse = 0.72 + 0.28 * (0.6 * a.bass + 0.4 * a.high);
+      var shimmer = 1 + 0.04 * Math.sin(w * 3);
+      // Scaling each slot column by R^(1 − flow) about the vanishing line turns its cached
+      // geometry at z into the geometry at z / R^flow: every column expands toward the viewer.
+      var grow = Math.pow(STACK_RATIO, 1 - flow);
       ctx.globalCompositeOperation = "lighter";
-      for (var p = SHEET_PANELS - 1; p >= 0; p--) {
-        var shimmer = 1 + 0.04 * Math.sin(w * 3 + p * 1.7);
-        var alpha = clamp01(SHEET_ALPHA[p] * pulse * shimmer);
+      for (var j = STACK_COUNT - 1; j >= 1; j--) {
+        var z0 = Z_NEAR * Math.pow(STACK_RATIO, j - flow);
+        var base = sheetAmount(z0);
+        if (base <= 0.012) continue;
+        var alpha = clamp01(base * pulse * shimmer);
         for (var s = 0; s < 2; s++) {
-          var sh = cc.sheets[p][s];
+          var sh = cc.sheets[j - 1][s];
+          ctx.save();
+          ctx.translate(CX, 0);
+          ctx.scale(grow, 1);
+          ctx.translate(-CX, 0);
           ctx.globalAlpha = alpha;
           ctx.drawImage(sh.canvas, sh.ox, 0);
+          ctx.restore();
         }
       }
       ctx.globalCompositeOperation = "source-over";
@@ -440,40 +455,51 @@
       ctx.globalAlpha = 1;
     }
 
-    function drawRays(a, w) {
+    function drawRays(a, w, floorPhase) {
       var energy = 0.55 * a.high + 0.45 * a.mid;
       var gain = 0.82 + 0.28 * energy;
       ctx.globalCompositeOperation = "lighter";
       for (var r = 0; r < RAYS.length; r++) {
         var ray = RAYS[r];
         var basePhase = ray.lane * 0.5 + (ray.side > 0 ? 0.9 : 0) - w * 8;
-        for (var j = 0; j < ray.dots.length; j++) {
-          var d = ray.dots[j];
-          var wave = 0.5 + 0.5 * Math.sin(d.u * TAU * 2.1 + basePhase);
+        for (var j = 0; j < RAY_DOTS; j++) {
+          // Uniform spacing in q = u^(1/1.2) reproduces the perspective density; adding the
+          // frame's phase slides every dot a little toward the viewer (u ↑), and a dot that
+          // reaches the near end wraps back to the tiny, dim far end.
+          var q = (j + floorPhase) / RAY_DOTS;
+          var u = Math.pow(q, 1.2);
+          var x = ray.p0x + (ray.p1x - ray.p0x) * u;
+          var y = ray.p0y + (ray.p1y - ray.p0y) * u;
+          var wave = 0.5 + 0.5 * Math.sin(u * TAU * 2.1 + basePhase);
           var scale = 0.9 + 0.16 * wave + 0.12 * energy;
-          var alpha = clamp01(d.a * (0.76 + 0.26 * wave) * gain);
-          drawGlowDot(ctx, cc.rays[d.ci], d.x, d.y, d.r * scale, alpha);
+          var rad = (1.45 + 2.15 * Math.pow(u, 0.8)) * scale;
+          var alpha = clamp01((0.42 + 0.54 * Math.pow(u, 0.65)) * (0.76 + 0.26 * wave) * gain);
+          var ci = Math.min(3, Math.floor(u * 4));
+          drawGlowDot(ctx, cc.rays[ci], x, y, rad, alpha);
         }
       }
       ctx.globalCompositeOperation = "source-over";
       ctx.globalAlpha = 1;
     }
 
-    function drawBars(a, w) {
-      for (var p = PANELS.length - 1; p >= 0; p--) {
-        var panel = PANELS[p];
-        var depthFade = Math.pow(panel.sheet, 0.8);
-        var zA = panel.z0 + 0.008;
-        var zBFull = panel.z1 - 0.01;
+    function drawBars(a, w, flow) {
+      // far → near so nearer stacks overlap the hazy ones behind them
+      for (var j = STACK_COUNT - 1; j >= 0; j--) {
+        var z0 = Z_NEAR * Math.pow(STACK_RATIO, j - flow);
+        var base = sheetAmount(z0);
+        if (base <= 0.012) continue;
+        var depthFade = Math.pow(base, 0.8);
+        var zA = z0 * 1.007;
+        var zBFull = z0 * STACK_SPAN * 0.9935;
         var scaleXA = SX / zA;
         var scaleYA = SY / zA;
+        var nearEnoughForRim = z0 < 4.5;
+        var rimW = Math.min(3.8, Math.max(0.8, 2.4 / z0));
 
         for (var r = 0; r < 10; r++) {
-          var bandIdx = BAR_BANDS[r] + PANEL_SHIFT[p];
-          if (bandIdx < 0) bandIdx = 0;
-          else if (bandIdx > 27) bandIdx = 27;
+          var bandIdx = BAR_BANDS[r];
           var v = clamp01(a.data[bandIdx] || 0);
-          var micro = 0.028 * Math.sin(w * 6 + r * 0.85 + p * 1.3);
+          var micro = 0.028 * Math.sin(w * 6 + r * 0.85);
           var lenFrac = clamp01(0.64 + 0.36 * (0.28 + 0.72 * v) + micro * 0.3);
           var alpha = clamp01(depthFade * (0.8 + 0.22 * v));
 
@@ -488,7 +514,7 @@
 
           for (var s = 0; s < 2; s++) {
             var side = s === 0 ? -1 : 1;
-            var vSide = clamp01(v + 0.04 * Math.sin(w * 4 + r * 0.6 + side * 0.6 + p));
+            var vSide = clamp01(v + 0.04 * Math.sin(w * 4 + r * 0.6 + side * 0.6));
             var lenSide = clamp01(lenFrac + 0.035 * (vSide - v));
             if (lenSide < 0.55) lenSide = 0.55;
             var zB = zA + lenSide * (zBFull - zA);
@@ -522,11 +548,11 @@
             ctx.closePath();
             ctx.fill();
 
-            // glossy rim on the camera-facing end (near panels only — deeper ones are slivers)
-            if (p < 3) {
+            // glossy rim on the camera-facing end (near stacks only — deeper ones are slivers)
+            if (nearEnoughForRim) {
               ctx.globalAlpha = Math.min(1, alpha * 0.85);
               ctx.strokeStyle = rimCss;
-              ctx.lineWidth = Math.max(0.8, 1.8 * panel.sheet);
+              ctx.lineWidth = rimW;
               ctx.beginPath();
               ctx.moveTo(xA, yAT);
               ctx.lineTo(xA, yAB);
@@ -574,17 +600,25 @@
       };
       var showScope = scopeVisible(opts);
       var t = timeSec || 0;
-      var w = ((t / LOOP) % 1) * TAU;
+      var w = (((t / LOOP) % 1) + 1) % 1 * TAU;
+      var flow = ((((t / LOOP) * STACK_CYCLES) % 1) + 1) % 1;
+      var floorPhase = ((((t / LOOP) * FLOOR_CYCLES) % 1) + 1) % 1;
+      // gentle walk cycle: soft vertical step bob (1.5 Hz) + slower side-to-side sway
+      var bobX = 1.0 * Math.sin(w * 12 + 0.2);
+      var bobY = 1.8 * Math.sin(w * 24 + 0.7);
 
       getColors();
       stage.begin();
 
       drawBackground(a, w);
-      drawSheets(a, w);
+      ctx.save();
+      ctx.translate(bobX, bobY);
+      drawSheets(a, w, flow);
       drawAtmosphere(a);
       drawDust(w);
-      drawRays(a, w);
-      drawBars(a, w);
+      drawRays(a, w, floorPhase);
+      drawBars(a, w, flow);
+      ctx.restore();
       if (showScope) drawScope(wave);
     }
 

@@ -107,11 +107,12 @@ musani
    halo ring, sparkles, twinkling blobs and a theme-reactive stage. Its performance follows
    the music: a calm breakdown with closed serene eyes and a closed smile, a wind-up crouch,
    then a beaming drop with flaring ring/halo and a burst of sparkles), and **Neon Corridor**
-   (a black mirror corridor with a ten-slat neon equalizer mounted on soft cool-to-warm light
-   sheets on each wall, five dotted light lanes fanning outward nearly edge to edge on the
-   floor and a slim oscilloscope trace along the bottom; its upper slats, floor pulses and
-   atmosphere follow the brighter end of the spectrum while the lower slats and wall wash
-   answer the bass). More modes slot into
+   (a walking-camera trip down a black mirror corridor: repeating ten-slat neon equalizer
+   stacks grow out of the vanishing point and sweep past the screen edges on soft
+   cool-to-warm light sheets, while five dotted floor lanes stream outward almost edge to
+   edge and a slim oscilloscope trace runs along the bottom; the upper slats, floor pulses
+   and atmosphere follow the brighter end of the spectrum while the lower slats and wall
+   wash answer the bass). More modes slot into
    the same switcher.
    Tip: the **Laser Magenta** and **Cyber Ice** themes give Prism Rings and Neon Corridor the
    magenta-and-cyan duotone look.
