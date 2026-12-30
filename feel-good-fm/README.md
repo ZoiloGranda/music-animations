@@ -1,6 +1,6 @@
 # Feel Good FM — Smiley
 
-A 16-second, 1920×1080, audio-reactive HyperFrames animation: a centered butter-yellow smiley mascot in tomato headphones sings, bobs, squints and blushes while a 56-bar radial FFT halo, sparkles and background blobs react to **Neon Circuit**. It is intentionally text-free — no headline, player card or ticker.
+A 16-second, 1920×1080, audio-reactive HyperFrames animation: a centered butter-yellow smiley mascot in tomato headphones performs to **Neon Circuit** — bouncing on the kick, closing its eyes into a calm smile through the breakdown, then leaping into a beaming drop with a flared spectrum ring, bursting sparkles and a shifted cut-paper shadow. It is intentionally text-free — no headline, player card or ticker.
 
 - **Final render:** `renders/feel-good-fm.mp4` (H.264 1920×1080 @ 30 fps, AAC stereo, 16.0 s)
 - **Composition:** `index.html`
@@ -13,12 +13,13 @@ All motion is a pure function of timeline time and the baked FFT data in `assets
 
 | Data | Drives |
 | --- | --- |
-| Kick/bass envelope | Head squash-and-stretch, bob, halo pulse, earcup pump, star pops, mouth opening, cheek blush |
+| Kick/bass envelope | Head bounce with squash-and-stretch, halo pulse, earcup pump, 3-band VU grills, sparkle pops, mouth opening, cheek blush |
+| Corpus-level envelopes (energy → calm → crouch → impact) | Section choreography: breakdown = slowed sway, serene closed lids, content closed smile, wind-up crouch; drop = leap, beaming `^ ^` eyes, wide mouth, ring + halo flare, cut-paper shadow offset, sparkle burst |
 | Mid range | Head sway, smile width/depth, gaze, stage shapes |
-| Highs | Eye squint/singing expression, smile depth, sparkle power |
-| 28 FFT bands + peak holds | 56 mirrored radial bars with tomato peak caps around the halo |
+| Highs | Eye squint/singing expression, open-mouth depth, VU top grill |
+| 28 FFT bands + peak holds | 56 mirrored radial bars with tomato peak caps around the halo, bass crown locked at the top |
 
-A deterministic blink schedule and rotating sparkles add life between beats; the breakdown (≈12.4–14.0 s) lets the eyes widen before the drop kicks everything back in.
+The energy/calm/crouch/impact envelopes are derived causally from the baked bass curve (same rules run live in Musani's Smiley Radio mode). A deterministic blink schedule and sparkles that pop on each kick add life between beats; the breakdown (≈12.4–14.0 s) winds up the crouch before the drop at 14 s releases it.
 
 ## Commands
 
