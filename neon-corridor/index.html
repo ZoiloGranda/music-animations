@@ -370,9 +370,10 @@
         function drawSheets(a, t, intro, w, flow) {
           const pulse = 0.72 + 0.28 * (0.6 * a.bass + 0.4 * a.high);
           const shimmer = 1 + 0.04 * Math.sin(w * 3);
-          // scaling each slot column by R^(1 − flow) about CX maps its cached geometry at
-          // depth z to z / R^flow: every column expands toward the viewer.
-          const grow = Math.pow(STACK_RATIO, 1 - flow);
+          // Stack j sits at z = Z_NEAR * R^(j − flow) but borrows the cached column for slot
+          // j − 1 (z_base = Z_NEAR * R^(j − 1)), so scaling its width by R^(flow − 1) about
+          // CX lands the glow on the bars' depth — it expands outward with the bars.
+          const grow = Math.pow(STACK_RATIO, flow - 1);
           ctx.globalCompositeOperation = "lighter";
           for (let j = STACK_COUNT - 1; j >= 1; j--) {
             const z0 = Z_NEAR * Math.pow(STACK_RATIO, j - flow);

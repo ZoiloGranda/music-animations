@@ -417,9 +417,11 @@
     function drawSheets(a, w, flow) {
       var pulse = 0.72 + 0.28 * (0.6 * a.bass + 0.4 * a.high);
       var shimmer = 1 + 0.04 * Math.sin(w * 3);
-      // Scaling each slot column by R^(1 − flow) about the vanishing line turns its cached
-      // geometry at z into the geometry at z / R^flow: every column expands toward the viewer.
-      var grow = Math.pow(STACK_RATIO, 1 - flow);
+      // Stack j sits at z = Z_NEAR * R^(j − flow) but borrows the cached column for slot
+      // j − 1 (z_base = Z_NEAR * R^(j − 1)), so scaling its width by R^(flow − 1) about the
+      // vanishing line lands the glow exactly on the bars' depth. It grows from 1/R to 1,
+      // moving outward with the bars instead of backwards.
+      var grow = Math.pow(STACK_RATIO, flow - 1);
       ctx.globalCompositeOperation = "lighter";
       for (var j = STACK_COUNT - 1; j >= 1; j--) {
         var z0 = Z_NEAR * Math.pow(STACK_RATIO, j - flow);
