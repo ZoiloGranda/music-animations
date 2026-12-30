@@ -1,0 +1,622 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1920, height=1080" />
+    <title>Neon Corridor — Synthwave Spectrum</title>
+    <link rel="stylesheet" href="./assets/fonts/fonts.css" />
+    <script src="./assets/vendor/gsap.min.js"></script>
+    <style>
+      * { margin: 0; padding: 0; box-sizing: border-box; }
+      html, body {
+        width: 1920px;
+        height: 1080px;
+        overflow: hidden;
+        background: #000004;
+      }
+      #root {
+        position: relative;
+        width: 1920px;
+        height: 1080px;
+        overflow: hidden;
+        isolation: isolate;
+        background: #000004;
+      }
+      .clip { position: absolute; inset: 0; }
+      #stage { z-index: 1; background: #000004; }
+      #scene {
+        position: absolute;
+        inset: 0;
+        width: 1920px;
+        height: 1080px;
+        display: block;
+      }
+      /* soft lens falloff — kept light so the edge LED columns stay hot */
+      .vignette {
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+        background:
+          radial-gradient(ellipse 92% 96% at 50% 50%, rgba(0,0,0,0) 48%, rgba(0,0,0,0.28) 82%, rgba(0,0,0,0.5) 100%),
+          linear-gradient(180deg, rgba(0,0,0,0.26) 0%, rgba(0,0,0,0) 9%, rgba(0,0,0,0) 92%, rgba(0,0,0,0.26) 100%);
+      }
+    </style>
+  </head>
+  <body>
+    <div
+      id="root"
+      data-composition-id="main"
+      data-start="0"
+      data-duration="16"
+      data-width="1920"
+      data-height="1080"
+      data-fps="30"
+    >
+      <audio
+        id="track"
+        src="./assets/music/neon-circuit.wav"
+        data-start="0"
+        data-duration="16"
+        data-track-index="0"
+      ></audio>
+
+      <section id="stage" class="clip" data-start="0" data-duration="16" data-track-index="1">
+        <canvas id="scene" width="1920" height="1080" aria-label="Neon corridor audio-reactive spectrum"></canvas>
+        <div class="vignette" aria-hidden="true"></div>
+      </section>
+    </div>
+
+    <script src="./assets/viz-data.js"></script>
+    <script>
+      window.__timelines = window.__timelines || {};
+
+      (() => {
+        "use strict";
+
+        const viz = window.__VIZ;
+        const FPS = viz.fps;
+        const DUR = viz.duration;
+        const W = 1920;
+        const H = 1080;
+        const CX = W / 2;
+        const CY = H / 2;
+        const TAU = Math.PI * 2;
+
+        const canvas = document.getElementById("scene");
+        const ctx = canvas.getContext("2d", { alpha: false });
+
+        /* ───────────────────────── helpers ───────────────────────── */
+
+        const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+        const lerp = (a, b, k) => a + (b - a) * k;
+        const smooth = (k) => k * k * (3 - 2 * k);
+
+        function hexToRgb(hex) {
+          const h = hex.replace("#", "");
+          return [parseInt(h.slice(0, 2), 16), parseInt(h.slice(2, 4), 16), parseInt(h.slice(4, 6), 16)];
+        }
+        const rgbStr = (c, a = 1) => `rgba(${Math.round(c[0])},${Math.round(c[1])},${Math.round(c[2])},${a})`;
+        function mixHex(a, b, k) {
+          const A = hexToRgb(a), B = hexToRgb(b);
+          return rgbStr([lerp(A[0], B[0], k), lerp(A[1], B[1], k), lerp(A[2], B[2], k)], 1);
+        }
+        function lighten(hex, k) { return mixHex(hex, "#ffffff", k); }
+        function darken(hex, k) { return mixHex(hex, "#000000", k); }
+
+        function rng(seed) {
+          let a = seed >>> 0;
+          return () => {
+            a |= 0; a = (a + 0x6d2b79f5) | 0;
+            let t = Math.imul(a ^ (a >>> 15), 1 | a);
+            t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+            return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+          };
+        }
+
+        /* ───────────────────────── audio frames ───────────────────────── */
+
+        function sampleAudio(t) {
+          const pos = clamp(t, 0, DUR) * FPS;
+          const f0 = clamp(Math.floor(pos + 1e-6), 0, viz.frames - 1);
+          const f1 = Math.min(viz.frames - 1, f0 + 1);
+          const k = clamp(pos - f0, 0, 1);
+          const bars = new Array(viz.bars);
+          for (let i = 0; i < viz.bars; i++) bars[i] = lerp(viz.data[f0][i], viz.data[f1][i], k);
+          return {
+            bars,
+            bass: lerp(viz.bass[f0], viz.bass[f1], k),
+            mid: lerp(viz.mid[f0], viz.mid[f1], k),
+            high: lerp(viz.high[f0], viz.high[f1], k),
+          };
+        }
+
+        /* ───────────────────────── dot sprites ───────────────────────── */
+
+        // A sprite is a white-hot disc wrapped in a saturated halo.
+        // solidFrac = solid radius / halo radius (smaller = bigger halo).
+        function makeDotSprite(hex, solidFrac) {
+          const size = 144;
+          const c = document.createElement("canvas");
+          c.width = size;
+          c.height = size;
+          const g = c.getContext("2d");
+          const r = size / 2;
+          const col = hexToRgb(hex);
+          const grad = g.createRadialGradient(r, r, 0, r, r, r);
+          const f = solidFrac;
+          grad.addColorStop(0, "rgba(255,255,255,1)");
+          grad.addColorStop(0.17 * f, "rgba(255,255,255,0.98)");
+          grad.addColorStop(0.58 * f, rgbStr([lerp(col[0], 255, 0.38), lerp(col[1], 255, 0.38), lerp(col[2], 255, 0.38)], 1));
+          grad.addColorStop(1.0 * f, rgbStr(col, 1));
+          grad.addColorStop(1.16 * f, rgbStr(col, 0.64));
+          grad.addColorStop(1.55 * f, rgbStr(col, 0.28));
+          grad.addColorStop(2.15 * f, rgbStr(col, 0.1));
+          grad.addColorStop(2.9 * f, rgbStr(col, 0.03));
+          grad.addColorStop(1, rgbStr(col, 0));
+          g.fillStyle = grad;
+          g.fillRect(0, 0, size, size);
+          return { canvas: c, solidFrac };
+        }
+
+        function drawDot(target, sprite, x, y, rSolid, alpha) {
+          const s = (2 * rSolid) / sprite.solidFrac;
+          target.globalAlpha = alpha;
+          target.drawImage(sprite.canvas, x - s / 2, y - s / 2, s, s);
+        }
+
+        /* ───────────────────────── palette & layout ───────────────────────── */
+
+        // wall bars: 5 magenta on top, 5 cyan on bottom
+        const BAR_TOP = ["#ff5ce8", "#ff3ce2", "#fb2fe6", "#eb31f4", "#d03dff"];
+        const BAR_BOTTOM = ["#5f92ff", "#33baff", "#1cd6ff", "#11dfff", "#0ecfff"];
+        const BAR_COLORS = BAR_TOP.concat(BAR_BOTTOM);
+        const BAR_BANDS = [26, 23, 19, 16, 12, 10, 8, 6, 3, 0];
+        const PANEL_BAND_SHIFT = [0, 2, -2, 3, 1, -3];
+        const ROW_OFFSETS = Array.from({ length: 10 }, (_, i) => (i - 4.5) * 0.102);
+        const BAR_THICK = 0.058;
+
+        // side wall panels: world wall at x = ±1, depth z, projection scale S
+        const S = 340;
+        const SY = 2.7;
+        const PANELS = [
+          { z0: 1.10, z1: 1.53, sheet: 1.0 },
+          { z0: 1.85, z1: 2.58, sheet: 0.9 },
+          { z0: 3.20, z1: 4.50, sheet: 0.78 },
+          { z0: 5.65, z1: 7.95, sheet: 0.62 },
+          { z0: 9.60, z1: 13.5, sheet: 0.48 },
+          { z0: 15.8, z1: 22.0, sheet: 0.36 },
+        ];
+
+        // edge LED columns
+        const EDGE_TOP = ["#ff3ae8", "#ff2be2", "#f52be8", "#e62bf4", "#d335ff", "#c03dff", "#ad46ff"];
+        const EDGE_BOTTOM = ["#2fc2ff", "#1bd4ff", "#10dcff", "#0fd6ff", "#0fcfff", "#10c6ff", "#13bcff", "#16b0ff"];
+        const EDGE_COLS = [36, 103, 170];
+        const EDGE_ROW_H = 68;
+        const EDGE_TOP_Y0 = 38;
+        const EDGE_BOT_Y0 = 574;
+        const EDGE_R = 14.6;
+        const edgeSpritesTop = EDGE_TOP.map((c) => makeDotSprite(c, 0.25));
+        const edgeSpritesBottom = EDGE_BOTTOM.map((c) => makeDotSprite(c, 0.25));
+
+        // floor rays (dotted light lanes)
+        const RAY_COLORS = ["#b046ff", "#cf40ff", "#ec3bf2", "#ff3fe2"];
+        const RAY_SPRITES = RAY_COLORS.map((c) => makeDotSprite(c, 0.34));
+        const RAYS = [];
+        const RAY_DOTS = 19;
+        for (const side of [-1, 1]) {
+          for (let lane = 0; lane < 5; lane++) {
+            // five light lanes on the floor, fanning gently down and outward
+            const p0 = { x: CX + side * (100 + lane * 4), y: 604 + lane * 28 };
+            const p1 = { x: CX + side * (556 + lane * 22), y: 842 + lane * 30 };
+            const dots = [];
+            for (let j = 0; j < RAY_DOTS; j++) {
+              const q = j / (RAY_DOTS - 1);
+              const u = Math.pow(q, 1.2);
+              dots.push({
+                x: lerp(p0.x, p1.x, u),
+                y: lerp(p0.y, p1.y, u),
+                u,
+                r: lerp(2.3, 5.7, Math.pow(u, 0.8)),
+                a: lerp(0.42, 0.96, Math.pow(u, 0.65)),
+                ci: Math.min(RAY_SPRITES.length - 1, Math.floor(u * RAY_SPRITES.length)),
+              });
+            }
+            RAYS.push({ side, lane, dots });
+          }
+        }
+
+        // faint suspended dust motes in the corridor air
+        const DUst = (() => {
+          const r = rng(0x51c0ffee);
+          const arr = [];
+          for (let i = 0; i < 18; i++) {
+            arr.push({
+              x: 250 + r() * 1420,
+              y: 80 + r() * 920,
+              r: 1.0 + r() * 1.5,
+              a: 0.06 + r() * 0.12,
+              ph: r() * TAU,
+              sp: 0.25 + r() * 0.45,
+              col: r() < 0.5 ? "#8a7dff" : "#d98cff",
+            });
+          }
+          return arr;
+        })();
+        const DUST_SPRITES = ["#7f8cff", "#d98cff"].map((c) => makeDotSprite(c, 0.18));
+
+        /* ───────────────────────── wall sheet caches ───────────────────────── */
+
+        function makeSheetCache(side, z0, z1) {
+          const x0 = CX + side * (S / z0); // near edge (outer)
+          const x1 = CX + side * (S / z1); // far edge (inner)
+          const yT0 = CY - (SY * S) / z0;
+          const yB0 = CY + (SY * S) / z0;
+          const yT1 = CY - (SY * S) / z1;
+          const yB1 = CY + (SY * S) / z1;
+
+          const pad = 110;
+          const ox = Math.floor(Math.min(x0, x1) - pad);
+          const cw = Math.ceil(Math.abs(x1 - x0) + pad * 2);
+          const c = document.createElement("canvas");
+          c.width = cw;
+          c.height = H;
+          const g = c.getContext("2d");
+
+          const path = new Path2D();
+          path.moveTo(x0 - ox, yT0);
+          path.lineTo(x1 - ox, yT1);
+          path.lineTo(x1 - ox, yB1);
+          path.lineTo(x0 - ox, yB0);
+          path.closePath();
+
+          // screen-space vertical colour wash: cobalt top → indigo waist → magenta foot
+          const grad = g.createLinearGradient(0, 0, 0, H);
+          grad.addColorStop(0.0, "rgba(24,82,226,0.12)");
+          grad.addColorStop(0.1, "rgba(30,112,255,0.46)");
+          grad.addColorStop(0.28, "rgba(34,106,255,0.38)");
+          grad.addColorStop(0.43, "rgba(48,86,244,0.2)");
+          grad.addColorStop(0.54, "rgba(64,60,224,0.11)");
+          grad.addColorStop(0.65, "rgba(116,46,238,0.19)");
+          grad.addColorStop(0.8, "rgba(182,42,255,0.42)");
+          grad.addColorStop(0.92, "rgba(214,40,240,0.26)");
+          grad.addColorStop(1.0, "rgba(140,30,220,0.03)");
+
+          // wide aura — feathers the panel edges into the dark
+          g.save();
+          g.filter = "blur(34px)";
+          g.fillStyle = grad;
+          g.globalAlpha = 0.9;
+          g.fill(path);
+          g.restore();
+
+          // soft body — never a crisp glass pane
+          g.save();
+          g.filter = "blur(11px)";
+          g.fillStyle = grad;
+          g.globalAlpha = 0.9;
+          g.fill(path);
+          g.restore();
+
+          // fade the inner (far) edge so the sheet melts toward the vanishing point
+          g.globalCompositeOperation = "destination-in";
+          const hx0 = x0 - ox;
+          const hx1 = x1 - ox;
+          const hgrad = g.createLinearGradient(hx0, 0, hx1, 0);
+          hgrad.addColorStop(0, "rgba(0,0,0,1)");
+          hgrad.addColorStop(0.55, "rgba(0,0,0,0.86)");
+          hgrad.addColorStop(1, "rgba(0,0,0,0.42)");
+          g.fillStyle = hgrad;
+          g.fillRect(0, 0, cw, H);
+
+          // feather top and bottom of the whole column
+          const vgrad = g.createLinearGradient(0, 0, 0, H);
+          vgrad.addColorStop(0, "rgba(0,0,0,0)");
+          vgrad.addColorStop(0.12, "rgba(0,0,0,0.9)");
+          vgrad.addColorStop(0.3, "rgba(0,0,0,1)");
+          vgrad.addColorStop(0.88, "rgba(0,0,0,1)");
+          vgrad.addColorStop(1, "rgba(0,0,0,0.25)");
+          g.fillStyle = vgrad;
+          g.fillRect(0, 0, cw, H);
+          g.globalCompositeOperation = "source-over";
+
+          return { canvas: c, ox, oy: 0, side, z0, z1 };
+        }
+
+        const SHEET_CACHE = PANELS.map((p) => ({
+          left: makeSheetCache(-1, p.z0, p.z1),
+          right: makeSheetCache(1, p.z0, p.z1),
+        }));
+
+        /* ───────────────────────── bloom buffers ───────────────────────── */
+
+        function makeBuffer(w, h) {
+          const c = document.createElement("canvas");
+          c.width = w;
+          c.height = h;
+          return { c, g: c.getContext("2d") };
+        }
+        const bloomA = makeBuffer(W / 4, H / 4); // tight halo
+        const bloomB = makeBuffer(W / 8, H / 8); // wide haze
+
+        /* ───────────────────────── drawing: background ───────────────────────── */
+
+        function drawBackground(a) {
+          ctx.globalCompositeOperation = "source-over";
+          ctx.globalAlpha = 1;
+          ctx.fillStyle = "#000004";
+          ctx.fillRect(0, 0, W, H);
+
+          // deep indigo air at the vanishing point
+          ctx.globalCompositeOperation = "lighter";
+          let g = ctx.createRadialGradient(CX, CY, 20, CX, CY, 700);
+          g.addColorStop(0, "rgba(24,14,62,0.26)");
+          g.addColorStop(0.45, "rgba(12,8,34,0.12)");
+          g.addColorStop(1, "rgba(0,0,0,0)");
+          ctx.fillStyle = g;
+          ctx.fillRect(0, 0, W, H);
+
+          // breathing fog at the top of the walls (blue) and feet (magenta)
+          for (const side of [-1, 1]) {
+            const tx = CX + side * 205;
+            let tg = ctx.createRadialGradient(tx, 100, 10, tx, 100, 430);
+            tg.addColorStop(0, `rgba(20,92,255,${(0.05 + 0.07 * a.high).toFixed(3)})`);
+            tg.addColorStop(0.5, `rgba(16,54,200,${(0.025 + 0.035 * a.high).toFixed(3)})`);
+            tg.addColorStop(1, "rgba(0,0,0,0)");
+            ctx.fillStyle = tg;
+            ctx.fillRect(tx - 430, 0, 860, 560);
+
+            const bx = CX + side * 235;
+            let bgd = ctx.createRadialGradient(bx, 900, 10, bx, 900, 400);
+            bgd.addColorStop(0, `rgba(168,42,255,${(0.055 + 0.085 * a.bass).toFixed(3)})`);
+            bgd.addColorStop(0.5, `rgba(92,26,180,${(0.025 + 0.04 * a.bass).toFixed(3)})`);
+            bgd.addColorStop(1, "rgba(0,0,0,0)");
+            ctx.fillStyle = bgd;
+            ctx.fillRect(bx - 400, 630, 800, 450);
+          }
+          ctx.globalCompositeOperation = "source-over";
+          ctx.globalAlpha = 1;
+        }
+
+        /* ───────────────────────── drawing: wall sheets ───────────────────────── */
+
+        function drawSheets(a, t, intro) {
+          const pulse = 0.72 + 0.28 * (0.6 * a.bass + 0.4 * a.high);
+          ctx.globalCompositeOperation = "lighter";
+          for (let p = PANELS.length - 1; p >= 0; p--) {
+            const shimmer = 1 + 0.04 * Math.sin(t * 1.15 + p * 1.7);
+            const alpha = PANELS[p].sheet * pulse * shimmer * (0.6 + 0.4 * intro);
+            for (const side of [-1, 1]) {
+              const sh = side < 0 ? SHEET_CACHE[p].left : SHEET_CACHE[p].right;
+              ctx.globalAlpha = clamp(alpha, 0, 1);
+              ctx.drawImage(sh.canvas, sh.ox, sh.oy);
+            }
+          }
+          ctx.globalCompositeOperation = "source-over";
+          ctx.globalAlpha = 1;
+        }
+
+        /* ───────────────────────── drawing: wall equalizer bars ───────────────────────── */
+
+        function drawBars(a, t) {
+          for (let p = PANELS.length - 1; p >= 0; p--) {
+            const panel = PANELS[p];
+            const depthFade = Math.pow(panel.sheet, 0.8);
+            const zA = panel.z0 + 0.008;
+            const zBFull = panel.z1 - 0.01;
+            const scaleA = S / zA;
+            const scaleB = S / zBFull;
+
+            for (let r = 0; r < 10; r++) {
+              const bandIdx = clamp(BAR_BANDS[r] + PANEL_BAND_SHIFT[p], 0, viz.bars - 1);
+              const v = a.bars[bandIdx];
+              const micro = 0.028 * Math.sin(t * 2.4 + r * 0.85 + p * 1.3);
+              const lenFrac = clamp(0.64 + 0.36 * (0.28 + 0.72 * v) + micro * 0.3, 0, 1);
+              const zB = zA + lenFrac * (zBFull - zA);
+              const scaleLen = S / zB;
+
+              const yC = ROW_OFFSETS[r];
+              const hy = BAR_THICK / 2;
+              const col = BAR_COLORS[r];
+              const colorMix = 0.25 + 0.75 * Math.min(1, v * 1.08);
+              const alpha = clamp(depthFade * (0.8 + 0.22 * v) * (0.68 + 0.32 * colorMix), 0, 1);
+
+              for (const side of [-1, 1]) {
+                // tiny per-side offset keeps the mirror alive without breaking symmetry
+                const vSide = clamp(v + 0.04 * Math.sin(t * 1.7 + r * 0.6 + (side > 0 ? 1.2 : 0) + p), 0, 1);
+                const zBSide = zA + clamp(lenFrac + 0.035 * (vSide - v), 0.55, 1) * (zBFull - zA);
+                const scB = S / zBSide;
+
+                const xA = CX + side * scaleA;
+                const xB = CX + side * scB;
+                const yAT = CY + (yC - hy) * scaleA;
+                const yAB = CY + (yC + hy) * scaleA;
+                const yBT = CY + (yC - hy) * scB;
+                const yBB = CY + (yC + hy) * scB;
+
+                const minX = Math.min(xA, xB);
+                const maxX = Math.max(xA, xB);
+                const grad = ctx.createLinearGradient(minX, 0, maxX, 0);
+                const hot = lighten(col, 0.22);
+                const deep = darken(col, 0.18);
+                // near edge = brighter, far edge = deep saturated colour
+                if (side < 0) {
+                  grad.addColorStop(0, hot);
+                  grad.addColorStop(0.35, col);
+                  grad.addColorStop(1, deep);
+                } else {
+                  grad.addColorStop(0, deep);
+                  grad.addColorStop(0.65, col);
+                  grad.addColorStop(1, hot);
+                }
+
+                ctx.globalCompositeOperation = "source-over";
+                ctx.globalAlpha = alpha;
+                ctx.fillStyle = grad;
+                ctx.beginPath();
+                ctx.moveTo(xA, yAT);
+                ctx.lineTo(xB, yBT);
+                ctx.lineTo(xB, yBB);
+                ctx.lineTo(xA, yAB);
+                ctx.closePath();
+                ctx.fill();
+
+                // crisp glossy rim on the camera-facing end + thin top highlight
+                ctx.globalAlpha = Math.min(1, alpha * 0.85);
+                ctx.strokeStyle = lighten(col, 0.62);
+                ctx.lineWidth = Math.max(1.2, 2.6 * panel.sheet);
+                ctx.beginPath();
+                ctx.moveTo(xA, yAT);
+                ctx.lineTo(xA, yAB);
+                ctx.stroke();
+
+                ctx.globalAlpha = Math.min(0.55, alpha * 0.4);
+                ctx.strokeStyle = lighten(col, 0.5);
+                ctx.lineWidth = Math.max(0.8, 1.4 * panel.sheet);
+                ctx.beginPath();
+                ctx.moveTo(xA, yAT + 1.4);
+                ctx.lineTo(xB, yBT + 1.4);
+                ctx.stroke();
+              }
+            }
+          }
+          ctx.globalCompositeOperation = "source-over";
+          ctx.globalAlpha = 1;
+        }
+
+        /* ───────────────────────── drawing: floor dotted lanes ───────────────────────── */
+
+        function drawRays(a, t, intro) {
+          const energy = 0.55 * a.high + 0.45 * a.mid;
+          const gain = 0.82 + 0.28 * energy;
+          ctx.globalCompositeOperation = "lighter";
+          for (const ray of RAYS) {
+            for (const d of ray.dots) {
+              const phase = d.u * TAU * 2.1 - t * 2.9 + ray.lane * 0.5 + (ray.side > 0 ? 0.9 : 0);
+              const wave = 0.5 + 0.5 * Math.sin(phase);
+              const scale = (0.9 + 0.16 * wave + 0.12 * energy) * (0.72 + 0.28 * intro);
+              const alpha = clamp(d.a * (0.76 + 0.26 * wave) * gain * (0.55 + 0.45 * intro), 0, 1);
+              drawDot(ctx, RAY_SPRITES[d.ci], d.x, d.y, d.r * scale, alpha);
+            }
+          }
+          ctx.globalCompositeOperation = "source-over";
+          ctx.globalAlpha = 1;
+        }
+
+        /* ───────────────────────── drawing: edge LED columns ───────────────────────── */
+
+        function drawEdgeColumns(a, t, intro) {
+          const topE = 0.55 * a.high + 0.45 * a.mid;
+          const botE = 0.75 * a.bass + 0.25 * a.mid;
+          const introGain = 0.65 + 0.35 * intro;
+          ctx.globalCompositeOperation = "lighter";
+
+          for (const side of [-1, 1]) {
+            for (let col = 0; col < EDGE_COLS.length; col++) {
+              const x = side < 0 ? EDGE_COLS[col] : W - EDGE_COLS[col];
+
+              // upper magenta bank
+              for (let row = 0; row < EDGE_TOP.length; row++) {
+                const y = EDGE_TOP_Y0 + row * EDGE_ROW_H;
+                const wave = Math.sin(t * 2.35 + row * 0.62 - col * 0.45 + (side > 0 ? 1.45 : 0));
+                const twinkle = 0.5 + 0.5 * Math.sin(t * 1.3 + row * 1.1 + col * 0.8 + (side > 0 ? 0.6 : 0));
+                const scale = 0.9 + 0.16 * topE + 0.045 * wave + 0.03 * twinkle;
+                const alpha = clamp((0.86 + 0.14 * topE + 0.05 * wave) * introGain, 0, 1);
+                drawDot(ctx, edgeSpritesTop[row], x, y, EDGE_R * scale, alpha);
+              }
+
+              // lower cyan bank
+              for (let row = 0; row < EDGE_BOTTOM.length; row++) {
+                const y = EDGE_BOT_Y0 + row * EDGE_ROW_H;
+                const wave = Math.sin(t * 2.35 + (row + 3) * 0.62 - col * 0.45 + (side > 0 ? 1.45 : 0));
+                const twinkle = 0.5 + 0.5 * Math.sin(t * 1.3 + (row + 5) * 1.1 + col * 0.8 + (side > 0 ? 0.6 : 0));
+                const scale = 0.9 + 0.17 * botE + 0.045 * wave + 0.03 * twinkle;
+                const alpha = clamp((0.86 + 0.14 * botE + 0.05 * wave) * introGain, 0, 1);
+                drawDot(ctx, edgeSpritesBottom[row], x, y, EDGE_R * scale, alpha);
+              }
+            }
+          }
+          ctx.globalCompositeOperation = "source-over";
+          ctx.globalAlpha = 1;
+        }
+
+        /* ───────────────────────── drawing: suspended dust ───────────────────────── */
+
+        function drawDust(a, t, intro) {
+          ctx.globalCompositeOperation = "lighter";
+          for (let i = 0; i < DUst.length; i++) {
+            const d = DUst[i];
+            const x = d.x + 10 * Math.sin(t * d.sp + d.ph);
+            const y = d.y + 14 * Math.cos(t * d.sp * 0.8 + d.ph * 1.7);
+            const tw = 0.5 + 0.5 * Math.sin(t * 1.6 + d.ph);
+            drawDot(ctx, DUST_SPRITES[i % 2], x, y, d.r * (0.8 + 0.3 * tw), d.a * (0.45 + 0.55 * tw) * (0.55 + 0.45 * intro));
+          }
+          ctx.globalCompositeOperation = "source-over";
+          ctx.globalAlpha = 1;
+        }
+
+        /* ───────────────────────── drawing: bloom ───────────────────────── */
+
+        function addBloom(amount, intro) {
+          const k = amount * (0.6 + 0.4 * intro);
+          if (k <= 0.001) return;
+
+          bloomA.g.globalCompositeOperation = "copy";
+          bloomA.g.filter = "blur(4px)";
+          bloomA.g.drawImage(canvas, 0, 0, bloomA.c.width, bloomA.c.height);
+          bloomA.g.filter = "none";
+
+          bloomB.g.globalCompositeOperation = "copy";
+          bloomB.g.filter = "blur(7px)";
+          bloomB.g.drawImage(canvas, 0, 0, bloomB.c.width, bloomB.c.height);
+          bloomB.g.filter = "none";
+
+          ctx.save();
+          ctx.globalCompositeOperation = "lighter";
+          ctx.imageSmoothingEnabled = true;
+          ctx.imageSmoothingQuality = "high";
+          ctx.globalAlpha = clamp(0.3 * k, 0, 1);
+          ctx.drawImage(bloomA.c, 0, 0, W, H);
+          ctx.globalAlpha = clamp(0.24 * k, 0, 1);
+          ctx.drawImage(bloomB.c, 0, 0, W, H);
+          ctx.restore();
+        }
+
+        /* ───────────────────────── per-frame render ───────────────────────── */
+
+        const env = { intro: 0 };
+        const state = { t: 0 };
+
+        function render() {
+          const t = clamp(state.t, 0, DUR);
+          const intro = smooth(clamp(env.intro, 0, 1));
+          const a = sampleAudio(t);
+
+          drawBackground(a);
+          drawSheets(a, t, intro);
+          drawDust(a, t, intro);
+          drawRays(a, t, intro);
+          drawBars(a, t);
+          drawEdgeColumns(a, t, intro);
+
+          // latest audio energy feeds the global bloom
+          const energy = 0.55 * a.bass + 0.3 * a.mid + 0.15 * a.high;
+          addBloom(0.78 + 0.34 * energy, intro);
+        }
+
+        /* ───────────────────────── timeline ───────────────────────── */
+
+        const tl = gsap.timeline({ paused: true });
+
+        // power-on glow ramp: never fully black on frame 0, just a touch cooler
+        tl.fromTo(env, { intro: 0 }, { intro: 1, duration: 1.8, ease: "power2.out" }, 0);
+
+        // master clock: every pixel above is a pure function of state.t
+        tl.to(state, { t: DUR, duration: DUR, ease: "none", onUpdate: render }, 0);
+
+        render();
+        window.__timelines["main"] = tl;
+        tl.seek(0);
+      })();
+    </script>
+  </body>
+</html>
