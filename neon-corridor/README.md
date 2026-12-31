@@ -15,9 +15,9 @@ the floor, with soft blue-to-violet wall glow and clean dark edges.
 - Camera walk: skyline blocks sit on an endless geometric chain of depths, so each block grows
   out of the vanishing point, expands past the screen edges and is replaced behind the camera.
   One block passes every 2 s; the 16 s loop wraps seamlessly, with a faint walking bob.
-- Each block is a facade of ten vertical tower bars (gradient warm rooftop → violet → cool foot)
-  driven by bands 26, 23, 19, 16, 12, 10, 8, 6, 3 and 0 from outer to inner edge; louder bands
-  lift their rooftops higher and brighten the tower.
+- Each block is a facade of seven wide vertical tower bars (gradient warm rooftop → violet → cool foot)
+  driven by bands 27, 22, 17, 12, 8, 4 and 0 from outer to inner edge; louder bands lift
+  their rooftops higher and brighten the tower.
 - Floor light lanes stream outward toward the viewer in travelling pulses; wall glow and bloom
   breathe with bass/high.
 - Every frame is a pure function of timeline time (`state.t`), so seeks and renders are deterministic.

@@ -166,13 +166,13 @@
 
         /* ───────────────────────── palette & layout ───────────────────────── */
 
-        // Each wall stack is a row of ten vertical neon skyscraper bars: columns run from
-        // the near (outer) edge to the inner edge, share a foot line below the horizon and
-        // rise to amplitude-driven rooftops (band 26 at the outer edge → bass at the inner
-        // edge). Colours wash from a lit warm roof through violet to a cool cyan foot.
-        const BAR_BANDS = [26, 23, 19, 16, 12, 10, 8, 6, 3, 0];
-        const BAR_COUNT = 10;
-        const BAR_GAP = 0.27;
+        // Each wall stack is a row of seven wide vertical neon skyscraper bars: columns run
+        // from the near (outer) edge to the inner edge, share a foot line below the horizon
+        // and rise to amplitude-driven rooftops (high bands at the outer edge → bass at the
+        // inner edge). Colours wash from a lit warm roof through violet to a cool cyan foot.
+        const BAR_BANDS = [27, 22, 17, 12, 8, 4, 0];
+        const BAR_COUNT = 7;
+        const BAR_GAP = 0.16;
         const BUILDING_BASE = 0.58;
         const BUILDING_MIN_TOP = 0.85;
         const BUILDING_TOP_RANGE = 1.35;
@@ -429,7 +429,7 @@
         /* ───────────────────────── drawing: wall equalizer bars ───────────────────────── */
 
         function drawBars(a, w, flow) {
-          // Each stack is a facade of ten vertical neon bars whose roofs rise with their
+          // Each stack is a facade of seven wide vertical neon bars whose roofs rise with their
           // band. far → near so nearer facades overlap the ones behind them.
           for (let j = STACK_COUNT - 1; j >= 0; j--) {
             const z0 = Z_NEAR * Math.pow(STACK_RATIO, j - flow);

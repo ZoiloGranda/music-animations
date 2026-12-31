@@ -1,6 +1,6 @@
 /* NEON CORRIDOR
- * A black mirror corridor seen from the centre line: on both walls, ten-bar vertical neon
- * skylines (each bar climbs from a cool cyan foot through violet to a warm lit rooftop)
+ * A black mirror corridor seen from the centre line: on both walls, seven-bar vertical neon
+ * skylines (each chunky bar climbs from a cool cyan foot through violet to a warm lit rooftop)
  * stand on soft light sheets, so the walls read as glowing high-rises lining a city canyon.
  * Five dotted light lanes run down each side of the floor, and the oscilloscope (Waveform
  * toggle / W) sits as a slim neon trace along the bottom of the corridor.
@@ -10,7 +10,7 @@
  * edge of the frame and is replaced behind the camera, while the floor-light lanes stream
  * outward and the whole scene carries a faint walking bob.
  *
- * Audio mapping: the ten bands [26,23,19,16,12,10,8,6,3,0] drive the ten tower bars from
+ * Audio mapping: the seven bands [27,22,17,12,8,4,0] drive the seven tower bars from
  * the outer edge to the inner edge; louder bands lift their rooftops higher. Floor-lane
  * pulses travel outward on mid/high, and the soft atmosphere glow follows overall energy.
  *
@@ -64,12 +64,13 @@
   var SHEET_SLOTS = 9;
   var STACK_CYCLES = 8; // stacks passing the camera per 16 s loop (one every 2 s)
   var FLOOR_CYCLES = 20; // floor-light wavefronts reaching the viewer (one every 0.8 s)
-  // Each wall stack is a row of ten vertical neon skyscraper bars: columns run from the
-  // near (outer) edge to the inner edge, share a foot line just below the horizon and
-  // rise to amplitude-driven rooftops (band 26 at the outer edge → bass at the inner edge).
-  var BAR_COUNT = 10;
-  var BAR_BANDS = [26, 23, 19, 16, 12, 10, 8, 6, 3, 0];
-  var BAR_GAP = 0.27; // dark fraction of each column slot
+  // Each wall stack is a row of seven wide vertical neon skyscraper bars: columns run
+  // from the near (outer) edge to the inner edge, share a foot line just below the
+  // horizon and rise to amplitude-driven rooftops (high bands at the outer edge → bass at
+  // the inner edge).
+  var BAR_COUNT = 7;
+  var BAR_BANDS = [27, 22, 17, 12, 8, 4, 0];
+  var BAR_GAP = 0.16; // dark fraction of each column slot
   var BUILDING_BASE = 0.58; // world-space foot line below the horizon
   var BUILDING_MIN_TOP = 0.85; // quiet-passage rooftop height above the horizon
   var BUILDING_TOP_RANGE = 1.35; // extra rooftop height at full band level
@@ -264,7 +265,7 @@
     var light = luminance(p.bg) > 150;
     var stageBg = light ? mixRgb(p.bg, [2, 2, 6], 0.94) : mixRgb(p.bg, BLACK, 0.35);
 
-    // Ten vertical tower bars per wall stack. Outer columns run pink-roofed → periwinkle
+    // Seven wide tower bars per wall stack. Outer columns run pink-roofed → periwinkle
     // foot; inner columns run violet-roofed → cyan foot. Each column's gradient is fixed
     // top (roof) → bottom (foot), whatever height the audio gives that tower.
     var barGradCss = [];
@@ -491,7 +492,7 @@
     }
 
     function drawBars(a, w, flow) {
-      // Each stack is a facade of ten vertical neon bars (roofs rise with their band).
+      // Each stack is a facade of seven wide vertical neon bars (roofs rise with their band).
       // far → near so nearer facades overlap the hazy ones behind them.
       for (var j = STACK_COUNT - 1; j >= 0; j--) {
         var z0 = Z_NEAR * Math.pow(STACK_RATIO, j - flow);

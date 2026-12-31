@@ -107,8 +107,8 @@ musani
    halo ring, sparkles, twinkling blobs and a theme-reactive stage. Its performance follows
    the music: a calm breakdown with closed serene eyes and a closed smile, a wind-up crouch,
    then a beaming drop with flaring ring/halo and a burst of sparkles), and **Neon Corridor**
-   (a walking-camera trip down a black mirror corridor: repeating skylines of ten vertical
-   neon tower bars grow out of the vanishing point and sweep past the screen edges on soft
+   (a walking-camera trip down a black mirror corridor: repeating skylines of seven wide
+   vertical neon tower bars grow out of the vanishing point and sweep past the screen edges on soft
    cool-to-warm light sheets — each tower climbs from a cool foot through violet to a lit
    rooftop that rises with its band — while five dotted floor lanes stream outward almost
    edge to edge and a slim oscilloscope trace runs along the bottom; the tower heights,
