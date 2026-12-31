@@ -2,19 +2,18 @@
  * A black mirror corridor seen from the centre line: on both walls, seven-bar vertical neon
  * skylines (each chunky bar climbs from a cool cyan foot through violet to a warm lit rooftop)
  * stand on soft light sheets, so the walls read as glowing high-rises lining a city canyon.
- * Five dotted light lanes run down each side of the floor, and the oscilloscope (Waveform
- * toggle / W) sits as a slim neon trace along the bottom of the corridor.
+ * The oscilloscope (Waveform toggle / W) sits as a slim neon trace along the bottom.
  *
  * The camera walks forward: the skylines sit on an endless geometric chain of depths that
  * slides toward the viewer, so each block grows out of the vanishing point, sweeps past the
- * edge of the frame and is replaced behind the camera, while the floor-light lanes stream
- * outward and the whole scene carries a faint walking bob.
+ * edge of the frame and is replaced behind the camera, while the whole scene carries a
+ * faint walking bob.
  *
  * Audio mapping: the seven bands [27,22,17,12,8,4,0] drive the seven tower bars from
- * the outer edge to the inner edge; louder bands lift their rooftops higher. Floor-lane
- * pulses travel outward on mid/high, and the soft atmosphere glow follows overall energy.
+ * the outer edge to the inner edge; louder bands lift their rooftops higher. The soft
+ * atmosphere glow follows overall energy.
  *
- * Palette policy: the wall/floor colours follow the active theme's canvas palette.
+ * Palette policy: the tower colours and atmosphere follow the active theme's canvas palette.
  * The reference magenta-and-cyan duotone appears on themes with a warm and a cool accent
  * (Laser Magenta, Cyber Ice); the warm/cool roles are assigned automatically. The stage
  * itself stays dark on every theme so the neon always reads.
@@ -48,8 +47,6 @@
   // projection (SY) keeps the tower facade well proportioned.
   var SX = 295.3;
   var SY = 235.4;
-  var FLOOR_X = 1.38;
-  var FLOOR_Y = 1.05;
 
   // Endless corridor: every stack sits at z = Z_NEAR * STACK_RATIO^(slot − flow), so as
   // flow advances 0→1 each stack moves toward the camera by one spacing. Z_NEAR is the
@@ -63,7 +60,6 @@
   var STACK_COUNT = 9; // depth slots: 0.32 … 13.7 at flow 0 (… 22 at flow → 1)
   var SHEET_SLOTS = 9;
   var STACK_CYCLES = 8; // stacks passing the camera per 16 s loop (one every 2 s)
-  var FLOOR_CYCLES = 20; // floor-light wavefronts reaching the viewer (one every 0.8 s)
   // Each wall stack is a row of seven wide vertical neon skyscraper bars: columns run
   // from the near (outer) edge to the inner edge, share a foot line just below the
   // horizon and rise to amplitude-driven rooftops (high bands at the outer edge → bass at
@@ -80,24 +76,6 @@
   // chain (where a fresh stack would pop in) is always invisible.
   function sheetAmount(z0) {
     return clamp01(1.1 - 0.46 * Math.log(z0 / 0.8));
-  }
-
-  // Floor light lanes: p0 is the far (vanishing-point) end, p1 the near (viewer) end.
-  var RAY_DOTS = 19;
-  var RAY_LANES = 5;
-  var RAYS = [];
-  for (var sideI = 0; sideI < 2; sideI++) {
-    var sideS = sideI === 0 ? -1 : 1;
-    for (var lane = 0; lane < RAY_LANES; lane++) {
-      RAYS.push({
-        side: sideS,
-        lane: lane,
-        p0x: CX + sideS * (62.5 + lane * 2.5) * FLOOR_X,
-        p0y: CY + (41 + lane * 17.5) * FLOOR_Y,
-        p1x: CX + sideS * (347.5 + lane * 13.75) * FLOOR_X,
-        p1y: CY + (196 + lane * 20.1) * FLOOR_Y,
-      });
-    }
   }
 
   // Suspended dust motes (deterministic, seeded).
@@ -288,11 +266,6 @@
       barTopCss.push(cssRgb(mixRgb(topRgb, WHITE, 0.58)));
     }
 
-    var rayRgb = [];
-    for (i = 0; i < 4; i++) {
-      rayRgb.push(mixRgb(mixRgb(warm, accent2, 0.34 - 0.08 * i), WHITE, 0.04 * i));
-    }
-
     var sheetTop = mixRgb(cool, accent2, 0.35);
     var sheetBottom = mixRgb(warm, accent2, 0.1);
 
@@ -304,7 +277,6 @@
       barGradCss: barGradCss,
       barEdgeCss: barEdgeCss,
       barTopCss: barTopCss,
-      rays: rayRgb.map(dotStyle),
       dust: [dotStyle(accent2), dotStyle(warm)],
       sheetTop: sheetTop,
       sheetBottom: sheetBottom,
@@ -464,33 +436,6 @@
       ctx.globalAlpha = 1;
     }
 
-    function drawRays(a, w, floorPhase) {
-      var energy = 0.55 * a.high + 0.45 * a.mid;
-      var gain = 0.82 + 0.28 * energy;
-      ctx.globalCompositeOperation = "lighter";
-      for (var r = 0; r < RAYS.length; r++) {
-        var ray = RAYS[r];
-        var basePhase = ray.lane * 0.5 + (ray.side > 0 ? 0.9 : 0) - w * 8;
-        for (var j = 0; j < RAY_DOTS; j++) {
-          // Uniform spacing in q = u^(1/1.2) reproduces the perspective density; adding the
-          // frame's phase slides every dot a little toward the viewer (u ↑), and a dot that
-          // reaches the near end wraps back to the tiny, dim far end.
-          var q = (j + floorPhase) / RAY_DOTS;
-          var u = Math.pow(q, 1.2);
-          var x = ray.p0x + (ray.p1x - ray.p0x) * u;
-          var y = ray.p0y + (ray.p1y - ray.p0y) * u;
-          var wave = 0.5 + 0.5 * Math.sin(u * TAU * 2.1 + basePhase);
-          var scale = 0.9 + 0.16 * wave + 0.12 * energy;
-          var rad = (1.45 + 2.15 * Math.pow(u, 0.8)) * scale;
-          var alpha = clamp01((0.42 + 0.54 * Math.pow(u, 0.65)) * (0.76 + 0.26 * wave) * gain);
-          var ci = Math.min(3, Math.floor(u * 4));
-          drawGlowDot(ctx, cc.rays[ci], x, y, rad, alpha);
-        }
-      }
-      ctx.globalCompositeOperation = "source-over";
-      ctx.globalAlpha = 1;
-    }
-
     function drawBars(a, w, flow) {
       // Each stack is a facade of seven wide vertical neon bars (roofs rise with their band).
       // far → near so nearer facades overlap the hazy ones behind them.
@@ -613,7 +558,6 @@
       var t = timeSec || 0;
       var w = (((t / LOOP) % 1) + 1) % 1 * TAU;
       var flow = ((((t / LOOP) * STACK_CYCLES) % 1) + 1) % 1;
-      var floorPhase = ((((t / LOOP) * FLOOR_CYCLES) % 1) + 1) % 1;
       // gentle walk cycle: soft vertical step bob (1.5 Hz) + slower side-to-side sway
       var bobX = 1.0 * Math.sin(w * 12 + 0.2);
       var bobY = 1.8 * Math.sin(w * 24 + 0.7);
@@ -627,7 +571,6 @@
       drawSheets(a, w, flow);
       drawAtmosphere(a);
       drawDust(w);
-      drawRays(a, w, floorPhase);
       drawBars(a, w, flow);
       ctx.restore();
       if (showScope) drawScope(wave);

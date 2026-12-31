@@ -108,12 +108,11 @@ musani
    the music: a calm breakdown with closed serene eyes and a closed smile, a wind-up crouch,
    then a beaming drop with flaring ring/halo and a burst of sparkles), and **Neon Corridor**
    (a walking-camera trip down a black mirror corridor: repeating skylines of seven wide
-   vertical neon tower bars grow out of the vanishing point and sweep past the screen edges on soft
-   cool-to-warm light sheets — each tower climbs from a cool foot through violet to a lit
-   rooftop that rises with its band — while five dotted floor lanes stream outward almost
-   edge to edge and a slim oscilloscope trace runs along the bottom; the tower heights,
-   floor pulses and atmosphere follow the brighter end of the spectrum while the lower
-   foot glow answers the bass). More modes slot into
+   vertical neon tower bars grow out of the vanishing point and sweep past the screen edges
+   on soft cool-to-warm light sheets — each tower climbs from a cool foot through violet to
+   a lit rooftop that rises with its band — while a slim oscilloscope trace runs along the
+   bottom over an open dark floor; the tower heights and atmosphere follow the brighter end
+   of the spectrum while the lower foot glow answers the bass). More modes slot into
    the same switcher.
    Tip: the **Laser Magenta** and **Cyber Ice** themes give Prism Rings and Neon Corridor the
    magenta-and-cyan duotone look.
