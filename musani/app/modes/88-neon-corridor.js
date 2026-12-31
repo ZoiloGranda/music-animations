@@ -1,18 +1,18 @@
 /* NEON CORRIDOR
- * A black mirror corridor seen from the centre line: on both walls a ten-slat neon
- * equalizer (five warm slats above the horizon, five cool slats below) is mounted on soft
- * light sheets that wash from the cool accent at the top to the warm accent at the feet.
+ * A black mirror corridor seen from the centre line: on both walls, ten-bar vertical neon
+ * skylines (each bar climbs from a cool cyan foot through violet to a warm lit rooftop)
+ * stand on soft light sheets, so the walls read as glowing high-rises lining a city canyon.
  * Five dotted light lanes run down each side of the floor, and the oscilloscope (Waveform
  * toggle / W) sits as a slim neon trace along the bottom of the corridor.
  *
- * The camera walks forward: the wall stacks sit on an endless geometric chain of depths
- * that slides toward the viewer, so each stack grows out of the vanishing point, sweeps
- * past the edge of the frame and is replaced behind the camera, while the floor-light
- * lanes stream outward and the whole scene carries a faint walking bob.
+ * The camera walks forward: the skylines sit on an endless geometric chain of depths that
+ * slides toward the viewer, so each block grows out of the vanishing point, sweeps past the
+ * edge of the frame and is replaced behind the camera, while the floor-light lanes stream
+ * outward and the whole scene carries a faint walking bob.
  *
- * Audio mapping: bands [26,23,19,16,12] drive the upper slats, [10,8,6,3,0] the lower ones;
- * every stack repeats the same equalizer, fading with depth. Floor-lane pulses travel
- * outward on mid/high, and the soft atmosphere glow follows overall energy.
+ * Audio mapping: the ten bands [26,23,19,16,12,10,8,6,3,0] drive the ten tower bars from
+ * the outer edge to the inner edge; louder bands lift their rooftops higher. Floor-lane
+ * pulses travel outward on mid/high, and the soft atmosphere glow follows overall energy.
  *
  * Palette policy: the wall/floor colours follow the active theme's canvas palette.
  * The reference magenta-and-cyan duotone appears on themes with a warm and a cool accent
@@ -45,7 +45,7 @@
 
   // Wall panels: world wall at x = ±1. With the side LED columns gone, the corridor is
   // widened horizontally (SX) so it takes over the freed side margins; the vertical
-  // projection (SY) is nudged up just enough to keep the slats from looking too flat.
+  // projection (SY) keeps the tower facade well proportioned.
   var SX = 295.3;
   var SY = 235.4;
   var FLOOR_X = 1.38;
@@ -64,12 +64,15 @@
   var SHEET_SLOTS = 9;
   var STACK_CYCLES = 8; // stacks passing the camera per 16 s loop (one every 2 s)
   var FLOOR_CYCLES = 20; // floor-light wavefronts reaching the viewer (one every 0.8 s)
-  var ROW_STEP = 0.108;
-  var BAR_THICK = 0.061;
-  var ROW_OFFSETS = [];
-  for (var ri = 0; ri < 10; ri++) ROW_OFFSETS.push((ri - 4.5) * ROW_STEP);
-  // top row (highest band) → bottom row (bass)
+  // Each wall stack is a row of ten vertical neon skyscraper bars: columns run from the
+  // near (outer) edge to the inner edge, share a foot line just below the horizon and
+  // rise to amplitude-driven rooftops (band 26 at the outer edge → bass at the inner edge).
+  var BAR_COUNT = 10;
   var BAR_BANDS = [26, 23, 19, 16, 12, 10, 8, 6, 3, 0];
+  var BAR_GAP = 0.27; // dark fraction of each column slot
+  var BUILDING_BASE = 0.58; // world-space foot line below the horizon
+  var BUILDING_MIN_TOP = 0.85; // quiet-passage rooftop height above the horizon
+  var BUILDING_TOP_RANGE = 1.35; // extra rooftop height at full band level
 
   // Depth-driven visibility: a stack reaches full strength by z≈1.3 and fades smoothly
   // toward the vanishing point, reaching zero around z≈13 so the far end of the moving
@@ -261,17 +264,28 @@
     var light = luminance(p.bg) > 150;
     var stageBg = light ? mixRgb(p.bg, [2, 2, 6], 0.94) : mixRgb(p.bg, BLACK, 0.35);
 
-    // ten slats: five warm above the horizon, five cool below, blending toward accent2
-    var barRgb = [];
-    for (i = 0; i < 5; i++) {
-      var t = i / 4;
-      barRgb.push(mixRgb(mixRgb(warm, WHITE, 0.24 * (1 - t)), accent2, 0.42 * t));
+    // Ten vertical tower bars per wall stack. Outer columns run pink-roofed → periwinkle
+    // foot; inner columns run violet-roofed → cyan foot. Each column's gradient is fixed
+    // top (roof) → bottom (foot), whatever height the audio gives that tower.
+    var barGradCss = [];
+    var barEdgeCss = [];
+    var barTopCss = [];
+    for (i = 0; i < BAR_COUNT; i++) {
+      var t = i / (BAR_COUNT - 1);
+      var topRgb = mixRgb(mixRgb(warm, WHITE, 0.2 - 0.08 * t), accent2, 0.48 * t);
+      var botRgb = mixRgb(cool, accent2, 0.32 * (1 - t));
+      var topHot = mixRgb(topRgb, WHITE, 0.28);
+      barGradCss.push([
+        cssRgb(topHot),
+        cssRgb(topRgb),
+        cssRgb(mixRgb(topRgb, accent2, 0.72)),
+        cssRgb(mixRgb(botRgb, accent2, 0.38)),
+        cssRgb(botRgb),
+        cssRgb(mixRgb(botRgb, BLACK, 0.14)),
+      ]);
+      barEdgeCss.push(cssRgb(mixRgb(topHot, WHITE, 0.35)));
+      barTopCss.push(cssRgb(mixRgb(topRgb, WHITE, 0.58)));
     }
-    barRgb.push(mixRgb(cool, accent2, 0.52));
-    barRgb.push(mixRgb(cool, accent2, 0.24));
-    barRgb.push(mixRgb(cool, WHITE, 0.06));
-    barRgb.push(cool);
-    barRgb.push(mixRgb(cool, accent2, 0.1));
 
     var rayRgb = [];
     for (i = 0; i < 4; i++) {
@@ -286,11 +300,9 @@
       warm: warm,
       cool: cool,
       accent2: accent2,
-      barRgb: barRgb,
-      barHotCss: [],
-      barCss: [],
-      barDeepCss: [],
-      barRimCss: [],
+      barGradCss: barGradCss,
+      barEdgeCss: barEdgeCss,
+      barTopCss: barTopCss,
       rays: rayRgb.map(dotStyle),
       dust: [dotStyle(accent2), dotStyle(warm)],
       sheetTop: sheetTop,
@@ -299,12 +311,6 @@
       scopeGlow: mixRgb(p.accent, WHITE, 0.12),
       scopeCore: mixRgb(p.peak, WHITE, 0.35),
     };
-    for (i = 0; i < barRgb.length; i++) {
-      col.barHotCss.push(cssRgb(mixRgb(barRgb[i], WHITE, 0.22)));
-      col.barCss.push(cssRgb(barRgb[i]));
-      col.barDeepCss.push(cssRgb(mixRgb(barRgb[i], BLACK, 0.18)));
-      col.barRimCss.push(cssRgb(mixRgb(barRgb[i], WHITE, 0.62)));
-    }
     for (i = 0; i < SHEET_SLOTS; i++) {
       var slotZ0 = Z_NEAR * Math.pow(STACK_RATIO, i);
       var slotZ1 = slotZ0 * STACK_SPAN;
@@ -485,7 +491,8 @@
     }
 
     function drawBars(a, w, flow) {
-      // far → near so nearer stacks overlap the hazy ones behind them
+      // Each stack is a facade of ten vertical neon bars (roofs rise with their band).
+      // far → near so nearer facades overlap the hazy ones behind them.
       for (var j = STACK_COUNT - 1; j >= 0; j--) {
         var z0 = Z_NEAR * Math.pow(STACK_RATIO, j - flow);
         var base = sheetAmount(z0);
@@ -493,51 +500,44 @@
         var depthFade = Math.pow(base, 0.8);
         var zA = z0 * 1.007;
         var zBFull = z0 * STACK_SPAN * 0.9935;
-        var scaleXA = SX / zA;
-        var scaleYA = SY / zA;
+        var step = (zBFull - zA) / BAR_COUNT;
+        var gap = step * BAR_GAP;
         var nearEnoughForRim = z0 < 4.5;
-        var rimW = Math.min(3.8, Math.max(0.8, 2.4 / z0));
+        var edgeW = Math.min(3.0, Math.max(0.8, 1.9 / z0));
+        var topW = Math.min(2.6, Math.max(0.7, 1.7 / z0));
 
-        for (var r = 0; r < 10; r++) {
-          var bandIdx = BAR_BANDS[r];
+        for (var c = 0; c < BAR_COUNT; c++) {
+          var bandIdx = BAR_BANDS[c];
           var v = clamp01(a.data[bandIdx] || 0);
-          var micro = 0.028 * Math.sin(w * 6 + r * 0.85);
-          var lenFrac = clamp01(0.64 + 0.36 * (0.28 + 0.72 * v) + micro * 0.3);
-          var alpha = clamp01(depthFade * (0.8 + 0.22 * v));
-
-          var yC = ROW_OFFSETS[r];
-          var hy = BAR_THICK / 2;
-          var yAT = CY + (yC - hy) * scaleYA;
-          var yAB = CY + (yC + hy) * scaleYA;
-          var hotCss = cc.barHotCss[r];
-          var midCss = cc.barCss[r];
-          var deepCss = cc.barDeepCss[r];
-          var rimCss = cc.barRimCss[r];
+          var micro = 0.032 * Math.sin(w * 6 + c * 0.9);
+          var zC0 = zA + c * step + gap * 0.5;
+          var zC1 = zA + (c + 1) * step - gap * 0.5;
+          var stopCss = cc.barGradCss[c];
+          var edgeCss = cc.barEdgeCss[c];
+          var topCss = cc.barTopCss[c];
 
           for (var s = 0; s < 2; s++) {
             var side = s === 0 ? -1 : 1;
-            var vSide = clamp01(v + 0.04 * Math.sin(w * 4 + r * 0.6 + side * 0.6));
-            var lenSide = clamp01(lenFrac + 0.035 * (vSide - v));
-            if (lenSide < 0.55) lenSide = 0.55;
-            var zB = zA + lenSide * (zBFull - zA);
-            var scaleXB = SX / zB;
-            var scaleYB = SY / zB;
+            var vSide = clamp01(v + 0.04 * Math.sin(w * 4 + c * 0.6 + side * 0.6));
+            var topH = BUILDING_MIN_TOP + BUILDING_TOP_RANGE * vSide + micro;
+            if (topH < 0.6) topH = 0.6;
+            var alpha = clamp01(depthFade * (0.8 + 0.2 * vSide));
 
-            var xA = CX + side * scaleXA;
-            var xB = CX + side * scaleXB;
-            var yBT = CY + (yC - hy) * scaleYB;
-            var yBB = CY + (yC + hy) * scaleYB;
+            var xA = CX + side * (SX / zC0);
+            var xB = CX + side * (SX / zC1);
+            var yAT = CY - topH * (SY / zC0);
+            var yBT = CY - topH * (SY / zC1);
+            var yBB = CY + BUILDING_BASE * (SY / zC1);
+            var yAB = CY + BUILDING_BASE * (SY / zC0);
 
-            var grad = ctx.createLinearGradient(Math.min(xA, xB), 0, Math.max(xA, xB), 0);
-            if (side < 0) {
-              grad.addColorStop(0, hotCss);
-              grad.addColorStop(0.35, midCss);
-              grad.addColorStop(1, deepCss);
-            } else {
-              grad.addColorStop(0, deepCss);
-              grad.addColorStop(0.65, midCss);
-              grad.addColorStop(1, hotCss);
-            }
+            // vertical wash: lit rooftop (warm) → violet waist → cool foot
+            var grad = ctx.createLinearGradient(0, yAT, 0, yAB);
+            grad.addColorStop(0, stopCss[0]);
+            grad.addColorStop(0.22, stopCss[1]);
+            grad.addColorStop(0.48, stopCss[2]);
+            grad.addColorStop(0.72, stopCss[3]);
+            grad.addColorStop(0.9, stopCss[4]);
+            grad.addColorStop(1, stopCss[5]);
 
             ctx.globalCompositeOperation = "source-over";
             ctx.globalAlpha = alpha;
@@ -550,14 +550,22 @@
             ctx.closePath();
             ctx.fill();
 
-            // glossy rim on the camera-facing end (near stacks only — deeper ones are slivers)
             if (nearEnoughForRim) {
-              ctx.globalAlpha = Math.min(1, alpha * 0.85);
-              ctx.strokeStyle = rimCss;
-              ctx.lineWidth = rimW;
+              // bright camera-facing vertical edge + lit rooftop edge
+              ctx.globalAlpha = Math.min(1, alpha * 0.72);
+              ctx.strokeStyle = edgeCss;
+              ctx.lineWidth = edgeW;
               ctx.beginPath();
               ctx.moveTo(xA, yAT);
               ctx.lineTo(xA, yAB);
+              ctx.stroke();
+
+              ctx.globalAlpha = Math.min(0.8, alpha * 0.6);
+              ctx.strokeStyle = topCss;
+              ctx.lineWidth = topW;
+              ctx.beginPath();
+              ctx.moveTo(xA, yAT);
+              ctx.lineTo(xB, yBT);
               ctx.stroke();
             }
           }

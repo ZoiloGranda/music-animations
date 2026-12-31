@@ -1,9 +1,9 @@
 # neon-corridor
 
-Audio-reactive HyperFrames visualizer: a walking-camera trip down a black mirror corridor,
-with repeating magenta/cyan neon equalizer stacks approaching the viewer on both walls,
-dotted magenta light lanes streaming outward across the floor, soft blue-to-violet wall
-glow and clean dark edges.
+Audio-reactive HyperFrames visualizer: a walking-camera trip down a black mirror corridor
+lined with skylines of vertical neon tower bars (warm lit rooftop → violet → cyan foot),
+so the walls read as glowing high-rises. Dotted magenta light lanes stream outward across
+the floor, with soft blue-to-violet wall glow and clean dark edges.
 
 - Composition: `index.html` (1920×1080, 30 fps, 16 s)
 - Render: `renders/neon-corridor.mp4` (H.264 + AAC)
@@ -12,11 +12,12 @@ glow and clean dark edges.
 
 ## How it reacts
 
-- Camera walk: equalizer stacks sit on an endless geometric chain of depths, so each stack grows
+- Camera walk: skyline blocks sit on an endless geometric chain of depths, so each block grows
   out of the vanishing point, expands past the screen edges and is replaced behind the camera.
-  One stack passes every 2 s; the 16 s loop wraps seamlessly, with a faint walking bob.
-- Wall bars (5 magenta high bands + 5 cyan low bands) stretch along every approaching stack with
-  their bands.
+  One block passes every 2 s; the 16 s loop wraps seamlessly, with a faint walking bob.
+- Each block is a facade of ten vertical tower bars (gradient warm rooftop → violet → cool foot)
+  driven by bands 26, 23, 19, 16, 12, 10, 8, 6, 3 and 0 from outer to inner edge; louder bands
+  lift their rooftops higher and brighten the tower.
 - Floor light lanes stream outward toward the viewer in travelling pulses; wall glow and bloom
   breathe with bass/high.
 - Every frame is a pure function of timeline time (`state.t`), so seeks and renders are deterministic.
